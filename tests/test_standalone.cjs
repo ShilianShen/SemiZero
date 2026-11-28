@@ -184,6 +184,26 @@ for(let i=0;i<2;i++) {
 assert.equal(solve({formula:'x-a=0',parameters:'a=1/(sqrt(2)-1.414213562)'}).computed,true);
 // Reparse the emitted quantifier-free formulas and compare point membership.
 const formulaSource=tex=>tex.replace(/\\(?:left|right)/g,'').replace(/\\land/g,' and ').replace(/\\lor/g,' or ').replace(/\\ge/g,'>=').replace(/\\le/g,'<=').replace(/\\top/g,'true').replace(/\\bot/g,'false');
+const compactSource=tex=>formulaSource(tex).replace(/\^\{(\d+)\}/g,'^$1').replace(/\\,/g,'').replace(/\\neg/g,'not ').replace(/\\ne/g,'!=');
+const annulus=context.SemiZero.cadInput({formula:'(x^2+y^2 >= 1) and (x^2+y^2 <= 4)'});
+assert.equal(annulus.quantifierFreeInput,'1 \\le x^{2}+y^{2} \\le 4');
+assert.equal(context.SemiZero.cadInput({formula:'exists y: (y=x)'}).quantifierFreeInput,null);
+// Compact displays must preserve strict boundaries, signs, and Boolean scope.
+for(const original of [
+  'x^2>=1 and x^2<=4', '4>=x^2 and 1<x^2',
+  '-x^2<-1 and -x^2>=-4', 'x>=1 and y<=4',
+  'x>=1 and (x<=4 or y<0)', 'not (x>=1 and x<=4)',
+  'x=1 and x<=4', 'x>0 and x>=1 and x<=4 and x<3',
+]) {
+  const compact=compactSource(context.SemiZero.cadInput({formula:original}).quantifierFreeInput);
+  for(const x of [-2,-1,0,1,2,3,4,5]) for(const y of [-1,0,4,5]) {
+    const guard=`x=${x} and y=${y}`;
+    const before=context.SemiZero.formatSeparable({formula:`(${original}) and ${guard}`});
+    const after=context.SemiZero.formatSeparable({formula:`(${compact}) and ${guard}`});
+    assert.equal(before.computed,true);assert.equal(after.computed,true);
+    assert.equal(after.empty,before.empty,`${original} at (${x},${y})`);
+  }
+}
 for(const original of [
   'exists t: (t^2=2 and x>=0)',
   'exists t: (t^2=2 and -1<=x<=1)',
@@ -232,7 +252,7 @@ for (const [formula,expected] of [
   ['exists x: (false)',false],['forall x: (true)',true],
   ['exists x (x=0)',true],['forall x (x=0)',false],
   ['∀x: (x^2≥0)',true],['∃t: (t^2=2)',true],
-  ['false -> false -> false',true],['true <-> false',false],
+  ['false -> false -> false',true],['false => false => false',true],['true <-> false',false],
   ['forall x: (x>0 -> x>=0)',true],
 ]) {
   const result=solve({formula});
@@ -295,9 +315,9 @@ assert.equal(largeGrid.steps[1].state,'blocked');
 assert.equal(largeGrid.steps[2].state,'pending');
 assert.throws(()=>solve({formula:Array.from({length:9},(_,i)=>`x${i+1}=0`).join(' and ')}));cases++;
 // Check alternating quantifiers against an independent Boolean truth table.
-for (const connective of ['and','or','->','<->']) {
+for (const connective of ['and','or','->','=>','<->']) {
   for (const outer of ['exists','forall']) for (const inner of ['exists','forall']) {
-    const boolean=(a,b)=>connective==='and'?a&&b:connective==='or'?a||b:connective==='->'?!a||b:a===b;
+    const boolean=(a,b)=>connective==='and'?a&&b:connective==='or'?a||b:['->','=>'].includes(connective)?!a||b:a===b;
     const aggregate=(kind,values)=>kind==='exists'?values.some(Boolean):values.every(Boolean);
     const expected=aggregate(outer,[false,true].map(a=>aggregate(inner,[false,true].map(b=>boolean(a,b)))));
     assert.equal(solve({formula:`${outer} x: ${inner} y: ((x>0) ${connective} (y>0))`}).truth,expected);

@@ -58,7 +58,18 @@
           <button id="solve-button" class="primary-button" type="submit"><span>Check and solve</span><span aria-hidden="true">＋</span></button>
           <p class="submit-hint" data-i18n="All variables range over the reals. Put restrictions in the formula.">All variables range over the reals. Put restrictions in the formula.</p>
         </form>
-        <div class="examples"><h3 data-i18n="Examples">Examples</h3><div class="example-list"><button type="button" data-example="algebraic"><span data-i18n="Algebraic parameters">Algebraic parameters</span><code>x^2 - a = 0 and x &gt;= 0</code></button><button type="button" data-example="rational"><span data-i18n="Multiple free variables">Multiple free variables</span><code>x^2 &lt;= 1 and y &gt;= 0 and z &lt;= 2</code></button><button type="button" data-example="empty"><span data-i18n="Existential sentence">Existential sentence</span><code>exists t: (t^2 = a)</code></button><button type="button" data-example="identity"><span data-i18n="Universal sentence">Universal sentence</span><code>forall t: (t^2 &gt;= 0)</code></button><button type="button" data-example="piecewise"><span data-i18n="Quantified relation">Quantified relation</span><code>exists y: (y^2 = x)</code></button><button type="button" data-example="alternating"><span data-i18n="Alternating quantifiers">Alternating quantifiers</span><code>exists y: forall z: (y^2 &lt;= 2 and z^2+y &gt;= x)</code></button></div></div>
+        <div class="examples"><h3 data-i18n="Examples">Examples</h3><div class="example-list">
+          <button type="button" data-example="univariate"><span data-i18n="Level 1: Univariate">Level 1: Univariate</span><code>(x-1)^2 * (x+2)^3 &lt;= 0</code></button>
+          <button type="button" data-example="multivariate"><span data-i18n="Level 2: Multivariate">Level 2: Multivariate</span><code>(x^2+y^2 &gt;= 1) and (x^2+y^2 &lt;= 4)</code></button>
+          <button type="button" data-example="elimination"><span data-i18n="Level 3: Quantifier Elimination">Level 3: Quantifier Elimination</span><code>exists y: (y^2+x^2 &lt;= 1) and (y &gt; x)</code></button>
+          <button type="button" data-example="alternation"><span data-i18n="Level 4: Quantifier Alternation">Level 4: Quantifier Alternation</span><code>forall u: exists v: (u^2 &lt;= 1) =&gt; (v^2 = x+y*u)</code></button>
+          <button type="button" data-example="degeneration"><span data-i18n="Level 5: Polynomial Degeneration">Level 5: Polynomial Degeneration</span><code>exists z: (x*z+y = 0) and (z &gt; 0)</code></button>
+          <button type="button" data-example="stress"><span data-i18n="Level 6: Performance Stress Test">Level 6: Performance Stress Test</span><code>exists y1: exists y2: exists y3:
+    (y1 = 2*x^2-1) and
+    (y2 = 2*y1^2-1) and
+    (y3 = 2*y2^2-1) and
+    (y3 = 0)</code></button>
+        </div></div>
       </div>
 
       <div class="output-panel">

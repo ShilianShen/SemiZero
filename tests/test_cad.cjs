@@ -106,6 +106,41 @@ async function sentence(formula,truth,parameters='') {
    const result=await solve(`(${degenerate.quantifierFreeSource}) and x=${x} and y=${y}`);
    assert.equal(!result.empty,truth);
   }
+  for(const [formula,expected,points] of [
+   ['forall u: exists v: (u^2<=1) => (v^2=x+y*u)', '(x+y>=0) and (x-y>=0)', [[0,0,true],[0,1,false],[1,1,true],[1,-1,true],['1/2',1,false],[2,1,true],[-1,0,false]]],
+   ['forall t: exists r: (t^2<=1) => (r^2=a+b*t)', '(a+b>=0) and (a-b>=0)', []],
+   ['forall u: exists v: (u^2<=1) => (v^2=x-1+2*y*u)', '(x-1+2*y>=0) and (x-1-2*y>=0)', [[1,0,true],[3,1,true],[2,1,false]]],
+   ['exists z: (x*z+y=0) and (z>0)', '(x*y<0) or (x=0 and y=0)', [[0,0,true],[0,1,false],[1,0,false],[1,-1,true],[-1,1,true],[1,1,false],[-1,-1,false]]],
+   ['exists t: (p*t+q=0) and (t>0)', '(p*q<0) or (p=0 and q=0)', []],
+   ['exists t: ((x-1)*t+y+2=0) and (t>0)', '((x-1)*(y+2)<0) or (x=1 and y=-2)', [[1,-2,true],[1,0,false],[0,-2,false],[2,-3,true],[2,-1,false]]],
+   ['exists z: (x*z+y=0) and (z<0)', '(x*y>0) or (x=0 and y=0)', [[0,0,true],[1,0,false],[0,1,false],[1,1,true],[1,-1,false]]],
+   ['exists z: (x*z+y=0) and (z>=0)', '(x*y<0) or y=0', [[0,0,true],[1,0,true],[-1,0,true],[0,1,false],[1,-1,true],[1,1,false]]],
+  ]) {
+   const result=await solve(formula);
+   assert.ok(result.cad.simplificationChecks>0,formula);
+   assert.ok(result.simplifiedSource.length<result.quantifierFreeSource.length,formula);
+   await sentence(`exists ${result.freeVariables.join(',')}: not ((${result.simplifiedSource}) <-> (${expected}))`,false);
+   for(const [x,y,member] of points) {
+    assert.equal(!(await solve(`(${result.simplifiedSource}) and x=${x} and y=${y}`)).empty,member,formula);
+   }
+  }
+  const annulus=await solve('(x^2+y^2 >= 1) and (x^2+y^2 <= 4)');
+  assert.equal(annulus.quantifierFree,'1 \\le x^{2}+y^{2} \\le 4');
+  assert.equal(annulus.result,'\\left\\{(x,y)\\in\\mathbb R^{2}: 1 \\le x^{2}+y^{2} \\le 4\\right\\}');
+  assert.ok(annulus.cad.cells.length>0,'Compact display still computes a real CAD');
+  const annulusClauses=annulus.quantifierFreeSource.split(' or ');
+  for(const [x,y,member] of [[0,0,false],[1,0,true],[0,-1,true],[2,0,true],[0,2,true],[1,1,true],[2,1,false],[3,0,false],['3/5','4/5',true],['6/5','8/5',true]]) {
+   const guard=`x=${x} and y=${y}`;
+   const display=await solve(`(1<=x^2+y^2<=4) and ${guard}`);
+   // The full CAD disjunction exceeds the input editor's token limit.
+   // Evaluate its disjuncts individually, preserving exact rational arithmetic.
+   let backendMember=false;
+   for(const clause of annulusClauses) {
+    if(!(await solve(`(${clause}) and ${guard}`)).empty) {backendMember=true;break;}
+   }
+   assert.equal(!display.empty,member);
+   assert.equal(backendMember,member);
+  }
   await sentence('exists x,y: (x^2+y^2=0 and (x!=0 or y!=0))',false);
   const recursive=await solve('x^2<=1 and y>=0 and z<=2');
   const shape=nodes=>nodes.map(n=>[n.kind,n.params.variable||n.params.coordinates,shape(n.children||[])]);

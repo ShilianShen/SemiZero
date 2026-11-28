@@ -106,26 +106,40 @@ globalThis.SemiZeroCAD = (() => {
     });
     return ready;
   }
-  async function calculate(prepared) {
-    await initialize();
+  function execute(code) {
     if(active) throw error('The CAD engine is already computing.');
     return new Promise((resolve,reject)=>{
       active={resolve,reject,collecting:false,payload:'',diagnostic:''};
-      const free=Object.keys(prepared.mapping).filter(name=>prepared.mapping[name].kind==='free');
-      const order=free.length?`(${free.join(' ')})`:'nil';
-      runtime.input(`lisp << sz_cell_count := 0; sz_saved_order := kord!*; sz_status := errorset(list('sz_run,mkquote '${prepared.input},mkquote '${order}),t,t); setkorder sz_saved_order; if atom sz_status then prin2t "SZ_CAD_FAILURE" >>$`);
+      runtime.input(code);
     });
   }
-  function makeResult(prepared,packet) {
+  async function calculate(prepared) {
+    await initialize();
+    const free=Object.keys(prepared.mapping).filter(name=>prepared.mapping[name].kind==='free');
+    const order=free.length?`(${free.join(' ')})`:'nil';
+    return execute(`lisp << sz_cell_count := 0; sz_saved_order := kord!*; sz_status := errorset(list('sz_run,mkquote '${prepared.input},mkquote '${order}),t,t); setkorder sz_saved_order; if atom sz_status then prin2t "SZ_CAD_FAILURE" >>$`);
+  }
+  async function makeResult(prepared,packet) {
     if(!Array.isArray(packet)||packet[0]!=='semizero') throw error('CAD returned an invalid exact result.');
     const [,rawVars,rawFactors,rawCells,qe,theory,quantifiers]=packet;
     if(theory!=='nil' && (!Array.isArray(theory)||theory.length)) throw error('CAD returned a conditional result instead of unconditional quantifier elimination.');
     const vars=list(rawVars),factors=list(rawFactors),mapping=prepared.mapping;
-    const quantifierFree=mathFormula(qe,mapping),source=asciiFormula(qe,mapping);
+    const source=asciiFormula(qe,mapping);
     const qeSymbols=new Set();
     function symbols(expr) {if(Array.isArray(expr)) expr.slice(1).forEach(symbols);else if(typeof expr==='string'&&!/^-?\d+$|^(?:true|false)$/.test(expr)) qeSymbols.add(expr);}
     symbols(qe);
     if(Array.from(qeSymbols).some(name=>mapping[name]?.kind!=='free')) throw error('CAD did not eliminate every quantifier.',JSON.stringify(qe));
+    let displayFormula=qe,simplificationChecks=0;
+    if(prepared.boundVariables.length && prepared.freeVariables.length>1 && prepared.freeVariables.length<=3) {
+      const prefix=value=>Array.isArray(value)?`(${value.map(prefix).join(' ')})`:value;
+      const simplified=await SemiZeroSimplify.simplify(qe,{verify:async proposition=>
+        (await execute(`lisp sz_check('${prefix(proposition)})$`))==='true'});
+      displayFormula=simplified.formula;simplificationChecks=simplified.checks;
+    }
+    const cadFormula=mathFormula(displayFormula,mapping);
+    // A quantifier-free input is already an exact description of its set.
+    // Retain its shorter form only after CAD has completed and been validated.
+    const quantifierFree=prepared.quantifierFreeInput && prepared.quantifierFreeInput.length<cadFormula.length?prepared.quantifierFreeInput:cadFormula;
     const levels=vars.map(()=>[]),allCells=[];
     function visit(raw,path=[]) {
       if(!Array.isArray(raw)) return;
@@ -161,7 +175,7 @@ globalThis.SemiZeroCAD = (() => {
       {title:'Extract polynomials',text:'Substitute fixed algebraic parameters and move every comparison to a polynomial compared with zero. Keep the original logical structure and variable bindings.',state:'done',latex:`${prepared.signature}:\\;${prepared.formula}`,details:prepared.polynomials.map((p,i)=>({latex:`p_{${i+1}}=${p}`}))},
       {title:'Construct cell decomposition',text:'Exact CAD uses Hong projection, algebraic real-root isolation, and lifting over sample points. The recursive tree shows visited cells of the partial CAD; a branch can stop when its quantified truth is decided.',state:vars.length?'done':'skipped',latex:vars.slice().reverse().map(v=>mathTerm(v,mapping)).join('\\;\\to\\;')||'\\mathbb R^0',details:prepared.auxiliary?[{text:'Real algebraic constants use uniquely constrained auxiliary variables.',latex:''}]:[],tree:tree(vars.length)},
       {title:'Determine truth values',text:'Polynomial signs and quantified truth are evaluated by the exact CAD backend. These are the truth values attached to the visited cells.',state:'done',latex:`N=${allCells.length}`,details:known.slice(0,64).map(c=>({latex:`T(C_{${c.id}})=${c.truth?'\\top':'\\bot'}`}))},
-      {title:'Eliminate quantifiers',text:'Construct an equivalent quantifier-free formula from the truth-invariant CAD. No remaining quantified variables or additional assumptions are accepted as a solved result.',state:'done',latex:`${prepared.signature}\\iff ${quantifierFree}`,details:[]},
+      {title:'Eliminate quantifiers',text:prepared.boundVariables.length?'Construct an equivalent quantifier-free formula from the truth-invariant CAD. No remaining quantified variables or additional assumptions are accepted as a solved result.':'The input has no quantifiers. Evaluate its Boolean structure and merge the true cells into an equivalent quantifier-free formula and satisfying set.',state:'done',latex:`${prepared.signature}\\iff ${quantifierFree}`,details:[]},
     ];
     const free=prepared.freeVariables,closed=!free.length;
     if(closed && qe!=='true' && qe!=='false') throw error('CAD did not eliminate every quantifier.');
@@ -176,11 +190,12 @@ globalThis.SemiZeroCAD = (() => {
       } catch { /* The CAD formula remains an exact result when interval formatting is unavailable. */ }
     }
     return {...prepared,algorithm:'CAD',computed:true,result,resultLabel:closed?prepared.signature:'S',quantifierFree,quantifierFreeSource:source,normalized:prepared.formula,truth:closed?qe==='true':null,empty:closed?null:qe==='false',finite,approximations,steps,
-      cad:{variables:vars,factors,quantifiers:list(quantifiers),cells:allCells,visitedCounts:levels.map(c=>c.length),projection:'Hong',partial:true}};
+      cad:{variables:vars,factors,quantifiers:list(quantifiers),cells:allCells,visitedCounts:levels.map(c=>c.length),projection:'Hong',partial:true,simplificationChecks},
+      simplifiedSource:asciiFormula(displayFormula,mapping)};
   }
   async function solve(data) {
     const prepared=SemiZero.cadInput(data);
-    try {return makeResult(prepared,await calculate(prepared));}
+    try {return await makeResult(prepared,await calculate(prepared));}
     catch(e) {
       const reason=e.key||'CAD could not certify a quantifier-free result.';
       const tuple=prepared.freeVariables.join(','),n=prepared.freeVariables.length;

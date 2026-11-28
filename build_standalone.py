@@ -27,7 +27,7 @@ def build():
     html = html.replace('<link rel="stylesheet" href="style.css">', "<style>" + (WEB / "style.css").read_text() + "</style>")
     html = re.sub(r'\s*<script defer src="[^"]+"></script>', '', html)
     parser = "globalThis.window = globalThis;\n" + "\n;\n".join((WEB / name).read_text() for name in ["vendor/algebrite.js", "solver.js"])
-    worker = "\n;\n".join((WEB / name).read_text() for name in ["vendor/reduce-runtime.js", "cad.js"])
+    worker = "\n;\n".join((WEB / name).read_text() for name in ["vendor/reduce-runtime.js", "simplify.js", "cad.js"])
     preview_source = re.sub(r"importScripts\([^;]+;", "", (WEB / "preview-worker.js").read_text())
     worker_source = (WEB / "worker.js").read_text()
     worker_source = re.sub(r"importScripts\([^;]+;", "", worker_source)

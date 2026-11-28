@@ -7,12 +7,12 @@ try { savedLocale = localStorage.getItem(storageKey); } catch { /* Storage may b
 let locale = i18n.detect(savedLocale, navigator.languages || [navigator.language]);
 const t = (key, params) => i18n.t(key, locale, params);
 const examples = {
-  algebraic: {formula:'x^2 - a = 0 and x >= 0',parameters:'a = sqrt(2)'},
-  rational: {formula:'x^2 <= 1 and y >= 0 and z <= 2',parameters:''},
-  empty: {formula:'exists t: (t^2 = a)',parameters:'a = sqrt(2)'},
-  identity: {formula:'forall t: (t^2 >= 0)',parameters:''},
-  alternating: {formula:'exists y: forall z: (y^2<=2 and z^2+y>=x)',parameters:''},
-  piecewise: {formula:'exists y: (y^2 = x)',parameters:''},
+  univariate: {formula:'(x-1)^2 * (x+2)^3 <= 0',parameters:''},
+  multivariate: {formula:'(x^2+y^2 >= 1) and (x^2+y^2 <= 4)',parameters:''},
+  elimination: {formula:'exists y: (y^2+x^2 <= 1) and (y > x)',parameters:''},
+  alternation: {formula:'forall u: exists v: (u^2 <= 1) => (v^2 = x+y*u)',parameters:''},
+  degeneration: {formula:'exists z: (x*z+y = 0) and (z > 0)',parameters:''},
+  stress: {formula:'exists y1: exists y2: exists y3:\n    (y1 = 2*x^2-1) and\n    (y2 = 2*y1^2-1) and\n    (y3 = 2*y2^2-1) and\n    (y3 = 0)',parameters:''},
 };
 let lastPreview = null;
 let previewTimer, previewRequest, solveRequest, revision = 0, lastResult = null, visibleSteps = 0;

@@ -3,6 +3,7 @@
 % truth propagation, and solution-formula construction.
 
 symbolic;
+fluid '(sz_cell_count sz_cell_limit);
 
 procedure sz_sample(a);
   begin scalar d, iv;
@@ -77,12 +78,42 @@ procedure sz_run(formula, desired_free);
     return nil
   end;
 
+% Bounded validity checks for optional output simplification. A proof run does
+% not replace the user's CAD or its exported trace and does not need SFC.
+procedure sz_check1(formula);
+  begin scalar cd, sz_cell_count, sz_cell_limit, !*rlcadtrimtree;
+    sz_cell_count := 0;
+    sz_cell_limit := 256;
+    !*rlcadtrimtree := t;
+    formula := cl_pnf(rl_simp formula);
+    for each variable in cl_fvarl1 formula do formula := {'all, variable, formula};
+    formula := cl_pnf formula;
+    if formula eq 'true or formula eq 'false then return formula;
+    cd := ofsf_cadpreparation(formula, nil, nil);
+    if length caddata_varl cd > 3 then return 'unknown;
+    ofsf_cadprojection cd;
+    if (for i := 1:caddata_r cd sum length caddata_ffj(cd,i)) > 64 then return 'unknown;
+    ofsf_cadextension cd;
+    return acell_gettv atree_rootcell caddata_dd cd
+  end;
+
+procedure sz_check(formula);
+  begin scalar saved, result;
+    saved := kord!*;
+    result := errorset(list('sz_check1, mkquote formula), nil, nil);
+    setkorder saved;
+    prin2t "SZ_PAYLOAD_BEGIN";
+    prin2t if atom result then 'unknown else car result;
+    prin2t "SZ_PAYLOAD_END"
+  end;
+
 % Bound the visited CAD tree before its serialized trace can become excessive.
 lisp copyd('sz_original_ptoc, 'ofsf_ptoc)$
 procedure ofsf_ptoc(cell, psi, cd);
   <<
     sz_cell_count := sz_cell_count + 1;
-    if sz_cell_count > 4096 then rederr "SZ_CELL_LIMIT";
+    if sz_cell_count > (if sz_cell_limit then sz_cell_limit else 4096) then
+      rederr "SZ_CELL_LIMIT";
     sz_original_ptoc(cell, psi, cd)
   >>;
 

@@ -14,29 +14,46 @@ English (`en-US`) and Simplified Chinese (`zh-CN`) are supported. The initial la
 
 ## Input and examples
 
+The interface provides six examples in increasing levels. Selecting one fills the formula and clears the parameter field.
+
+**Level 1: Univariate**
+
 ```text
-Formula:    exists y: (y^2 = x)
-Parameters:
+(x-1)^2 * (x+2)^3 <= 0
 ```
 
-The result is `x >= 0`.
+**Level 2: Multivariate**
 
 ```text
-Formula:    exists y: forall z: (y^2 <= 2 and z^2 + y >= x)
-Parameters:
+(x^2+y^2 >= 1) and (x^2+y^2 <= 4)
 ```
 
-The result is `x <= sqrt(2)`. The equivalent quantifier-free formula and the satisfying set are both displayed.
-
-Other examples, entered separately:
+**Level 3: Quantifier Elimination**
 
 ```text
-forall x: exists y: (y > x)
-exists x: forall y: (x > y)
-forall x: exists y: (y^3 = x)
-exists y: (x*y^2 + y + 1 = 0)
-x^2 + y^2 <= 1
-exists z: (x*z = 0 and y*z = 1)
+exists y: (y^2+x^2 <= 1) and (y > x)
+```
+
+**Level 4: Quantifier Alternation**
+
+```text
+forall u: exists v: (u^2 <= 1) => (v^2 = x+y*u)
+```
+
+**Level 5: Polynomial Degeneration**
+
+```text
+exists z: (x*z+y = 0) and (z > 0)
+```
+
+**Level 6: Performance Stress Test**
+
+```text
+exists y1: exists y2: exists y3:
+    (y1 = 2*x^2-1) and
+    (y2 = 2*y1^2-1) and
+    (y3 = 2*y2^2-1) and
+    (y3 = 0)
 ```
 
 An algebraic-parameter example:
@@ -56,7 +73,7 @@ The unique solution is the positive fourth root of 2. Exact algebraic constants 
 - Quantifiers can alternate and occur inside Boolean combinations. Inner bindings can shadow outer variable names. Each binding is renamed to a distinct internal symbol before it reaches the backend.
 - Identifiers begin with an ASCII letter and contain at most 24 letters, digits, or underscores. Names are case-sensitive. Undeclared names are variables. Declared parameters are constants and cannot be bound by quantifiers.
 - Arithmetic: explicit `+ - * / ^ **` and parentheses. Formula powers are integers from -32 to 32; negative powers and divisors require constant values. Use `*` for multiplication. `sqrt(...)` accepts constants only. Express variable roots and divisions by polynomial relations with quantified variables.
-- Aliases include `&&`, `||`, `!`, and Unicode logical, comparison, and quantifier symbols.
+- Aliases include `=>` for implication, `&&`, `||`, `!`, and Unicode logical, comparison, and quantifier symbols.
 
 ### Parameter definitions
 
@@ -102,7 +119,9 @@ See the [Redlog CAD documentation](https://www.redlog.eu/documentation/service.p
 - Parameter definitions: 1200 characters total; 600 characters and 120 tokens per arithmetic expression; 12 characters per numeric literal.
 - CAD: 16 coordinates including auxiliary constants, 256 projection factors, 4096 visited recursive cell calls across attempts, and 30 seconds.
 
-Resource limits, initialization failures, or unsuccessful formula construction produce **Not computed**, never a false sentence or an empty set. Large formulas can exceed these limits because CAD has high worst-case complexity. The quantifier-free result is authoritative; compact interval formatting is applied only when supported by the separate exact formatter.
+Resource limits, initialization failures, or unsuccessful formula construction produce **Not computed**, never a false sentence or an empty set. Large formulas can exceed these limits because CAD has high worst-case complexity. After a successful CAD run, an already quantifier-free input is displayed in its compact form when that is shorter than the cell-based formula. Bounds on the same polynomial can be joined into a chained comparison, such as `1 <= x^2+y^2 <= 4`.
+
+Small quadratic outputs with two or three free variables also receive bounded simplification: opposite-sign branches can be combined into product inequalities, and globally implied constraints can replace a disjunction when CAD certifies equivalence. Redundant constraints are removed only after another exact check. Each run allows at most 20 checks and stops proposing checks after 1.5 seconds; each check allows 3 coordinates, 64 projection factors, and 256 visited cells. Uncertified candidates are discarded. These are general rules over polynomial expressions, independent of example labels or variable names; they do not guarantee a shortest formula. The original CAD formula remains in `quantifierFreeSource`, and the certified candidate is available as `simplifiedSource`. Compact interval formatting is applied only when supported by the separate exact formatter.
 
 ## Source and verification
 
@@ -111,13 +130,15 @@ python3 build_standalone.py
 node tests/test_standalone.cjs
 node tests/test_cad.cjs
 node tests/test_worker_client.cjs
+node tests/test_simplify.cjs
 ```
 
-`test_standalone.cjs` checks the parser, compact formatter, formulas, translations, packaging, lightweight preview, and an isolated CAD worker. `test_cad.cjs` exercises the actual shipped WebAssembly engine, with network access disabled, including coupled comparisons, alternating quantifiers, higher degrees, algebraic constants, degeneracy, recursive trace order, resource failure, and equivalence checks on emitted formulas. `test_worker_client.cjs` checks worker reuse, preview isolation, cancellation, timeout, failure recovery, cleanup, and offline integration with the shipped engine.
+`test_standalone.cjs` checks the parser, compact formatter, formulas, translations, packaging, lightweight preview, and an isolated CAD worker. `test_cad.cjs` exercises the actual shipped WebAssembly engine, with network access disabled, including coupled comparisons, alternating quantifiers, higher degrees, algebraic constants, degeneracy, recursive trace order, resource failure, and equivalence checks on emitted formulas and simplifications. `test_worker_client.cjs` checks worker reuse, preview isolation, cancellation, timeout, failure recovery, cleanup, and offline integration with the shipped engine. `test_simplify.cjs` checks sign merging against exhaustive sign assignments, zero boundaries, and rejection or budget fallback behavior.
 
 - `web/solver.js`: bounded input parser, exact constant preprocessing, safe CAD serialization, and optional compact interval formatting.
 - `web/cad.red`: Redlog CAD entry point, bounded trace export, and derivative-factor augmentation.
 - `web/cad.js`: WebAssembly bridge, result validation, exact formula rendering, and recursive trace presentation.
+- `web/simplify.js`: bounded simplification candidates with exact CAD certification.
 - `web/worker.js`: computation-thread entry point.
 - `web/preview-worker.js`, `web/worker-client.js`: lightweight preview entry point and reusable worker management.
 - `web/app.js`, `web/style.css`, `web/index.html`, `web/i18n.js`: interface, styling, and Unicode-escaped translation resources.

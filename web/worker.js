@@ -1,5 +1,5 @@
 globalThis.window = globalThis;
-importScripts('vendor/algebrite.js', 'solver.js', 'vendor/reduce-runtime.js', 'cad.js');
+importScripts('vendor/algebrite.js', 'solver.js', 'vendor/reduce-runtime.js', 'simplify.js', 'cad.js');
 // BEGIN_SOURCE_ASSETS
 async function prepareCadResources() {
   if (globalThis.SemiZeroCADWasm) return;

@@ -311,9 +311,9 @@ globalThis.SemiZero = (() => {
       source=source.replaceAll('≥','>=').replaceAll('≤','<=').replaceAll('≠','!=').replaceAll('∧',' and ').replaceAll('∨',' or ').replaceAll('¬',' not ').replaceAll('∀',' forall ').replaceAll('∃',' exists ').replaceAll('→',' -> ').replaceAll('↔',' <-> ').trim();
       this.tokens=[];
       while (source) {
-        const match=/^\s*(\d+(?:\.\d+)?|[A-Za-z][A-Za-z0-9_]*|<->|->|<=|>=|!=|==|&&|\|\||\*\*|[,:=<>!+*/^()\-])/.exec(source);
+        const match=/^\s*(\d+(?:\.\d+)?|[A-Za-z][A-Za-z0-9_]*|<->|->|=>|<=|>=|!=|==|&&|\|\||\*\*|[,:=<>!+*/^()\-])/.exec(source);
         if (!match) fail('Invalid first-order syntax. Use polynomial comparisons, logical connectives, and real quantifiers.');
-        this.tokens.push(match[1]);source=source.slice(match[0].length);
+        this.tokens.push(match[1]==='=>'?'->':match[1]);source=source.slice(match[0].length);
       }
       if (this.tokens.length>400) fail('The formula is too complex (at most 400 tokens).');
       this.i=0;this.symbols=symbols;this.atoms=[];this.variables=[];this.free=new Map();this.scope=new Map();
@@ -432,6 +432,48 @@ globalThis.SemiZero = (() => {
     if (node.kind==='exists' || node.kind==='forall') return `\\${node.kind} ${nameTex(node.variable.name)}\\in\\mathbb R:\\;\\left(${formulaTex(node.a,variables)}\\right)`;
     const connective={and:'\\land',or:'\\lor',implies:'\\implies',iff:'\\iff'}[node.kind];
     return `\\left(${formulaTex(node.a,variables)}\\right)${connective}\\left(${formulaTex(node.b,variables)}\\right)`;
+  }
+  function compactFormulaTex(node,variables) {
+    const relations={'=':'=','==':'=','!=':'\\ne','<':'<','<=':'\\le','>':'>','>=':'\\ge'};
+    function comparison(atom) {
+      if(atom.kind!=='atom' || pconstant(atom.p)) return null;
+      let polynomial=new Map(atom.p),bound=neg(pvalue(atom.p)),relation=atom.comparison;
+      polynomial.delete('');
+      const ordered=Array.from(polynomial).sort(([a],[b])=>a.localeCompare(b));
+      // Normalize the sign so reversed comparisons can share a polynomial.
+      if(sign(ordered[0][1])<0) {
+        polynomial=new Map(Array.from(polynomial,([key,c])=>[key,neg(c)]));
+        bound=neg(bound);
+        relation={'<':'>','<=':'>=','>':'<','>=':'<='}[relation]||relation;
+      }
+      const key=JSON.stringify(Array.from(polynomial,([key,c])=>[key,c.s]).sort(([a],[b])=>a.localeCompare(b)));
+      return {key,polynomial,bound,relation};
+    }
+    const atomTex=atom=>`${multivariateTex(atom.polynomial,variables)} ${relations[atom.relation]} ${atom.bound.tex}`;
+    if(node.kind==='atom') {
+      const atom=comparison(node);
+      return atom?atomTex(atom):formulaTex(node,variables);
+    }
+    if(node.kind==='and') {
+      const nodes=[],used=new Set(),parts=[];
+      const flatten=current=>{if(current.kind==='and') {flatten(current.a);flatten(current.b);}else nodes.push(current);};
+      flatten(node);
+      const atoms=nodes.map(comparison);
+      for(let i=0;i<nodes.length;i++) {
+        if(used.has(i)) continue;
+        const atom=atoms[i],lower=atom&&['>','>='].includes(atom.relation),upper=atom&&['<','<='].includes(atom.relation);
+        const match=lower||upper?atoms.findIndex((other,j)=>j>i&&!used.has(j)&&other?.key===atom.key&&(lower?['<','<=']:['>','>=']).includes(other.relation)):-1;
+        if(match<0) {parts.push(compactFormulaTex(nodes[i],variables));continue;}
+        used.add(match);
+        const lo=lower?atom:atoms[match],hi=upper?atom:atoms[match];
+        parts.push(`${lo.bound.tex} ${lo.relation==='>'?'<':'\\le'} ${multivariateTex(atom.polynomial,variables)} ${relations[hi.relation]} ${hi.bound.tex}`);
+      }
+      return parts.length===1?parts[0]:parts.map(part=>`\\left(${part}\\right)`).join('\\land');
+    }
+    if(node.kind==='not') return `\\neg\\left(${compactFormulaTex(node.a,variables)}\\right)`;
+    if(node.kind==='true'||node.kind==='false') return formulaTex(node,variables);
+    const connective={or:'\\lor',implies:'\\implies',iff:'\\iff'}[node.kind];
+    return `\\left(${compactFormulaTex(node.a,variables)}\\right)${connective}\\left(${compactFormulaTex(node.b,variables)}\\right)`;
   }
   function cellPartition(points) {
     const cells=[];
@@ -695,7 +737,13 @@ globalThis.SemiZero = (() => {
     if(defs.length) input=term('and',...defs,input);
     for(const name of auxiliary.slice().reverse()) input=term('ex',name,input);
     const signature=free.length?`\\Phi(${free.map(v=>nameTex(v.name)).join(',')})`:'\\Phi';
+    let quantifierFreeInput=null;
+    if(!variables.some(v=>v.bound)) {
+      try {quantifierFreeInput=compactFormulaTex(node,variables);}
+      catch { /* Optional display formatting must not prevent exact computation. */ }
+    }
     return {input,mapping,signature,formula:formulaTex(node,variables),parameters,
+      quantifierFreeInput,
       freeVariables:free.map(v=>v.name),boundVariables:variables.filter(v=>v.bound).map(v=>v.name),
       polynomials:parser.atoms.map(atom=>multivariateTex(atom.p,variables)),auxiliary:auxiliary.length};
   }
