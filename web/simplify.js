@@ -41,7 +41,7 @@ globalThis.SemiZeroSimplify = (() => {
     }
     return join('or', merged);
   }
-  async function simplify(formula, {verify, maxChecks = 20, maxMilliseconds = 1500}) {
+  async function simplify(formula, {verify, verifyMany, maxChecks = 20, maxMilliseconds = 1500}) {
     const original = formula, started = performance.now();
     let current = formula, checks = 0;
     const entries = atoms(formula), terms = new Map();
@@ -54,6 +54,20 @@ globalThis.SemiZeroSimplify = (() => {
       checks++;
       return (await verify(proposition)) === true;
     }
+    async function proveMany(propositions) {
+      if(!verifyMany) {
+        const results=[];
+        for(const proposition of propositions) results.push(await prove(proposition));
+        return results;
+      }
+      if(performance.now()-started>=maxMilliseconds) return propositions.map(()=>false);
+      const batch=propositions.slice(0,Math.max(0,maxChecks-checks));
+      if(!batch.length) return propositions.map(()=>false);
+      checks+=batch.length;
+      const results=await verifyMany(batch);
+      if(!Array.isArray(results) || results.length!==batch.length) return propositions.map(()=>false);
+      return propositions.map((_,i)=>results[i]===true);
+    }
     const merged = mergeSigns(current);
     if (cost(merged) < cost(current) && await prove(['equiv',original,merged])) current = merged;
     for (const atom of entries) {
@@ -61,19 +75,22 @@ globalThis.SemiZeroSimplify = (() => {
       const candidate = [relation,atom[1],'0'];
       terms.set(key(candidate),candidate);
     }
-    const implied = [];
-    for (const candidate of terms.values()) {
-      if (await prove(['impl',original,candidate])) implied.push(candidate);
-    }
+    const candidates=Array.from(terms.values());
+    const implications=await proveMany(candidates.map(candidate=>['impl',original,candidate]));
+    const implied=candidates.filter((_,i)=>implications[i]);
     if (implied.length) {
       let conjunction = join('and',implied);
       if (await prove(['equiv',original,conjunction])) {
-        // Remove redundant bounds only when the remaining conjunction still
-        // describes the entire set, including all zero and strict boundaries.
-        for (let i = 0; i < implied.length && implied.length > 1;) {
-          const rest = implied.filter((_,j) => j !== i), candidate = join('and',rest);
-          if (await prove(['equiv',original,candidate])) implied.splice(i,1);
-          else i++;
+        // Independent leave-one-out checks can share one engine round trip.
+        // Remove just one proved bound, then recheck other successful removals
+        // against the weaker conjunction. Never remove all successes at once.
+        let pending=implied.slice();
+        while(implied.length>1 && pending.length) {
+          const removals=await proveMany(pending.map(atom=>['equiv',original,join('and',implied.filter(other=>other!==atom))]));
+          const removable=pending.filter((_,i)=>removals[i]);
+          if(!removable.length) break;
+          implied.splice(implied.indexOf(removable[0]),1);
+          pending=removable.slice(1);
         }
         conjunction = join('and',implied);
         if (cost(conjunction) < cost(current)) current = conjunction;

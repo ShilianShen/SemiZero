@@ -132,8 +132,10 @@ globalThis.SemiZeroCAD = (() => {
     let displayFormula=qe,simplificationChecks=0;
     if(prepared.boundVariables.length && prepared.freeVariables.length>1 && prepared.freeVariables.length<=3) {
       const prefix=value=>Array.isArray(value)?`(${value.map(prefix).join(' ')})`:value;
-      const simplified=await SemiZeroSimplify.simplify(qe,{verify:async proposition=>
-        (await execute(`lisp sz_check('${prefix(proposition)})$`))==='true'});
+      const simplified=await SemiZeroSimplify.simplify(qe,{
+        verify:async proposition=>(await execute(`lisp sz_check('${prefix(proposition)})$`))==='true',
+        verifyMany:async propositions=>list(await execute(`lisp sz_check_many('(${propositions.map(prefix).join(' ')}))$`)).map(value=>value==='true'),
+      });
       displayFormula=simplified.formula;simplificationChecks=simplified.checks;
     }
     const cadFormula=mathFormula(displayFormula,mapping);

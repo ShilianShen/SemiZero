@@ -1,10 +1,34 @@
 /* Keep successful workers warm; terminate active work on cancellation or failure. */
 globalThis.SemiZeroWorkerClient = class {
-  constructor({source, error, timeout = 30000}) {
+  constructor({source, error, timeout = 30000, maxCacheEntries = 4, maxCacheBytes = 2097152}) {
     this.source = source;
     this.error = error;
     this.timeout = timeout;
     this.channels = {preview: {}, solve: {}};
+    this.cache = new Map();
+    this.cacheBytes = 0;
+    this.maxCacheEntries = maxCacheEntries;
+    this.maxCacheBytes = maxCacheBytes;
+  }
+  remember(key, result) {
+    if (!key || this.maxCacheEntries <= 0 || result?.computed !== true) return;
+    try {
+      const bytes = new TextEncoder().encode(key + JSON.stringify(result)).byteLength;
+      if (bytes > this.maxCacheBytes) return;
+      // Isolate cached results from mutations made by a consumer.
+      const value = structuredClone(result);
+      if (this.cache.has(key)) {
+        this.cacheBytes -= this.cache.get(key).bytes;
+        this.cache.delete(key);
+      }
+      while (this.cache.size >= this.maxCacheEntries || this.cacheBytes + bytes > this.maxCacheBytes) {
+        const oldest = this.cache.keys().next().value;
+        this.cacheBytes -= this.cache.get(oldest).bytes;
+        this.cache.delete(oldest);
+      }
+      this.cache.set(key, {value, bytes});
+      this.cacheBytes += bytes;
+    } catch { /* Caching must not turn a successful calculation into an error. */ }
   }
   stop(channel) {
     if (!channel.worker) return;
@@ -17,6 +41,15 @@ globalThis.SemiZeroWorkerClient = class {
     if (signal?.aborted) return Promise.reject(canceled());
     const kind = preview ? 'preview' : 'solve', channel = this.channels[kind];
     channel.pending?.cancel();
+    let cacheKey;
+    if (!preview && this.maxCacheEntries > 0) {
+      try { cacheKey = JSON.stringify(data); } catch { /* Unserializable input is not cached. */ }
+      const cached = this.cache.get(cacheKey);
+      if (cached) {
+        this.cache.delete(cacheKey); this.cache.set(cacheKey, cached);
+        return Promise.resolve(structuredClone(cached.value));
+      }
+    }
     return new Promise((resolve, reject) => {
       let timer, settled = false;
       const finish = (error, result, discard = false) => {
@@ -27,7 +60,10 @@ globalThis.SemiZeroWorkerClient = class {
         channel.pending = null;
         if (discard) this.stop(channel);
         if (error) reject(error);
-        else resolve(result);
+        else {
+          if (!preview) this.remember(cacheKey, result);
+          resolve(result);
+        }
       };
       const abort = () => finish(canceled(), undefined, true);
       channel.pending = {finish, cancel: abort};
@@ -64,5 +100,6 @@ globalThis.SemiZeroWorkerClient = class {
       if (channel.url) URL.revokeObjectURL(channel.url);
       channel.url = null;
     }
+    this.cache.clear(); this.cacheBytes = 0;
   }
 };

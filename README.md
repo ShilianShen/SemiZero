@@ -10,7 +10,11 @@ Open `index.html` directly in a current desktop browser with WebAssembly and `De
 
 Computations run in a reusable Web Worker. Successful runs retain the initialized CAD engine for subsequent queries. Input previews use a separate parser worker without loading WebAssembly. Editing an input cancels active computation; a computation exceeding 30 seconds is terminated. Canceled, failed, or inconclusive computations discard their worker, and the next query starts a fresh engine. The WebAssembly build reserves a 1 GiB linear address space, so this version targets desktop browsers. The binary is pinned by checksum in [the source-provenance note](web/vendor/REDUCE-SOURCE.md).
 
+Repeated identical inputs can reuse successful results from a session-local LRU cache, limited to 4 entries and 2 MiB of serialized keys and results. Each returned result is cloned to keep the cache isolated from consumer changes. Oversized, failed, canceled, and inconclusive results are not cached. The cache is cleared when the page is hidden for navigation. Pure numeric simplification and LaTeX strings also use a worker-local LRU cache, limited to 256 entries and a 512 KiB string budget; algebraic dependency trees and exact sign certification remain separate.
+
 English (`en-US`) and Simplified Chinese (`zh-CN`) are supported. The initial language follows the browser preference; manual selection is saved when local storage is available. Changing language preserves inputs, results, and expanded steps.
+
+Step expansion renders only newly revealed content. Collapsing and re-expanding reuses existing formula nodes; changing language updates step text without rendering the mathematics again.
 
 ## Input and examples
 
@@ -121,7 +125,7 @@ See the [Redlog CAD documentation](https://www.redlog.eu/documentation/service.p
 
 Resource limits, initialization failures, or unsuccessful formula construction produce **Not computed**, never a false sentence or an empty set. Large formulas can exceed these limits because CAD has high worst-case complexity. After a successful CAD run, an already quantifier-free input is displayed in its compact form when that is shorter than the cell-based formula. Bounds on the same polynomial can be joined into a chained comparison, such as `1 <= x^2+y^2 <= 4`.
 
-Small quadratic outputs with two or three free variables also receive bounded simplification: opposite-sign branches can be combined into product inequalities, and globally implied constraints can replace a disjunction when CAD certifies equivalence. Redundant constraints are removed only after another exact check. Each run allows at most 20 checks and stops proposing checks after 1.5 seconds; each check allows 3 coordinates, 64 projection factors, and 256 visited cells. Uncertified candidates are discarded. These are general rules over polynomial expressions, independent of example labels or variable names; they do not guarantee a shortest formula. The original CAD formula remains in `quantifierFreeSource`, and the certified candidate is available as `simplifiedSource`. Compact interval formatting is applied only when supported by the separate exact formatter.
+Small quadratic outputs with two or three free variables also receive bounded simplification: opposite-sign branches can be combined into product inequalities, and globally implied constraints can replace a disjunction when CAD certifies equivalence. Independent propositions are checked in batches to reduce engine round trips. Redundant constraints are removed only after another exact check; mutually redundant conditions are never deleted together without rechecking the remaining formula. Each run allows at most 20 propositions and stops proposing batches after 1.5 seconds; each proposition allows 3 coordinates, 64 projection factors, and 256 visited cells. Uncertified candidates are discarded. These are general rules over polynomial expressions, independent of example labels or variable names; they do not guarantee a shortest formula. The original CAD formula remains in `quantifierFreeSource`, and the certified candidate is available as `simplifiedSource`. Compact interval formatting is applied only when supported by the separate exact formatter.
 
 ## Source and verification
 
@@ -131,9 +135,10 @@ node tests/test_standalone.cjs
 node tests/test_cad.cjs
 node tests/test_worker_client.cjs
 node tests/test_simplify.cjs
+node tests/test_steps.cjs
 ```
 
-`test_standalone.cjs` checks the parser, compact formatter, formulas, translations, packaging, lightweight preview, and an isolated CAD worker. `test_cad.cjs` exercises the actual shipped WebAssembly engine, with network access disabled, including coupled comparisons, alternating quantifiers, higher degrees, algebraic constants, degeneracy, recursive trace order, resource failure, and equivalence checks on emitted formulas and simplifications. `test_worker_client.cjs` checks worker reuse, preview isolation, cancellation, timeout, failure recovery, cleanup, and offline integration with the shipped engine. `test_simplify.cjs` checks sign merging against exhaustive sign assignments, zero boundaries, and rejection or budget fallback behavior.
+`test_standalone.cjs` checks the parser, compact formatter, formulas, translations, packaging, lightweight preview, and an isolated CAD worker. `test_cad.cjs` exercises the actual shipped WebAssembly engine, with network access disabled, including coupled comparisons, alternating quantifiers, higher degrees, algebraic constants, degeneracy, recursive trace order, resource failure, and equivalence checks on emitted formulas and simplifications. `test_worker_client.cjs` checks worker reuse, preview isolation, cancellation, timeout, failure recovery, bounded result caching, cleanup, and offline integration with the shipped engine. `test_simplify.cjs` checks sign merging against exhaustive sign assignments, zero boundaries, batch budgets, dependent constraint removal, and rejection or budget fallback behavior. `test_steps.cjs` checks incremental rendering, node reuse, locale updates, and invalidation through the app's actual event handlers using a minimal DOM.
 
 - `web/solver.js`: bounded input parser, exact constant preprocessing, safe CAD serialization, and optional compact interval formatting.
 - `web/cad.red`: Redlog CAD entry point, bounded trace export, and derivative-factor augmentation.

@@ -97,13 +97,28 @@ procedure sz_check1(formula);
     return acell_gettv atree_rootcell caddata_dd cd
   end;
 
-procedure sz_check(formula);
+procedure sz_check_result(formula);
   begin scalar saved, result;
     saved := kord!*;
     result := errorset(list('sz_check1, mkquote formula), nil, nil);
     setkorder saved;
+    return if atom result then 'unknown else car result
+  end;
+
+procedure sz_check(formula);
+  begin scalar result;
+    result := sz_check_result formula;
     prin2t "SZ_PAYLOAD_BEGIN";
-    prin2t if atom result then 'unknown else car result;
+    prin2t result;
+    prin2t "SZ_PAYLOAD_END"
+  end;
+
+procedure sz_check_many(formulas);
+  begin scalar results;
+    % Each proposition has its own limits and variable-order restoration.
+    results := for each formula in formulas collect sz_check_result formula;
+    prin2t "SZ_PAYLOAD_BEGIN";
+    prin2t results;
     prin2t "SZ_PAYLOAD_END"
   end;
 

@@ -52,13 +52,33 @@ globalThis.SemiZero = (() => {
     memo.set(tree, out);
     return out;
   }
+  const symbolicCache=new Map();
+  let symbolicCacheBytes=0;
+  function symbolic(expression) {
+    if(symbolicCache.has(expression)) {
+      const cached=symbolicCache.get(expression);
+      symbolicCache.delete(expression);symbolicCache.set(expression,cached);
+      return cached.value;
+    }
+    const value=Algebrite.run(expression),bytes=2*(expression.length+value.length);
+    if(bytes<=524288 && !/Stop:|Error|undefined|NaN|Infinity|1\/0/.test(value)) {
+      while(symbolicCache.size>=256 || symbolicCacheBytes+bytes>524288) {
+        const oldest=symbolicCache.keys().next().value;
+        symbolicCacheBytes-=symbolicCache.get(oldest).bytes;symbolicCache.delete(oldest);
+      }
+      symbolicCache.set(expression,{value,bytes});symbolicCacheBytes+=bytes;
+    }
+    return value;
+  }
   function constant(source, tree) {
-    const s = Algebrite.run(`simplify(${source})`);
+    // These expressions contain exact numeric constants only. Cache strings,
+    // keeping each caller's algebraic dependency tree and its certificates.
+    const s = symbolic(`simplify(${source})`);
     if (/Stop:|Error|undefined|NaN|Infinity|1\/0/.test(s)) fail('Symbolic simplification failed. Simplify the expression.');
     if (s.length > 4000) fail('The expression is too complex. Simplify it and try again.');
     const q = /^(-?\d+)(?:\/(\d+))?$/.exec(s);
     if (q) tree = {op:'q', n:BigInt(q[1]), d:BigInt(q[2] || 1)};
-    return {s, tree, tex:Algebrite.run(`printlatex(${s})`)};
+    return {s, tree, tex:symbolic(`printlatex(${s})`)};
   }
   const number = s => constant(s, null);
   const ZERO = number('0'), ONE = number('1');

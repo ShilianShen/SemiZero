@@ -11,7 +11,7 @@ const clientSource = scripts.find(source => source.includes('globalThis.SemiZero
 assert.ok(clientSource, 'The worker client is embedded');
 const error = (key, params = {}) => Object.assign(new Error(key), {key, params});
 const aborted = {name: 'AbortError'};
-function fixture() {
+function fixture(options = {maxCacheEntries: 0}) {
   const workers = [], urls = new Map(), timers = new Map(), reads = [];
   let nextTimer = 0, nextUrl = 0;
   class FakeWorker {
@@ -21,7 +21,7 @@ function fixture() {
     reply(message) { this.onmessage({data: message}); }
   }
   const context = {
-    Worker: FakeWorker, DOMException,
+    Worker: FakeWorker, DOMException, TextEncoder, structuredClone,
     Blob: class { constructor(parts) { this.source = parts.join(''); } },
     URL: {
       createObjectURL(blob) { const url = `blob:${++nextUrl}`; urls.set(url, blob.source); return url; },
@@ -31,7 +31,7 @@ function fixture() {
     clearTimeout(id) { timers.delete(id); },
   };
   vm.createContext(context); vm.runInContext(clientSource, context);
-  const client = new context.SemiZeroWorkerClient({source: kind => { reads.push(kind); return kind; }, error});
+  const client = new context.SemiZeroWorkerClient({source: kind => { reads.push(kind); return kind; }, error, ...options});
   return {client, workers, urls, timers, reads};
 }
 async function lifecycle() {
@@ -123,6 +123,65 @@ async function lifecycle() {
   fallback.client.dispose();
 }
 
+async function caching() {
+  const {client,workers,timers} = fixture({maxCacheEntries: 2});
+  const a={formula:'x=0',parameters:''},b={formula:'x=0',parameters:'a=1'},c={formula:'x=1',parameters:''};
+  async function fill(data,value) {
+    const pending=client.request(false,data);
+    workers.at(-1).reply({result:{computed:true,nested:{value}}});
+    return pending;
+  }
+  const first=await fill(a,1);
+  first.nested.value=99;
+  let cached=await client.request(false,a);
+  assert.equal(cached.nested.value,1,'Consumer mutations do not alter the cache');
+  cached.nested.value=88;
+  assert.equal((await client.request(false,a)).nested.value,1);
+  assert.equal(workers[0].messages.length,1,'Cache hits do not send work to the engine');
+  assert.equal(timers.size,0,'Cache hits leave no timeout behind');
+  await fill(b,2);
+  await client.request(false,a);
+  await fill(c,3);
+  const before=workers[0].messages.length;
+  await fill(b,4);
+  assert.equal(workers[0].messages.length,before+1,'Least recently used results are evicted');
+  assert.equal((await client.request(false,c)).nested.value,3,'Different formulas have distinct cache keys');
+  const active=client.request(false,{formula:'x=2'});
+  const staleReply=workers[0].onmessage;
+  const restored=client.request(false,c);
+  await assert.rejects(active,aborted);
+  assert.equal((await restored).nested.value,3);
+  assert.ok(workers[0].terminated,'A cache hit still cancels previous active computation');
+  staleReply({data:{result:{computed:true,nested:{value:999}}}});
+  const recomputed=client.request(false,{formula:'x=2'});
+  assert.equal(workers.length,2,'Canceled stale replies are never cached');
+  workers[1].reply({result:{computed:true,nested:{value:5}}});
+  assert.equal((await recomputed).nested.value,5);
+  const controller=new AbortController();controller.abort();
+  await assert.rejects(client.request(false,c,controller.signal),aborted);
+  client.dispose();
+  assert.equal(client.cacheBytes,0);assert.equal(client.cache.size,0);
+
+  const bounded=fixture({maxCacheEntries:10,maxCacheBytes:180});
+  for(let i=0;i<5;i++) {
+    const pending=bounded.client.request(false,{formula:`x=${i}`});
+    bounded.workers.at(-1).reply({result:{computed:true,value:i}});await pending;
+    assert.ok(bounded.client.cacheBytes<=180);
+  }
+  assert.ok(bounded.client.cache.size<5,'The serialized byte budget also evicts results');
+  const oversized={formula:'x=100'};
+  let pending=bounded.client.request(false,oversized);
+  bounded.workers.at(-1).reply({result:{computed:true,value:'x'.repeat(200)}});await pending;
+  const sent=bounded.workers.at(-1).messages.length;
+  pending=bounded.client.request(false,oversized);
+  assert.equal(bounded.workers.at(-1).messages.length,sent+1,'Oversized results are not cached');
+  bounded.workers.at(-1).reply({result:{computed:false}});await pending;
+  const failed=bounded.client.request(false,oversized);
+  assert.equal(bounded.workers.length,2,'Inconclusive results are recomputed in a fresh worker');
+  bounded.workers.at(-1).reply({result:{computed:true}});await failed;
+  bounded.client.dispose();
+}
+
 async function offline() {
   const sources = Object.fromEntries(['parser', 'preview', 'solver'].map(kind => [kind, html.match(new RegExp(`<script id="${kind}-source" type="text/plain">([\\s\\S]*?)</script>`))[1]]));
   const urls = new Map(), workers = [];
@@ -147,11 +206,11 @@ async function offline() {
       this.native.on('error', err => { console.error(err); this.onerror?.(err); });
       workers.push(this);
     }
-    postMessage(message) { this.native.postMessage(message); }
+    postMessage(message) { this.sent=(this.sent||0)+1; this.native.postMessage(message); }
     terminate() { this.native.terminate(); }
   }
   const context = {
-    Worker, DOMException, setTimeout, clearTimeout,
+    Worker, DOMException, setTimeout, clearTimeout, TextEncoder, structuredClone,
     Blob: class { constructor(parts) { this.source = parts.join(''); } },
     URL: {
       createObjectURL(blob) { const url = `blob:${urls.size}`; urls.set(url, blob.source); return url; },
@@ -174,12 +233,16 @@ async function offline() {
     assert.equal(workers.length, 3, 'A parser failure recreates only the preview worker');
     assert.equal((await client.request(false, {formula: 'forall x: (x^2>=0)'})).truth, true);
     assert.equal(workers.length, 3, 'Preview failure leaves the CAD worker usable');
+    const sent=workers[0].sent;
+    assert.equal((await client.request(false, {formula: 'forall x: (x^2>=0)'})).truth,true);
+    assert.equal(workers[0].sent,sent,'Repeated real calculations use the cached successful result');
   } finally { client.dispose(); }
   assert.equal(urls.size, 0);
 }
 
 (async () => {
   await lifecycle();
+  await caching();
   await offline();
   console.log('Worker reuse, preview isolation, cancellation, timeout, failure recovery, disposal, and offline integration passed.');
 })().catch(caught => { console.error(caught); process.exitCode = 1; });

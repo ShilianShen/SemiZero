@@ -57,6 +57,23 @@ const positive = ['or', ['and',atom('equal','p'),atom('equal','q')],
   const limited = await simplify(opposite,{verify,maxChecks:1});
   assert.equal(limited.checks,1);
   assert.equal(await verify(['equiv',opposite,limited.formula]),true,'Keep a verified merge when later checks run out of budget');
+  let batches=0;
+  const verifyMany=async propositions=>{batches++;return Promise.all(propositions.map(verify));};
+  const batched=await simplify(opposite,{verify,verifyMany});
+  assert.ok(batches>0);same(batched.formula,limited.formula);
+  const capped=await simplify(opposite,{verify,verifyMany,maxChecks:3});
+  assert.equal(capped.checks,3,'Batching respects the proposition budget');
+  for(const responses of [[true],null,['true','true','true','true','true','true']]) {
+    const rejected=await simplify(opposite,{verify:async()=>false,verifyMany:async()=>responses});
+    same(rejected.formula,opposite);
+  }
+  const redundant=['or',
+    ['and',atom('geq','p'),atom('lessp','q')],
+    ['and',['geq',['times','2','p'],'0'],atom('equal','q')],
+    ['and',['geq',['times','3','p'],'0'],atom('greaterp','q')]];
+  const pruned=await simplify(redundant,{verify,verifyMany});
+  assert.equal(await verify(['equiv',redundant,pruned.formula]),true);
+  assert.equal(pruned.formula[0],'geq','Mutually redundant constraints cannot all be removed together');
   const cubic = ['or',['lessp',['expt','p','3'],'0'],atom('equal','q')];
   const skipped = await simplify(cubic,{verify:async()=>{throw new Error('High degrees must skip optional checks');}});
   same(skipped.formula,cubic);assert.equal(skipped.checks,0);
