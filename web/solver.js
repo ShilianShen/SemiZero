@@ -462,33 +462,100 @@ globalThis.SemiZero = (() => {
     } while(boxes.length<previous);
     return boxes;
   }
+  // Quadratic radicals enumerate every root. Strict rational brackets separate
+  // those roots; certified interval bounds, rather than decimals, decide gaps.
+  function isolateRoots(points) {
+    for(const bits of [4,8,16,32,64,128,256,512,1024,2048]) {
+      const scale=1n<<BigInt(bits);
+      let bounds;
+      try {
+        bounds=points.map(root=>{
+          const [lo,hi]=interval(root.tree,bits,new WeakMap());
+          return {root,lo:lo-1n,hi:hi+1n};
+        });
+      } catch(error) {if(error instanceof RangeError) continue;throw error;}
+      if (bounds.some((bound,i)=>i && bounds[i-1].hi>=bound.lo)) continue;
+      return bounds.map(({root,lo,hi})=>({root,lower:number(`${lo}/${scale}`),upper:number(`${hi}/${scale}`)}));
+    }
+    fail('The real roots could not be separated by certified rational intervals. Simplify the formula.');
+  }
+  function coordinateCondition(cell,variable) {
+    const x=nameTex(variable.name),{lo,hi,lc,hc}=cell;
+    if(lo!==null && hi!==null && compare(lo,hi)===0) return `${x}=${lo.tex}`;
+    if(lo!==null && hi!==null) return `${lo.tex} ${lc?'\\le':'<'} ${x} ${hc?'\\le':'<'} ${hi.tex}`;
+    const conditions=[];
+    if(lo!==null) conditions.push(`${x}${lc?'\\ge': '>'}${lo.tex}`);
+    if(hi!==null) conditions.push(`${x}${hc?'\\le': '<'}${hi.tex}`);
+    return conditions[0]||'\\top';
+  }
+  function quantifierFreeFormula(boxes,free,truth) {
+    if(!free.length) return truth?'\\top':'\\bot';
+    if(!boxes.length) return '\\bot';
+    const terms=boxes.map(box=>{
+      const conditions=box.map((cell,i)=>coordinateCondition(cell,free[i])).filter(c=>c!=='\\top');
+      return conditions.length>1?conditions.map(c=>`\\left(${c}\\right)`).join('\\land'):conditions[0]||'\\top';
+    });
+    if(terms.includes('\\top')) return '\\top';
+    return terms.length===1?terms[0]:terms.map(c=>`\\left(${c}\\right)`).join('\\lor');
+  }
   function solve(data,preview=false) {
     const {symbols,parameters}=parametersInput(data),parser=new FirstOrderParser(data.formula,symbols),node=parser.parse();
-    const free=Array.from(parser.free.values()),variables=parser.variables,formula=formulaTex(node,variables);
+    const free=Array.from(parser.free.values()),variables=[...free,...parser.variables.filter(v=>v.bound)],formula=formulaTex(node,variables);
     const signature=free.length?`\\Phi(${free.map(v=>nameTex(v.name)).join(',')})`:'\\Phi';
     const space=free.length===1?'\\mathbb R':`\\mathbb R^{${free.length}}`;
     const tuple=free.length===1?nameTex(free[0].name):`(${free.map(v=>nameTex(v.name)).join(',')})`;
     const definition=free.length?`\\left\\{${tuple}\\in ${space}: ${formula}\\right\\}`:signature;
     const base={formula,normalized:formula,parameters,signature,freeVariables:free.map(v=>v.name),boundVariables:variables.filter(v=>v.bound).map(v=>v.name),resultLabel:free.length?'S':signature};
     if (preview) return base;
-    const steps=[{title:'Parse the first-order formula',text:'Infer free variables, bind quantified variables over the reals, and substitute fixed algebraic parameters.',latex:`${signature}\\;:\\;${formula}`}];
-    const deferred=reason=>({...base,computed:false,reason,steps:[...steps,{title:'Computation not available',text:reason,latex:free.length?definition:`${signature}\\;:\\;${formula}`}],result:free.length?definition:'\\mathord{?}',empty:null,finite:null,truth:null,approximations:[]});
+    const titles=['Extract polynomials','Project by variable','Isolate real roots','Lift by variable','Determine truth values','Eliminate quantifiers'];
+    const steps=titles.map(title=>({title,text:'This stage has not been reached.',state:'pending',latex:'\\cdots',details:[]}));
+    const complete=(index,text,latex,details=[],state='done')=>{steps[index]={title:titles[index],text,latex,details,state};};
+    complete(0,'Substitute fixed algebraic parameters and move every comparison to a polynomial compared with zero. Keep the original logical structure and variable bindings.',`${signature}\\;:\\;${formula}`,parser.atoms.map((atom,i)=>({latex:`p_{${i+1}}=${multivariateTex(atom.p,variables)}`})));
+    const deferred=(index,reason)=>{
+      complete(index,reason,free.length?definition:`${signature}\\;:\\;${formula}`,[],'blocked');
+      return {...base,computed:false,reason,steps,result:free.length?definition:'\\mathord{?}',empty:null,finite:null,truth:null,quantifierFree:null,approximations:[]};
+    };
     const boundaries=new Map(variables.map(v=>[v.id,[]]));
     for(const atom of parser.atoms) {
       const ids=new Set(Array.from(atom.p.keys()).flatMap(key=>key.split(' ').filter(Boolean)));
-      if (ids.size>1) return deferred('The formula is valid. Coupled polynomial comparisons require a general quantifier elimination algorithm, which is not implemented.');
+      if (ids.size>1) return deferred(1,'The formula is valid. Coupled polynomial comparisons require a general quantifier elimination algorithm, which is not implemented.');
       atom.variable=Array.from(ids)[0];
-      const degree=Math.max(0,...Array.from(atom.p.keys(),key=>key?key.split(' ').length:0));
-      if (degree>2) return deferred('The formula is valid. Computing comparison polynomials of degree above two is not implemented.');
-      atom.coefficients=Array(degree+1).fill(ZERO);
+      atom.degree=Math.max(0,...Array.from(atom.p.keys(),key=>key?key.split(' ').length:0));
+    }
+    const indices=atoms=>atoms.length?`\\left\\{${atoms.map(atom=>`p_{${parser.atoms.indexOf(atom)+1}}`).join(',')}\\right\\}`:'\\varnothing';
+    const nonconstant=parser.atoms.filter(atom=>atom.variable);
+    const projection=[];
+    for(let level=variables.length;level>=1;level--) {
+      const retained=new Set(variables.slice(0,level).map(v=>v.id));
+      projection.push({latex:`P_{${level}}=${indices(nonconstant.filter(atom=>retained.has(atom.variable)))}`});
+    }
+    const order=variables.map((v,i)=>`u_{${i+1}}:${nameTex(v.name)}`).join(',\\quad ')||'P_0=\\varnothing';
+    complete(1,'In the separable case, removing a coordinate leaves the polynomials in the remaining coordinates. No mixed-variable projection factors are needed. General CAD projection is not implemented.',order,projection,variables.length>1?'done':'skipped');
+    if(parser.atoms.some(atom=>atom.degree>2)) return deferred(2,'The formula is valid. Computing comparison polynomials of degree above two is not implemented.');
+    for(const atom of parser.atoms) {
+      atom.coefficients=Array(atom.degree+1).fill(ZERO);
       for(const [key,c] of atom.p) atom.coefficients[key?key.split(' ').length:0]=c;
       if(atom.variable) boundaries.get(atom.variable).push(...(roots(atom.coefficients)||[]));
     }
-    const cells=new Map(Array.from(boundaries,([id,points])=>[id,cellPartition(unique(points))]));
-    if (Array.from(cells.values()).reduce((n,c)=>n*c.length,1)>4096) return deferred('The formula is valid. Its cell decomposition exceeds the current limit of 4096 cells.');
+    const points=new Map(Array.from(boundaries,([id,roots])=>[id,unique(roots)]));
+    const isolated=new Map(Array.from(points,([id,roots])=>[id,isolateRoots(roots)]));
+    base.rootIsolations=variables.map(v=>({variable:v.name,id:v.id,roots:isolated.get(v.id).map(({root,lower,upper})=>({exact:root.tex,lower:lower.s,upper:upper.s}))}));
+    complete(2,'For the supported linear and quadratic polynomials, enumerate exact real roots. Certified rational bounds give disjoint intervals, each containing exactly one distinct root.',`B=\\bigcup_i B_i`,variables.flatMap((v,i)=>[
+      {latex:`B_{${i+1}}=${setTex(points.get(v.id))}`},
+      ...isolated.get(v.id).map(({root,lower,upper},j)=>({latex:`r_{${i+1},${j+1}}=${root.tex}\\in\\left(${lower.tex},\\;${upper.tex}\\right)`})),
+    ]));
+    const cells=new Map(Array.from(points,([id,roots])=>[id,cellPartition(roots)]));
+    if (Array.from(cells.values()).reduce((n,c)=>n*c.length,1)>4096) return deferred(3,'The formula is valid. Its cell decomposition exceeds the current limit of 4096 cells.');
+    let count=1;
+    complete(3,'Starting from the lowest coordinate, form stacks of point and interval cells and choose exact sample points. Separable polynomials have the same roots over every lower cell, so lifting uses Cartesian products.',order,variables.map((v,i)=>{
+      const coordinate=cells.get(v.id);count*=coordinate.length;
+      return {latex:`\\begin{aligned}${coordinate.map((cell,j)=>`C_{${i+1},${j+1}}&=${domainTex(cell)},\\quad s_{${i+1},${j+1}}=${cellSample(cell).tex}`).join('\\\\')}\\\\N_{${i+1}}&=${count}\\end{aligned}`};
+    }));
     for(const atom of parser.atoms) {
       atom.values=atom.variable?cells.get(atom.variable).map(c=>accepts(atom.comparison,sign(evaluatePolynomial(atom.coefficients,cellSample(c))))):[accepts(atom.comparison,sign(atom.coefficients[0]))];
     }
+    base.truthTables=parser.atoms.map((atom,i)=>({polynomial:i+1,coordinate:atom.variable?variables.findIndex(v=>v.id===atom.variable)+1:null,values:atom.values}));
+    complete(4,'Determine each comparison on its coordinate cells using exact polynomial signs. Truth vectors follow the cell order from lifting; constant comparisons have one truth value.',`T_i(j)=[p_i(s_j)\\mathrel{\\square_i}0]`,parser.atoms.map((atom,i)=>({latex:`T_{${i+1}}${atom.variable?`(C_{${variables.findIndex(v=>v.id===atom.variable)+1},j})`:''}=\\left(${atom.values.map(value=>value?'\\top':'\\bot').join(',')}\\right)`})));
     const environment=new Map();
     function evaluate(node) {
       if(node.kind==='true' || node.kind==='false') return node.kind==='true';
@@ -509,15 +576,15 @@ globalThis.SemiZero = (() => {
     }
     enumerate(0,[]);
     const truth=free.length?null:accepted.length>0;
-    const boxes=free.length>1?mergeBoxes(accepted,free.length):accepted;
-    if (boxes.length>128) return deferred('The formula is valid. The explicit result exceeds the current display limit of 128 cells.');
-    let set=free.length===1?union(...accepted.map(box=>[box[0]])):null;
+    const set=free.length===1?union(...accepted.map(box=>[box[0]])):null;
+    const boxes=free.length===1?set.map(cell=>[cell]):free.length>1?mergeBoxes(accepted,free.length):accepted;
+    if (boxes.length>128) return deferred(5,'The formula is valid. The explicit result exceeds the current display limit of 128 cells.');
     const result=!free.length?(truth?'\\top':'\\bot'):set?regionTex(set):!accepted.length?'\\varnothing':accepted.length===free.reduce((n,v)=>n*cells.get(v.id).length,1)?space:boxes.map(box=>box.map(c=>domainTex(c)).join('\\times')).join('\\,\\cup\\,');
+    const quantifierFree=quantifierFreeFormula(boxes,free,truth);
+    complete(5,base.boundVariables.length?'Evaluate Boolean structure and propagate quantified truth from inner scopes outward. EXISTS uses disjunction and FORALL uses conjunction across each stack. Describe the remaining true cells by an equivalent quantifier-free formula.':'The input has no quantifiers. Evaluate its Boolean structure and merge the true cells into an equivalent quantifier-free formula and satisfying set.',`${signature}\\;\\iff\\;${quantifierFree}`,[{latex:`${base.resultLabel}=${result}`}]);
     const singleton=d=>d.lo!==null&&d.hi!==null&&compare(d.lo,d.hi)===0;
     const finite=free.length===1?set.every(singleton):free.length>1&&accepted.every(box=>box.every(singleton));
-    steps.push({title:'Decompose the real coordinates',text:'Each comparison depends on at most one variable and has degree at most two. Exact roots partition each coordinate into sign-invariant cells.',latex:variables.length?variables.map(v=>`${nameTex(v.name)}\\in\\mathbb R`).join(',\\quad '):'\\mathbb R'});
-    steps.push({title:'Evaluate logical connectives and quantifiers',text:'Evaluate each comparison on the cells. Existential quantifiers use disjunction over all cells; universal quantifiers use conjunction. Free coordinates remain in the result.',latex:`${base.resultLabel}=${result}`});
-    return {...base,computed:true,steps,result,truth,empty:free.length?!accepted.length:null,finite,approximations:finite&&set?set.map(d=>({exact:d.lo.tex,decimal:approximate(d.lo)})):[]};
+    return {...base,computed:true,steps,result,quantifierFree,truth,empty:free.length?!accepted.length:null,finite,approximations:finite&&set?set.map(d=>({exact:d.lo.tex,decimal:approximate(d.lo)})):[]};
   }
   function approximate(r) {
     try {

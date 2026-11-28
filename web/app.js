@@ -89,7 +89,16 @@ function renderSteps() {
     const text = document.createElement('p'); text.textContent = t(step.text);
     const formula = document.createElement('div'); formula.className = 'math step-math';
     math(formula, step.latex);
-    li.append(title, text, formula); list.append(li);
+    const state = document.createElement('span');
+    state.className = 'step-state'; state.dataset.state = step.state;
+    state.textContent = t({done:'Completed',skipped:'Not required',blocked:'Blocked',pending:'Not reached'}[step.state]);
+    title.append(state);
+    li.append(title, text, formula);
+    for (const detail of step.details || []) {
+      const row = document.createElement('div'); row.className = 'math step-math step-detail';
+      math(row, detail.latex); li.append(row);
+    }
+    list.append(li);
   });
   $('#step-count').textContent = `${visibleSteps} / ${lastResult.steps.length}`;
   $('#next-step').hidden = visibleSteps === lastResult.steps.length;
