@@ -1,4 +1,4 @@
-/* Univariate quantifier-free semialgebraic solver with certified real comparisons.
+/* Real closed field formula input with a certified separable quadratic solver.
  * Algebrite supplies symbolic simplification; BigInt interval bounds certify
  * signs. An inconclusive comparison is reported instead of guessed numerically.
  */
@@ -145,16 +145,16 @@ globalThis.SemiZero = (() => {
   };
 
   class Parser {
-    constructor(source,symbols,polynomialOnly=false) {
+    constructor(source,symbols) {
       if (typeof source!=='string' || source.length>600) fail('The expression must be text with at most 600 characters.');
       source=source.trim(); this.tokens=[];
       while (source) {
-        const m=/^\s*(\d+(?:\.\d+)?|[A-Za-z]+|\*\*|[+*/^()\-])/.exec(source);
+        const m=/^\s*(\d+(?:\.\d+)?|[A-Za-z][A-Za-z0-9_]*|\*\*|[+*/^()\-])/.exec(source);
         if (!m) fail('Unrecognized character. Use explicit * for multiplication and standard parentheses.');
         this.tokens.push(m[1]); source=source.slice(m[0].length);
       }
       if (!this.tokens.length || this.tokens.length>120) fail('The expression is empty or too complex (at most 120 tokens).');
-      this.i=0; this.symbols=symbols; this.exclusions=[]; this.polynomialOnly=polynomialOnly;
+      this.i=0; this.symbols=symbols; this.exclusions=[];
     }
     peek() { return this.tokens[this.i]; }
     pop() { if (this.i>=this.tokens.length) fail('The expression is incomplete. Check parentheses and operators.'); return this.tokens[this.i++]; }
@@ -163,8 +163,7 @@ globalThis.SemiZero = (() => {
     mul() {
       let r=this.unary();
       while (['*','/'].includes(this.peek())) {
-        const kind=this.pop(), start=this.i, b=this.unary();
-        if (this.polynomialOnly && kind==='/' && this.tokens.slice(start,this.i).some(t=>t==='x')) fail('Only constant divisors are supported. Use an equivalent polynomial formula in x for variable denominators.');
+        const kind=this.pop(), b=this.unary();
         if (kind==='/') { const n=reduce(b).n; if (zero(n)) fail('The expression contains division by zero.'); this.exclusions.push(n); }
         r=ratOp(kind,r,b);
       }
@@ -175,14 +174,11 @@ globalThis.SemiZero = (() => {
       return this.power();
     }
     power() {
-      const start=this.i;
       let r=this.atom();
       if (['^','**'].includes(this.peek())) {
-        const variableBase=this.tokens.slice(start,this.i).some(t=>t==='x');
         this.pop(); const c=scalarValue(this.unary());
         if (!/^-?\d+$/.test(c.s) || Math.abs(Number(c.s))>8) fail('This version supports integer powers from -8 to 8. Use sqrt(...) for square roots.');
         let exponent=Number(c.s);
-        if (this.polynomialOnly && variableBase && exponent<0) fail('Formula comparisons require nonnegative integer powers of variables.');
         if (exponent<0) { const n=reduce(r).n; if (zero(n)) fail('Zero cannot be raised to a negative integer power.'); this.exclusions.push(n); r={n:r.d,d:r.n}; exponent=-exponent; }
         let result=scalar(ONE);
         for (let i=0;i<exponent;i++) result=ratOp('*',result,r);
@@ -195,9 +191,7 @@ globalThis.SemiZero = (() => {
       if (token==='(') { const r=this.add(); if (this.pop()!==')') fail('Parentheses do not match.'); return r; }
       if (token==='sqrt') {
         if (this.pop()!=='(') fail('Write square roots as sqrt(...).');
-        const start=this.i;
         const arg=this.add();
-        if (this.polynomialOnly && this.tokens.slice(start,this.i).some(t=>t==='x')) fail('Variable radicals are not supported. Use an equivalent polynomial formula in x.');
         if (this.pop()!==')') fail('Parentheses in sqrt do not match.');
         return scalar(sqrt(scalarValue(arg)));
       }
@@ -211,17 +205,7 @@ globalThis.SemiZero = (() => {
       fail('Unknown symbol {token}. Define parameters first; sqrt is the only supported named operation.', {token});
     }
   }
-  const parse = (source,symbols,polynomialOnly=false) => { const p=new Parser(source,symbols,polynomialOnly); return {value:p.parse(),exclusions:p.exclusions}; };
-  function polyTex(p,x) {
-    let text='';
-    p.forEach((c,i)=>{
-      const s=sign(c); if (!s) return;
-      const abs=s<0?neg(c):c, coefficient=i&&abs.s==='1'?'':(i?`\\left(${abs.tex}\\right)` : abs.tex);
-      text+=(s<0?'-':text?'+':'')+coefficient+(i?x+(i>1?`^{${i}}`:''):'');
-    });
-    return text||'0';
-  }
-  const ratTex = (f,x) => f.d.length===1 && f.d[0].s==='1' ? polyTex(f.n,x) : `\\frac{${polyTex(f.n,x)}}{${polyTex(f.d,x)}}`;
+  const parse = (source,symbols) => { const p=new Parser(source,symbols); return {value:p.parse(),exclusions:p.exclusions}; };
   function domainTex(d) {
     if (d.empty) return '\\varnothing';
     if (d.lo===null && d.hi===null) return '\\mathbb{R}';
@@ -265,35 +249,6 @@ globalThis.SemiZero = (() => {
     }
     return out;
   }
-  function intersect(a,b) {
-    const out=[];
-    for (const left of a) for (const right of b) {
-      const d={...left};
-      if (d.lo===null) {d.lo=right.lo;d.lc=right.lc;}
-      else if (right.lo!==null) {
-        const cmp=compare(right.lo,d.lo);
-        if (cmp>0) {d.lo=right.lo;d.lc=right.lc;} else if (!cmp) d.lc=d.lc&&right.lc;
-      }
-      if (d.hi===null) {d.hi=right.hi;d.hc=right.hc;}
-      else if (right.hi!==null) {
-        const cmp=compare(right.hi,d.hi);
-        if (cmp<0) {d.hi=right.hi;d.hc=right.hc;} else if (!cmp) d.hc=d.hc&&right.hc;
-      }
-      if (validInterval(d)) out.push(d);
-    }
-    return union(out);
-  }
-  function complement(set) {
-    const out=[];
-    let lo=null,lc=false;
-    for (const interval of set) {
-      if (interval.lo!==null) out.push({lo,lc,hi:interval.lo,hc:!interval.lc});
-      if (interval.hi===null) return union(out);
-      lo=interval.hi;lc=!interval.hc;
-    }
-    out.push({lo,lc,hi:null,hc:false});
-    return union(out);
-  }
   function regionTex(set) {
     if (!set.length) return '\\varnothing';
     if (set.every(d=>d.lo!==null && d.hi!==null && compare(d.lo,d.hi)===0)) return setTex(set.map(d=>d.lo));
@@ -307,18 +262,6 @@ globalThis.SemiZero = (() => {
   const accepts=(comparison,value)=>({
     '=':value===0,'==':value===0,'!=':value!==0,'<':value<0,'<=':value<=0,'>':value>0,'>=':value>=0,
   })[comparison];
-  function relationSet(p,comparison) {
-    const points=roots(p);
-    if (points===null) return accepts(comparison,0)?ALL:[];
-    const cells=[];
-    for (let i=0;i<=points.length;i++) {
-      const lo=points[i-1]??null,hi=points[i]??null;
-      const sample=lo===null?(hi===null?ZERO:op('-',hi,ONE)):(hi===null?op('+',lo,ONE):op('/',op('+',lo,hi),number('2')));
-      if (accepts(comparison,sign(evaluatePolynomial(p,sample)))) cells.push({lo,hi,lc:false,hc:false});
-      if (i<points.length && accepts(comparison,0)) cells.push({lo:hi,hi,lc:true,hc:true});
-    }
-    return union(cells);
-  }
   function parametersInput(data) {
     const symbols=new Map(),parameters=[];
     const source=data.parameters??'';
@@ -326,143 +269,255 @@ globalThis.SemiZero = (() => {
     const lines=source.split('\n').map(s=>s.trim()).filter(Boolean);
     if (lines.length>6) fail('This version supports at most 6 parameters.');
     for (const line of lines) {
-      const match=/^([A-Za-z]{1,12})\s*=\s*(.+)$/.exec(line);
+      const match=/^([A-Za-z][A-Za-z0-9_]{0,23})\s*=\s*(.+)$/.exec(line);
       if (!match) fail('Define one parameter per line, such as a = sqrt(2).');
       const [,name,value]=match;
-      if (symbols.has(name) || ['x','sqrt','and','or','not','true','false','exists','forall'].includes(name)) fail('Parameter name {name} is duplicated or reserved.',{name});
+      if (symbols.has(name) || ['sqrt','and','or','not','true','false','exists','forall'].includes(name)) fail('Parameter name {name} is duplicated or reserved.',{name});
       const c=scalarValue(parse(value,symbols).value);
-      symbols.set(name,scalar(c));parameters.push({name,latex:c.tex});
+      symbols.set(name,scalar(c));parameters.push({name,latexName:nameTex(name),latex:c.tex});
     }
-    symbols.set('x',{n:[ZERO,ONE],d:[ONE]});
     return {symbols,parameters};
   }
-  class LogicParser {
+  // Sparse multivariate polynomials use sorted variable identities as monomials.
+  // Bound identities are fresh even when quantifiers reuse the same name.
+  const pc = c => new Map(c.s==='0'?[]:[['',c]]);
+  function padd(a,b,subtract=false) {
+    const out=new Map(a);
+    for (const [key,c] of b) {
+      const value=op(subtract?'-':'+',out.get(key)||ZERO,c);
+      if (sign(value)) out.set(key,value); else out.delete(key);
+    }
+    return out;
+  }
+  function pmul(a,b) {
+    const out=new Map();
+    for (const [ka,ca] of a) for (const [kb,cb] of b) {
+      const ids=[...ka.split(' ').filter(Boolean),...kb.split(' ').filter(Boolean)].sort();
+      if (ids.length>32) fail('An intermediate polynomial has excessive degree. Simplify the expression.');
+      const key=ids.join(' '),value=op('+',out.get(key)||ZERO,op('*',ca,cb));
+      if (sign(value)) out.set(key,value); else out.delete(key);
+      if (out.size>512) fail('The expanded polynomial has too many terms (at most 512).');
+    }
+    return out;
+  }
+  const pconstant = p => p.size===0 || (p.size===1 && p.has(''));
+  const pvalue = p => p.get('')||ZERO;
+  const reserved = new Set(['sqrt','and','or','not','true','false','exists','forall']);
+  const nameTex = name => name.length===1 ? name : `\\mathrm{${name.replaceAll('_','\\_')}}`;
+  class FirstOrderParser {
     constructor(source,symbols) {
-      if (typeof source!=='string' || !source.trim() || source.length>2400) fail('Enter a univariate formula with at most 2400 characters.');
-      if (/\b(?:exists|forall)\b|[∀∃]/.test(source)) fail('Quantifiers are not supported. Use a formula in x without exists or forall.');
-      source=source.replaceAll('≥','>=').replaceAll('≤','<=').replaceAll('≠','!=').replaceAll('∧',' and ').replaceAll('∨',' or ').replaceAll('¬',' not ').trim();
+      if (typeof source!=='string' || !source.trim() || source.length>2400) fail('Enter a first-order formula with at most 2400 characters.');
+      source=source.replaceAll('≥','>=').replaceAll('≤','<=').replaceAll('≠','!=').replaceAll('∧',' and ').replaceAll('∨',' or ').replaceAll('¬',' not ').replaceAll('∀',' forall ').replaceAll('∃',' exists ').replaceAll('→',' -> ').replaceAll('↔',' <-> ').trim();
       this.tokens=[];
       while (source) {
-        const match=/^\s*(\d+(?:\.\d+)?|[A-Za-z]+|<=|>=|!=|==|&&|\|\||\*\*|[=<>!+*/^()\-])/.exec(source);
-        if (!match) fail('Invalid formula syntax. Use polynomial comparisons with and, or, and not.');
+        const match=/^\s*(\d+(?:\.\d+)?|[A-Za-z][A-Za-z0-9_]*|<->|->|<=|>=|!=|==|&&|\|\||\*\*|[,:=<>!+*/^()\-])/.exec(source);
+        if (!match) fail('Invalid first-order syntax. Use polynomial comparisons, logical connectives, and real quantifiers.');
         this.tokens.push(match[1]);source=source.slice(match[0].length);
       }
       if (this.tokens.length>400) fail('The formula is too complex (at most 400 tokens).');
-      this.i=0;this.symbols=symbols;this.atoms=[];
+      this.i=0;this.symbols=symbols;this.atoms=[];this.variables=[];this.free=new Map();this.scope=new Map();
     }
     peek() {return this.tokens[this.i];}
+    take(token) {if (this.peek()===token) {this.i++;return true;} return false;}
+    expect(token) {if (!this.take(token)) fail('Expected {token} in the formula.',{token});}
+    variable(name,bound=false) {
+      if (this.variables.length>=8) fail('This version supports at most 8 variable bindings.');
+      const variable={id:`v${this.variables.length}`,name,bound};this.variables.push(variable);return variable;
+    }
     parse() {
-      const node=this.or();
-      if (this.i!==this.tokens.length) fail('Invalid formula syntax. Use polynomial comparisons with and, or, and not.');
+      const node=this.iff();
+      if (this.i!==this.tokens.length) fail('Invalid first-order syntax. Use polynomial comparisons, logical connectives, and real quantifiers.');
       return node;
     }
-    or() {
-      let node=this.and();
-      while (['or','||'].includes(this.peek())) {this.i++;node={kind:'or',a:node,b:this.and()};}
-      return node;
-    }
-    and() {
-      let node=this.not();
-      while (['and','&&'].includes(this.peek())) {this.i++;node={kind:'and',a:node,b:this.not()};}
-      return node;
-    }
+    iff() {let node=this.implies();while(this.take('<->')) node={kind:'iff',a:node,b:this.implies()};return node;}
+    implies() {const node=this.or();return this.take('->')?{kind:'implies',a:node,b:this.implies()}:node;}
+    or() {let node=this.and();while(['or','||'].includes(this.peek())) {this.i++;node={kind:'or',a:node,b:this.and()};}return node;}
+    and() {let node=this.not();while(['and','&&'].includes(this.peek())) {this.i++;node={kind:'and',a:node,b:this.not()};}return node;}
     not() {
       if (['not','!'].includes(this.peek())) {this.i++;return {kind:'not',a:this.not()};}
+      if (['exists','forall'].includes(this.peek())) return this.quantifier();
       return this.primary();
+    }
+    quantifier() {
+      const kind=this.tokens[this.i++],bindings=[],saved=new Map(this.scope),names=new Set();
+      do {
+        const name=this.tokens[this.i++];
+        if (!name || !/^[A-Za-z][A-Za-z0-9_]{0,23}$/.test(name) || reserved.has(name) || this.symbols.has(name) || names.has(name)) fail('A quantified variable must be a distinct identifier, not a parameter or reserved word.');
+        names.add(name);const variable=this.variable(name,true);bindings.push(variable);this.scope.set(name,variable);
+      } while (this.take(','));
+      if (!this.take(':') && this.peek()!=='(') fail('Write quantifiers as exists x: (...) or forall x: (...).');
+      // The body extends to the end of the current parenthesized formula.
+      let node=this.iff();this.scope=saved;
+      for (const variable of bindings.reverse()) node={kind,variable,a:node};
+      return node;
     }
     primary() {
       if (['true','false'].includes(this.peek())) return {kind:this.tokens[this.i++]};
       if (this.peek()==='(') {
-        const saved=this.i,count=this.atoms.length;
-        try {
-          this.i++;const node=this.or();
-          if (this.peek()!==')') throw new Error('Not a Boolean group');
-          this.i++;return node;
-        } catch {this.i=saved;this.atoms.length=count;}
+        const saved={i:this.i,count:this.atoms.length,variables:this.variables.slice(),free:new Map(this.free),scope:new Map(this.scope)};
+        try {this.i++;const node=this.iff();this.expect(')');return node;}
+        catch {this.i=saved.i;this.atoms.length=saved.count;this.variables=saved.variables;this.free=saved.free;this.scope=saved.scope;}
       }
-      let left=this.arithmetic(),node=null;
+      let left=this.sum(),node=null;
       if (!['=','==','!=','<','<=','>','>='].includes(this.peek())) fail('Each condition must compare two expressions, for example x^2 - a = 0.');
       while (['=','==','!=','<','<=','>','>='].includes(this.peek())) {
-        const comparison=this.tokens[this.i++],right=this.arithmetic();
-        const atom=this.atom(left,comparison,right);
-        node=node?{kind:'and',a:node,b:atom}:atom;
-        left=right;
+        const comparison=this.tokens[this.i++],right=this.sum();
+        if (this.atoms.length>=32) fail('The formula contains too many comparisons (at most 32).');
+        const atom={kind:'atom',comparison,p:padd(left,right,true)};this.atoms.push(atom);
+        node=node?{kind:'and',a:node,b:atom}:atom;left=right;
       }
       return node;
     }
-    arithmetic() {
-      const start=this.i;let depth=0;
-      while (this.i<this.tokens.length) {
-        const token=this.peek();
-        if (token==='(') depth++;
-        if (token===')') {if (!depth) break;depth--;}
-        if (!depth && ['=','==','!=','<','<=','>','>=','and','or','&&','||'].includes(token)) break;
-        this.i++;
+    sum() {let p=this.product();while(['+','-'].includes(this.peek())) {const token=this.tokens[this.i++];p=padd(p,this.product(),token==='-');}return p;}
+    product() {
+      let p=this.unary();
+      while(['*','/'].includes(this.peek())) {
+        const token=this.tokens[this.i++],q=this.unary();
+        if (token==='/') {
+          if (!pconstant(q)) fail('Divisors must be nonzero constants. Rewrite variable divisions using polynomial relations.');
+          p=pmul(p,pc(op('/',ONE,pvalue(q))));
+        } else p=pmul(p,q);
       }
-      if (start===this.i || depth) fail('Invalid formula syntax. Use polynomial comparisons with and, or, and not.');
-      return this.tokens.slice(start,this.i);
+      return p;
     }
-    atom(left,comparison,right) {
-      if (this.atoms.length>=32) fail('The formula contains too many comparisons (at most 32).');
-      const lhs=parse(left.join(' '),this.symbols,true).value,rhs=parse(right.join(' '),this.symbols,true).value;
-      const p=reduce(ratOp('-',lhs,rhs)).n;
-      const node={kind:'atom',comparison,left,right,p,symbols:this.symbols};
-      this.atoms.push(node);return node;
+    unary() {
+      if (this.take('+')) return this.unary();
+      if (this.take('-')) return pmul(pc(neg(ONE)),this.unary());
+      let p=this.term();
+      if (['^','**'].includes(this.peek())) {
+        this.i++;const exponent=this.unary();
+        if (!pconstant(exponent) || !/^-?\d+$/.test(pvalue(exponent).s) || Math.abs(Number(pvalue(exponent).s))>8) fail('This version supports integer powers from -8 to 8. Use sqrt(...) for square roots.');
+        const n=Number(pvalue(exponent).s);
+        if (n<0) {
+          if (!pconstant(p)) fail('Formula comparisons require nonnegative integer powers of variables.');
+          p=pc(op('/',ONE,pvalue(p)));
+        }
+        let out=pc(ONE);for(let i=0;i<Math.abs(n);i++) out=pmul(out,p);p=out;
+      }
+      return p;
     }
-  }
-  function arithmeticTex(tokens,symbols) {
-    const pieces=[];
-    for (let i=0;i<tokens.length;i++) {
-      const token=tokens[i];
+    term() {
+      const token=this.tokens[this.i++];
+      if (token==='(') {const p=this.sum();this.expect(')');return p;}
       if (token==='sqrt') {
-        let end=i+2,depth=1;
-        while (end<tokens.length && depth) {if (tokens[end]==='(') depth++;if (tokens[end]===')') depth--;end++;}
-        const c=scalarValue(parse(tokens.slice(i,end).join(' '),symbols,true).value);
-        pieces.push(`(${c.s})`);i=end-1;
-      } else if (/^\d+(?:\.\d+)?$/.test(token)) {
-        const parts=token.split('.');pieces.push(parts.length===1?token:`(${parts.join('')}/${10n**BigInt(parts[1].length)})`);
-      } else if (symbols.has(token) && token!=='x') pieces.push(`(${scalarValue(symbols.get(token)).s})`);
-      else pieces.push(token==='**'?'^':token);
+        this.expect('(');const p=this.sum();this.expect(')');
+        if (!pconstant(p)) fail('Square roots in terms must be constants. Express variable roots with quantified polynomial relations.');
+        return pc(sqrt(pvalue(p)));
+      }
+      if (token && /^\d+(?:\.\d+)?$/.test(token)) return pc(scalarValue(parse(token,this.symbols).value));
+      if (!token || !/^[A-Za-z][A-Za-z0-9_]{0,23}$/.test(token) || reserved.has(token)) fail('Expected a polynomial term. Use explicit * for multiplication.');
+      if (this.peek()==='(') fail('Named functions other than constant sqrt are outside the real closed field input language.');
+      if (this.symbols.has(token)) return pc(scalarValue(this.symbols.get(token)));
+      let variable=this.scope.get(token)||this.free.get(token);
+      if (!variable) {variable=this.variable(token);this.free.set(token,variable);}
+      return new Map([[variable.id,ONE]]);
     }
-    return Algebrite.run(`printlatex(${pieces.join(' ')})`);
   }
-  function logicTex(node,normalized=false) {
-    if (node.kind==='true') return '\\top';
-    if (node.kind==='false') return '\\bot';
-    if (node.kind==='not') return `\\neg\\left(${logicTex(node.a,normalized)}\\right)`;
-    if (node.kind==='and' || node.kind==='or') return `\\left(${logicTex(node.a,normalized)}\\right)${node.kind==='and'?'\\land':'\\lor'}\\left(${logicTex(node.b,normalized)}\\right)`;
-    const comparison={'=':'=','==':'=','!=':'\\ne','<':'<','<=':'\\le','>':'>','>=':'\\ge'}[node.comparison];
-    const left=normalized?polyTex(node.p,'x'):arithmeticTex(node.left,node.symbols);
-    const right=normalized?'0':arithmeticTex(node.right,node.symbols);
-    return `${left} ${comparison} ${right}`;
+  function multivariateTex(p,variables) {
+    let text='';
+    for(const [key,c] of p) {
+      const s=sign(c),ids=key.split(' ').filter(Boolean),counts=new Map();
+      ids.forEach(id=>counts.set(id,(counts.get(id)||0)+1));
+      const monomial=Array.from(counts,([id,n])=>nameTex(variables.find(v=>v.id===id).name)+(n>1?`^{${n}}`:'')).join('\\,');
+      const absolute=s<0?neg(c):c;
+      text+=(s<0?'-':text?'+':'')+(monomial?(absolute.s==='1'?'':`\\left(${absolute.tex}\\right)`)+monomial:absolute.tex);
+    }
+    return text||'0';
   }
-  function solveLogic(node) {
-    if (node.kind==='true') return ALL;
-    if (node.kind==='false') return [];
-    if (node.kind==='not') return complement(solveLogic(node.a));
-    if (node.kind==='and') return intersect(solveLogic(node.a),solveLogic(node.b));
-    if (node.kind==='or') return union(solveLogic(node.a),solveLogic(node.b));
-    return node.set??(node.set=relationSet(node.p,node.comparison));
+  function formulaTex(node,variables) {
+    if (node.kind==='true' || node.kind==='false') return node.kind==='true'?'\\top':'\\bot';
+    if (node.kind==='atom') return `${multivariateTex(node.p,variables)} ${{'=':'=','==':'=','!=':'\\ne','<':'<','<=':'\\le','>':'>','>=':'\\ge'}[node.comparison]} 0`;
+    if (node.kind==='not') return `\\neg\\left(${formulaTex(node.a,variables)}\\right)`;
+    if (node.kind==='exists' || node.kind==='forall') return `\\${node.kind} ${nameTex(node.variable.name)}\\in\\mathbb R:\\;\\left(${formulaTex(node.a,variables)}\\right)`;
+    const connective={and:'\\land',or:'\\lor',implies:'\\implies',iff:'\\iff'}[node.kind];
+    return `\\left(${formulaTex(node.a,variables)}\\right)${connective}\\left(${formulaTex(node.b,variables)}\\right)`;
+  }
+  function cellPartition(points) {
+    const cells=[];
+    for(let i=0;i<=points.length;i++) {
+      const lo=points[i-1]??null,hi=points[i]??null;
+      cells.push({lo,hi,lc:false,hc:false});
+      if (hi!==null) cells.push({lo:hi,hi,lc:true,hc:true});
+    }
+    return cells;
+  }
+  function cellSample(cell) {
+    const {lo,hi}=cell;
+    if (lo!==null && hi!==null && compare(lo,hi)===0) return lo;
+    return lo===null?(hi===null?ZERO:op('-',hi,ONE)):(hi===null?op('+',lo,ONE):op('/',op('+',lo,hi),number('2')));
+  }
+  function mergeBoxes(boxes,dimensions) {
+    let previous;
+    do {
+      previous=boxes.length;
+      for(let axis=0;axis<dimensions;axis++) {
+        const groups=new Map();
+        for(const box of boxes) {
+          const key=JSON.stringify(box.filter((_,i)=>i!==axis).map(c=>[c.lo?.s??null,c.hi?.s??null,c.lc,c.hc]));
+          if(!groups.has(key)) groups.set(key,{box,intervals:[]});
+          groups.get(key).intervals.push(box[axis]);
+        }
+        boxes=Array.from(groups.values()).flatMap(({box,intervals})=>union(intervals).map(interval=>box.map((c,i)=>i===axis?interval:c)));
+      }
+    } while(boxes.length<previous);
+    return boxes;
   }
   function solve(data,preview=false) {
-    const {symbols,parameters}=parametersInput(data);
-    const parser=new LogicParser(data.formula,symbols),node=parser.parse();
-    const formula=logicTex(node),normalized=logicTex(node,true);
-    const base={formula,normalized,parameters};
+    const {symbols,parameters}=parametersInput(data),parser=new FirstOrderParser(data.formula,symbols),node=parser.parse();
+    const free=Array.from(parser.free.values()),variables=parser.variables,formula=formulaTex(node,variables);
+    const signature=free.length?`\\Phi(${free.map(v=>nameTex(v.name)).join(',')})`:'\\Phi';
+    const space=free.length===1?'\\mathbb R':`\\mathbb R^{${free.length}}`;
+    const tuple=free.length===1?nameTex(free[0].name):`(${free.map(v=>nameTex(v.name)).join(',')})`;
+    const definition=free.length?`\\left\\{${tuple}\\in ${space}: ${formula}\\right\\}`:signature;
+    const base={formula,normalized:formula,parameters,signature,freeVariables:free.map(v=>v.name),boundVariables:variables.filter(v=>v.bound).map(v=>v.name),resultLabel:free.length?'S':signature};
     if (preview) return base;
-    for (const atom of parser.atoms) atom.set=relationSet(atom.p,atom.comparison);
-    const critical=unique(parser.atoms.flatMap(atom=>roots(atom.p)??[]));
-    const set=solveLogic(node),result=regionTex(set);
-    const steps=[
-      {title:'Parse the univariate formula',text:'The only free variable is x. Substitute declared real algebraic constants and preserve the logical structure.',latex:`\\Psi(x)\\;:\\;${formula}`},
-      {title:'Check the supported formula class',text:'The formula is quantifier-free. Each comparison uses polynomials in x of degree at most two with constant divisors.',latex:'x\\in\\mathbb{R}'},
-      {title:'Normalize the comparisons',text:'Move each right-hand side to the left to obtain a polynomial compared with zero. Preserve strictness, equality, and logical connectives.',latex:`\\Psi(x)\\;\\equiv\\;${normalized}`},
-      {title:'Compute critical points',text:'Compute the exact real zeros of the comparison polynomials. These points partition the real line into points and open intervals.',latex:`B=${setTex(critical)}`},
-      {title:'Combine comparison solution sets',text:'Polynomial signs determine each comparison set. AND is intersection, OR is union, and NOT is complement in the real line.',latex:parser.atoms.length?`\\begin{aligned}${parser.atoms.map((atom,i)=>`S_{${i+1}}&=${regionTex(atom.set)}`).join('\\\\')}\\end{aligned}`:logicTex(node,true)},
-      {title:'Return the satisfying set',text:'The result contains exactly the real x for which Psi(x) is true.',latex:`S=\\{x\\in\\mathbb{R}:\\Psi(x)\\}=${result}`},
-    ];
-    const finite=set.every(d=>d.lo!==null && d.hi!==null && compare(d.lo,d.hi)===0);
-    return {...base,steps,result,empty:!set.length,finite,approximations:finite?set.map(d=>({exact:d.lo.tex,decimal:approximate(d.lo)})):[]};
+    const steps=[{title:'Parse the first-order formula',text:'Infer free variables, bind quantified variables over the reals, and substitute fixed algebraic parameters.',latex:`${signature}\\;:\\;${formula}`}];
+    const deferred=reason=>({...base,computed:false,reason,steps:[...steps,{title:'Computation not available',text:reason,latex:free.length?definition:`${signature}\\;:\\;${formula}`}],result:free.length?definition:'\\mathord{?}',empty:null,finite:null,truth:null,approximations:[]});
+    const boundaries=new Map(variables.map(v=>[v.id,[]]));
+    for(const atom of parser.atoms) {
+      const ids=new Set(Array.from(atom.p.keys()).flatMap(key=>key.split(' ').filter(Boolean)));
+      if (ids.size>1) return deferred('The formula is valid. Coupled polynomial comparisons require a general quantifier elimination algorithm, which is not implemented.');
+      atom.variable=Array.from(ids)[0];
+      const degree=Math.max(0,...Array.from(atom.p.keys(),key=>key?key.split(' ').length:0));
+      if (degree>2) return deferred('The formula is valid. Computing comparison polynomials of degree above two is not implemented.');
+      atom.coefficients=Array(degree+1).fill(ZERO);
+      for(const [key,c] of atom.p) atom.coefficients[key?key.split(' ').length:0]=c;
+      if(atom.variable) boundaries.get(atom.variable).push(...(roots(atom.coefficients)||[]));
+    }
+    const cells=new Map(Array.from(boundaries,([id,points])=>[id,cellPartition(unique(points))]));
+    if (Array.from(cells.values()).reduce((n,c)=>n*c.length,1)>4096) return deferred('The formula is valid. Its cell decomposition exceeds the current limit of 4096 cells.');
+    for(const atom of parser.atoms) {
+      atom.values=atom.variable?cells.get(atom.variable).map(c=>accepts(atom.comparison,sign(evaluatePolynomial(atom.coefficients,cellSample(c))))):[accepts(atom.comparison,sign(atom.coefficients[0]))];
+    }
+    const environment=new Map();
+    function evaluate(node) {
+      if(node.kind==='true' || node.kind==='false') return node.kind==='true';
+      if(node.kind==='atom') return node.values[node.variable?environment.get(node.variable):0];
+      if(node.kind==='not') return !evaluate(node.a);
+      if(node.kind==='and') return evaluate(node.a)&&evaluate(node.b);
+      if(node.kind==='or') return evaluate(node.a)||evaluate(node.b);
+      if(node.kind==='implies') return !evaluate(node.a)||evaluate(node.b);
+      if(node.kind==='iff') return evaluate(node.a)===evaluate(node.b);
+      const existential=node.kind==='exists';
+      for(let i=0;i<cells.get(node.variable.id).length;i++) {environment.set(node.variable.id,i);if(evaluate(node.a)===existential) return existential;}
+      return !existential;
+    }
+    const accepted=[];
+    function enumerate(i,box) {
+      if(i===free.length) {if(evaluate(node)) accepted.push(box.slice());return;}
+      const variable=free[i];cells.get(variable.id).forEach((cell,index)=>{environment.set(variable.id,index);box.push(cell);enumerate(i+1,box);box.pop();});
+    }
+    enumerate(0,[]);
+    const truth=free.length?null:accepted.length>0;
+    const boxes=free.length>1?mergeBoxes(accepted,free.length):accepted;
+    if (boxes.length>128) return deferred('The formula is valid. The explicit result exceeds the current display limit of 128 cells.');
+    let set=free.length===1?union(...accepted.map(box=>[box[0]])):null;
+    const result=!free.length?(truth?'\\top':'\\bot'):set?regionTex(set):!accepted.length?'\\varnothing':accepted.length===free.reduce((n,v)=>n*cells.get(v.id).length,1)?space:boxes.map(box=>box.map(c=>domainTex(c)).join('\\times')).join('\\,\\cup\\,');
+    const singleton=d=>d.lo!==null&&d.hi!==null&&compare(d.lo,d.hi)===0;
+    const finite=free.length===1?set.every(singleton):free.length>1&&accepted.every(box=>box.every(singleton));
+    steps.push({title:'Decompose the real coordinates',text:'Each comparison depends on at most one variable and has degree at most two. Exact roots partition each coordinate into sign-invariant cells.',latex:variables.length?variables.map(v=>`${nameTex(v.name)}\\in\\mathbb R`).join(',\\quad '):'\\mathbb R'});
+    steps.push({title:'Evaluate logical connectives and quantifiers',text:'Evaluate each comparison on the cells. Existential quantifiers use disjunction over all cells; universal quantifiers use conjunction. Free coordinates remain in the result.',latex:`${base.resultLabel}=${result}`});
+    return {...base,computed:true,steps,result,truth,empty:free.length?!accepted.length:null,finite,approximations:finite&&set?set.map(d=>({exact:d.lo.tex,decimal:approximate(d.lo)})):[]};
   }
   function approximate(r) {
     try {

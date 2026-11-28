@@ -8,11 +8,12 @@ let locale = i18n.detect(savedLocale, navigator.languages || [navigator.language
 const t = (key, params) => i18n.t(key, locale, params);
 const examples = {
   algebraic: {formula:'x^2 - a = 0 and x >= 0',parameters:'a = sqrt(2)'},
-  rational: {formula:'x^2 - 1 = 0 and x != 1',parameters:''},
-  empty: {formula:'x^2 + 1 = 0',parameters:''},
-  identity: {formula:'-1 <= x <= 1',parameters:''},
-  piecewise: {formula:'x < 0 or x > 1',parameters:''},
+  rational: {formula:'x^2 <= 1 and y >= 0',parameters:''},
+  empty: {formula:'exists t: (t^2 = a)',parameters:'a = sqrt(2)'},
+  identity: {formula:'forall t: (t^2 >= 0)',parameters:''},
+  piecewise: {formula:'exists y: (y^2 = x)',parameters:''},
 };
+let lastPreview = null;
 let previewTimer, previewRequest, solveRequest, revision = 0, lastResult = null, visibleSteps = 0;
 let previewKey = 'Parsing', previewError = null, solveError = null;
 let statusKey = 'Awaiting input', statusState = '', copyKey = 'Copy LaTeX';
@@ -75,7 +76,7 @@ function previewStatus(key) {
 }
 function renderApproximations() {
   $('#approximations').textContent = lastResult.approximations.map((r, i) =>
-    `x${lastResult.approximations.length > 1 ? i + 1 : ''} ≈ ${t(r.decimal)}`
+    `${lastResult.freeVariables[0] || ''}${lastResult.approximations.length > 1 ? i + 1 : ''} ≈ ${t(r.decimal)}`
   ).join('    /    ');
 }
 function renderSteps() {
@@ -114,7 +115,11 @@ function applyLocale(next, persist = true) {
   $('#show-all').textContent = t('Show all steps');
   if (previewError) $('#formula-preview').textContent = errorText(previewError);
   if (solveError) $('#error-box').textContent = errorText(solveError);
-  if (lastResult) { renderSteps(); renderApproximations(); }
+  renderVariableSummary();
+  if (lastResult) { renderSteps(); renderApproximations(); $('#result-explanation').textContent = lastResult.reason ? t(lastResult.reason) : ''; }
+}
+function renderVariableSummary() {
+  $('#variable-summary').textContent = !lastPreview ? '' : lastPreview.freeVariables.length ? t('Free variables: {variables}', {variables:lastPreview.freeVariables.join(', ')}) : t('Closed sentence (no free variables)');
 }
 async function preview() {
   previewRequest?.abort();
@@ -126,12 +131,14 @@ async function preview() {
   try {
     const result = await request('/api/preview', payload(), previewRequest.signal);
     if (currentRevision !== revision) return;
-    math($('#formula-preview'), `\\Psi(x)\\;:\\;${result.formula}`);
-    const params = result.parameters.map(p => `${p.name} = ${p.latex}`);
+    lastPreview = result; renderVariableSummary();
+    math($('#formula-preview'), `${result.signature}\\;:\\;${result.formula}`);
+    const params = result.parameters.map(p => `${p.latexName} = ${p.latex}`);
     math($('#parameter-preview'), params.join(',\\quad '));
-    previewStatus('Syntax parsed');
+    previewStatus('First-order syntax parsed');
   } catch (error) {
     if (error.name === 'AbortError' || currentRevision !== revision) return;
+    lastPreview = null; renderVariableSummary();
     previewError = error;
     $('#formula-preview').textContent = errorText(error);
     $('#formula-preview').style.fontSize = '14px';
@@ -144,6 +151,7 @@ async function preview() {
 function invalidate() {
   revision++;
   solveRequest?.abort(); previewRequest?.abort();
+  lastPreview = null; renderVariableSummary();
   lastResult = null; solveError = null; copyKey = 'Copy LaTeX';
   if (previewError) $('#formula-preview').textContent = '';
   previewError = null;
@@ -177,12 +185,13 @@ form.addEventListener('submit', async event => {
     const result = await request('/api/solve', payload(), solveRequest.signal);
     if (currentRevision !== revision) return;
     lastResult = result; visibleSteps = 1; copyKey = 'Copy LaTeX';
-    math($('#result-math'), `S = ${result.result}`);
+    math($('#result-math'), `${result.resultLabel} = ${result.result}`);
     renderApproximations();
     $('#copy-result').textContent = t(copyKey);
     $('#copy-source').hidden = true;
     $('#solution').hidden = false;
-    status(result.empty ? 'No real roots' : 'Computed', 'done');
+    $('#result-explanation').textContent = result.reason ? t(result.reason) : '';
+    status(!result.computed ? 'Not computed' : result.truth === true ? 'True' : result.truth === false ? 'False' : result.empty ? 'Empty set' : 'Computed', result.computed ? 'done' : '');
     renderSteps();
   } catch (error) {
     if (error.name === 'AbortError' || currentRevision !== revision) return;
@@ -206,7 +215,7 @@ $('#next-step').addEventListener('click', () => { if (lastResult) { visibleSteps
 $('#show-all').addEventListener('click', () => { if (lastResult) { visibleSteps = visibleSteps === lastResult.steps.length ? 1 : lastResult.steps.length; renderSteps(); } });
 $('#copy-result').addEventListener('click', async () => {
   if (!lastResult) return;
-  const captured = lastResult, text = `S = ${captured.result}`;
+  const captured = lastResult, text = `${captured.resultLabel} = ${captured.result}`;
   try {
     await navigator.clipboard.writeText(text);
     if (lastResult !== captured) return;

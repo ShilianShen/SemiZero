@@ -76,7 +76,6 @@ const join = (...sets) => sets.join('\\,\\cup\\,');
 finite('x^2-a=0 and x>=0',['sqrt(4*sqrt(2))/2'],{parameters:'a=sqrt(2)'});
 finite('x^2-1=0 and x!=1',['-1']);
 finite('x^2+1=0',[]);
-finite('2=0',[]);
 finite('(x-2)^2=0',['2']);
 finite('-x^2+1=0',['-1','1']);
 finite('0.1*x-0.3=0',['3']);
@@ -91,13 +90,12 @@ finite('(x+1)^2=0',['-1']);
 finite('(x=0 and x>=0) or (-x=0 and x<0)',['0']);
 finite('x=0 or -x=0',['0']);
 finite('not(x!=0)',['0']);
-finite('0=1',[]);
 finite('x^2+1/100000000000*x=0',['-1/100000000000','0']);
 finite('x-1/100000000000=0 and x>0',['1/100000000000']);
 finite('x-sqrt(2)=0 and x<sqrt(2)-1/100000000000',[]);
 finite('x^2-a=0 and x≥0',['sqrt(4*sqrt(2))/2'],{parameters:'a=sqrt(2)'});
 finite('x-y=0',['2'],{parameters:'y=2'}); // A declared parameter is a constant, not another free variable.
-region('0=0','\\mathbb{R}');
+assert.equal(solve({formula:'0=0'}).truth,true);
 region('-1<=x<=1',ray('-1','1',true,true));
 region('x>2 and x<1','\\varnothing');
 region('x!=0',join(ray('-\\infty','0'),ray('0','\\infty')));
@@ -113,18 +111,105 @@ region('x^2<=2',ray('-\\sqrt{2}','\\sqrt{2}',true,true));
 region('x/(-2)<1',ray('-2','\\infty'));
 region('0*x^3=0','\\mathbb{R}');
 region('x=0 or x=1','\\left\\{0,\\;1\\right\\}');
-region('true','\\mathbb{R}');
-region('false','\\varnothing');
-region('not false','\\mathbb{R}');
-region('not true','\\varnothing');
+assert.equal(solve({formula:'true'}).truth,true);
+assert.equal(solve({formula:'false'}).truth,false);
+assert.equal(solve({formula:'not false'}).truth,true);
+assert.equal(solve({formula:'not true'}).truth,false);
 region('!(x<0 || x>1)',ray('0','1',true,true));
 region('¬(x<0 ∨ x>1)',ray('0','1',true,true));
-for (const formula of ['x^3-1=0','sqrt(x)=0','x/(x-1)=0','x^-1=0','sin(x)=0','2x=0','x+=0','(x=0','1/0=0','x^0.5=0','x=0 and','x^2-1',"__import__('os')=0",'t=0','y=x^2-a','y=0','exists x (x=0)','forall x (x=0)','∃x (x=0)','∀x (x=0)']) {
+for (const formula of ['sqrt(x)=0','x/(x-1)=0','x^-1=0','sin(x)=0','2x=0','x+=0','(x=0','1/0=0','x^0.5=0','x=0 and','x^2-1',"__import__('os')=0",'exists x:','exists x x=0','forall x: (x=0','exists x,x: (x=0)','exists and: (true)']) {
   assert.throws(()=>solve({formula}),undefined,formula);cases++;
 }
-for (const parameters of ['a=sqrt(-1)','a=x','a=y','a=2\na=3','a=b\nb=2','x=1','and=1','exists=1','forall=2']) {
+for (const parameters of ['a=sqrt(-1)','a=x','a=y','a=2\na=3','a=b\nb=2','and=1','exists=1','forall=2']) {
   assert.throws(()=>solve({formula:'x-a=0',parameters}));cases++;
 }
+
+// Truth values are distinct from solution sets in R^n.
+for (const [formula,expected] of [
+  ['2=0',false],['0=1',false],
+  ['exists x: (x^2=2)',true],['exists x: (x^2+1=0)',false],
+  ['forall x: (x^2>=0)',true],['forall x: (x>0)',false],
+  ['not exists x: (x^2<0)',true],
+  ['exists x: (x<0 and x>0)',false],
+  ['forall x: (x<0 or x>=0)',true],
+  ['forall x: exists y: ((x=0) <-> (y=0))',true],
+  ['exists y: forall x: ((x=0) <-> (y=0))',false],
+  ['forall x: exists x: (x>0)',true],
+  ['exists x: forall x: (x>0)',false],
+  ['forall x,y: ((x^2>=0) and (y^2>=0))',true],
+  ['exists x: (false)',false],['forall x: (true)',true],
+  ['exists x (x=0)',true],['forall x (x=0)',false],
+  ['∀x: (x^2≥0)',true],['∃t: (t^2=2)',true],
+  ['false -> false -> false',true],['true <-> false',false],
+  ['forall x: (x>0 -> x>=0)',true],
+]) {
+  const result=solve({formula});
+  assert.equal(result.computed,true,formula);
+  assert.equal(result.truth,expected,formula);
+  assert.equal(result.result,expected?'\\top':'\\bot');
+  assert.equal(result.empty,null);
+  assert.deepEqual(Array.from(result.freeVariables),[]);
+}
+finite('t^2-1=0 and t>0',['1']);
+finite('exists y: (y^2=2 and x=3)',['3']);
+finite('(exists x: (x>0)) and x=2',['2']);
+finite('x=2 and (forall x: (x^2>=0))',['2']);
+finite('x1^2=1 and x1>0',['1']);
+finite('pos_x=3',['3']);
+region('x>0 and (forall x: (x^2>=0))',ray('0','\\infty'));
+region('forall y: (y^2>=0 and x>0)',ray('0','\\infty'));
+const plane=solve({formula:'x=0 and y=1'});
+assert.deepEqual(Array.from(plane.freeVariables),['x','y']);
+assert.equal(plane.result,'\\left\\{0\\right\\}\\times\\left\\{1\\right\\}');
+assert.equal(plane.finite,true);
+const quadrant=solve({formula:'x>0 and y<0'});
+assert.equal(quadrant.result,`${ray('0','\\infty')}\\times${ray('-\\infty','0')}`);
+assert.equal(quadrant.finite,false);
+assert.equal(solve({formula:'-1<=x<=1 and y>=0'}).result,`${ray('-1','1',true,true)}\\times${ray('0','\\infty',true)}`);
+assert.equal(solve({formula:'(x=0 and y=0) or (x=1 and y=1)'}).result,'\\left\\{0\\right\\}\\times\\left\\{0\\right\\}\\,\\cup\\,\\left\\{1\\right\\}\\times\\left\\{1\\right\\}');
+assert.equal(solve({formula:'x!=0 and y=0'}).result,`${ray('-\\infty','0')}\\times\\left\\{0\\right\\}\\,\\cup\\,${ray('0','\\infty')}\\times\\left\\{0\\right\\}`);
+assert.equal(solve({formula:'(x=0 or x=1) and (y=0 or y=1)'}).result.includes('\\infty'),false);
+assert.equal(solve({formula:'x>0 and y>0 and z>0'}).freeVariables.length,3);
+
+assert.equal(solve({formula:'x-x=0 and y-y=0'}).result,'\\mathbb R^{2}');
+assert.equal(solve({formula:'x>0 and x<0 and y=0'}).empty,true);
+assert.equal(solve({formula:'a^2>=0',parameters:'a=sqrt(2)'}).truth,true);
+assert.equal(solve({formula:'x=1',parameters:'x=1'}).truth,true);
+finite('t-a1=0',['2'],{parameters:'a1=2'});
+const namedParameter=solve({formula:'t-a_b=0',parameters:'a_b=2'});
+context.katex.renderToString(`${namedParameter.parameters[0].latexName}=${namedParameter.parameters[0].latex}`,{throwOnError:true});
+
+for (const formula of ['x^3-1=0','x^2+y^2<=1','exists y: (y^2=x)', 'forall x: exists y: (y>x)', 'y=x^2-a']) {
+  const result=solve({formula});
+  assert.equal(result.computed,false,formula);
+  assert.equal(result.truth,null);
+  assert.equal(result.empty,null);
+  checkTranslation(result.reason);
+  if (!result.freeVariables.length) assert.equal(result.result,'\\mathord{?}');
+  context.self.onmessage({data:{data:{formula},preview:true}});
+  assert.equal(context.reply.error,undefined);
+  assert.equal(context.reply.result.steps,undefined);
+}
+for (const formula of ['exists a: (a=0)','forall a: (a>0)']) {
+  assert.throws(()=>solve({formula,parameters:'a=2'}));cases++;
+}
+for (const formula of ['x^x=0','x^9=0','x/(y+1)=0','sin(x)=0','exp(x)=1','exists : (true)','forall x,: (x=0)','x<->y']) {
+  assert.throws(()=>solve({formula}));cases++;
+}
+const largeGrid=solve({formula:Array.from({length:8},(_,i)=>`x${i+1}!=0`).join(' and ')});
+assert.equal(largeGrid.computed,false);
+assert.match(largeGrid.reason,/4096/);
+assert.throws(()=>solve({formula:Array.from({length:9},(_,i)=>`x${i+1}=0`).join(' and ')}));cases++;
+// Check alternating quantifiers against an independent Boolean truth table.
+for (const connective of ['and','or','->','<->']) {
+  for (const outer of ['exists','forall']) for (const inner of ['exists','forall']) {
+    const boolean=(a,b)=>connective==='and'?a&&b:connective==='or'?a||b:connective==='->'?!a||b:a===b;
+    const aggregate=(kind,values)=>kind==='exists'?values.some(Boolean):values.every(Boolean);
+    const expected=aggregate(outer,[false,true].map(a=>aggregate(inner,[false,true].map(b=>boolean(a,b)))));
+    assert.equal(solve({formula:`${outer} x: ${inner} y: ((x>0) ${connective} (y>0))`}).truth,expected);
+  }
+}
+
 context.self.onmessage({data:{data:{formula:'x^2-a=0 and x>=0',parameters:'a=sqrt(2)'},preview:true}});
 assert.ok(context.reply.result.formula.includes('x'));
 assert.ok(context.reply.result.normalized.includes('0'));
@@ -133,7 +218,6 @@ assert.equal(context.reply.result.steps,undefined);
 assert.ok(!/<(?:input|textarea)\b[^>]*name="(?:variable|domain)"/.test(html),'No variable or domain declaration fields');
 assert.ok(/<textarea\b[^>]*name="formula"/.test(html),'Formula input is present');
 for (const data of [
-  {formula:'x+missing=0'},
   {formula:'2x=0'},
   {formula:'x=0',parameters:'a=2\na=3'},
 ]) {
@@ -167,8 +251,9 @@ const timer=setTimeout(()=>{worker.terminate();throw new Error('Embedded worker 
 worker.once('message',message=>{
   clearTimeout(timer); worker.terminate();
   assert.equal(message.error,undefined);
-  assert.equal(message.result.approximations[0].exact,'-1');
+  assert.equal(message.result.computed,true);
+  assert.equal(message.result.truth,true);
   console.log(`${cases} solver cases passed; ${formulas} formulas rendered; ${i18n.keys.length} bilingual messages, standalone resources, and isolated worker verified.`);
 });
 worker.once('error',error=>{clearTimeout(timer);throw error;});
-worker.postMessage({data:{formula:'x^2-1=0 and x!=1'},preview:false});
+worker.postMessage({data:{formula:'forall x: exists y: ((x=0) <-> (y=0))'},preview:false});
