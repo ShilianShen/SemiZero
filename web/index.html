@@ -12,6 +12,7 @@
   <script defer src="i18n.js"></script>
   <script defer src="worker-client.js"></script>
   <script defer src="math.js"></script>
+  <script defer src="cell-tree.js"></script>
   <script defer src="visuals.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -122,10 +123,16 @@
             <p id="plot-status" role="status"></p>
           </section>
           <details id="cad-map" class="cad-map" hidden>
-            <summary data-i18n="Visited CAD cells">Visited CAD cells</summary>
-            <p class="visualization-note" data-i18n="Each mark is a visited cell in the partial CAD trace, grouped by depth. Colors show propagated truth, not geometric position or cell size. Unvisited cells are not shown.">Each mark is a visited cell in the partial CAD trace, grouped by depth. Colors show propagated truth, not geometric position or cell size. Unvisited cells are not shown.</p>
+            <summary data-i18n="CAD cell tree">CAD cell tree</summary>
+            <p class="visualization-note" data-i18n="Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.">Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.</p>
             <div class="cad-legend"><span class="cad-yes" data-i18n="True">True</span><span class="cad-no" data-i18n="False">False</span><span class="cad-unknown" data-i18n="Undetermined">Undetermined</span></div>
-            <div id="cad-map-body"></div>
+            <div id="cad-map-body">
+              <div class="cad-tree-toolbar"><button type="button" id="cad-tree-expand" data-i18n="Expand all cells">Expand all cells</button><button type="button" id="cad-tree-collapse" data-i18n="Collapse branches">Collapse branches</button><button type="button" id="cad-tree-zoom-out" aria-label="Zoom out" data-i18n-aria-label="Zoom out">−</button><output id="cad-tree-zoom-value">100%</output><button type="button" id="cad-tree-zoom-in" aria-label="Zoom in" data-i18n-aria-label="Zoom in">+</button></div>
+              <p id="cad-tree-count" class="visualization-note" role="status"></p>
+              <p class="visualization-note" data-i18n="Select a cell to inspect its data and toggle its children. Enter or Space also selects a focused node.">Select a cell to inspect its data and toggle its children. Enter or Space also selects a focused node.</p>
+              <div id="cad-tree-container" class="cad-tree-container" role="region" aria-label="CAD cell tree" data-i18n-aria-label="CAD cell tree"><svg id="cad-tree-drawing" aria-label="CAD cell tree" data-i18n-aria-label="CAD cell tree" role="group"></svg></div>
+              <div id="cad-cell-detail" class="cad-cell-detail" aria-live="polite"></div>
+            </div>
           </details>
           </div>
           <div id="steps" class="steps"></div>

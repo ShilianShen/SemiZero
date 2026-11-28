@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {Worker}=require('node:worker_threads');
 const root=path.resolve(__dirname,'..'),context={};vm.createContext(context);
+vm.runInContext(fs.readFileSync(path.join(root,'web/cell-tree.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),context);
 const {scan,roots}=context.SemiZeroVisuals;
 const geometry=formula=>({formula});
@@ -72,6 +73,11 @@ function solve(formula,parameters='') {return new Promise((resolve,reject)=>{
  ]) {
   const result=await solve(formula,parameters);assert.equal(result.computed,true,formula);
   assert.ok(result.geometry,formula);
+  const tree=context.SemiZeroCellTree.buildTree(result.cad.cells);
+  const diagram=context.SemiZeroCellTree.layoutTree(tree.root,new Set(tree.nodes.keys()));
+  assert.equal(diagram.nodes.length,result.cad.cells.length+1);
+  assert.equal(diagram.edges.length,result.cad.cells.length);
+  for(const {parent,child} of diagram.edges)assert.equal(child.node.id.split(',').slice(0,-1).join(','),parent.node.id);
   const coordinates=result.geometry.coordinates;
   const index=result.freeVariables.indexOf(axis),values=Object.fromEntries(Object.entries(fixed).map(([name,value])=>[coordinates[result.freeVariables.indexOf(name)],value]));
   const data=scan(result.geometry,coordinates[index],values,-3,3);
@@ -97,6 +103,7 @@ class Element {
 }
 const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
 const ui={document:{getElementById:node,createElement:()=>new Element()},setTimeout};vm.createContext(ui);
+vm.runInContext(fs.readFileSync(path.join(root,'web/cell-tree.js'),'utf8'),ui);
 vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),ui);
 (async()=>{
  const view=ui.SemiZeroVisuals;let lang='en';view.mount({t:(key,params={})=>`${lang}:${key.replace(/\{(\w+)\}/g,(_,name)=>params[name]??`{${name}}`)}`});
@@ -165,16 +172,19 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),ui);
  assert.match(node('plot-inspect-status').textContent,/^de:/,'Numerical inspection follows locale changes');
  const cad={variables:['s0','s1'],cells:[...Array.from({length:70},(_,i)=>({id:String(i),depth:1,truth:i%2===0})),{id:'0,1',depth:2,truth:null}]};
  view.show({computed:true,freeVariables:[],truth:true,cad,mapping:{s0:{name:'alpha'},s1:{name:'beta'}}});
- assert.equal(node('cad-map').hidden,false);assert.equal(node('cad-map-body').children.length,0,'Cell overview stays lazy');
+ assert.equal(node('cad-map').hidden,false);assert.equal(node('cad-tree-drawing').innerHTML,'','Cell tree stays lazy');
  node('cad-map').open=true;node('cad-map').handlers.toggle();
- const rows=node('cad-map-body').children;
- assert.equal(rows.length,2);assert.equal(rows[0].children[1].children.length,64,'Large traces are capped per depth');
- assert.match(rows[0].children[0].textContent,/alpha/);assert.match(rows[0].children[2].textContent,/64 of 70/);
- assert.equal(rows[1].children[1].children[0].className,'cad-unknown');
- assert.match(rows[1].children[1].children[0].title,/0,1.*Undetermined/);
+ assert.match(node('cad-tree-drawing').innerHTML,/C\(69\)/,'All first-level cells remain accessible beyond 64');
+ assert.doesNotMatch(node('cad-tree-drawing').innerHTML,/C\(0,1\)/,'Descendants begin collapsed');
+ assert.match(node('cad-tree-count').textContent,/70 of 71/);
+ node('cad-tree-expand').handlers.click();
+ assert.match(node('cad-tree-drawing').innerHTML,/C\(0,1\)/);assert.match(node('cad-tree-count').textContent,/71 of 71/);
+ assert.match(node('cad-tree-drawing').innerHTML,/cad-tree-edge/);
+ assert.match(node('cad-tree-drawing').innerHTML,/cad-unknown/);
+ node('cad-tree-collapse').handlers.click();assert.match(node('cad-tree-count').textContent,/70 of 71/);
  assert.equal(node('plot-navigation').hidden,true,'Truth values have no spatial navigation');
  assert.equal(node('plot-inspection').hidden,true,'Closed sentences retain their exact truth diagram');
- view.show(null);assert.equal(node('cad-map').hidden,true);assert.equal(node('cad-map-body').children.length,0);
+ view.show(null);assert.equal(node('cad-map').hidden,true);assert.equal(node('cad-tree-drawing').innerHTML,'');
  assert.equal(view.plotCoordinate(10,20,{lo:-3,hi:3,ylo:-1,yhi:1}),null);
  assert.deepEqual(JSON.parse(JSON.stringify(view.plotCoordinate(280,162,{lo:-3,hi:3,ylo:-1,yhi:1}))),{x:0,y:0});
  assert.throws(()=>view.moveBounds({lo:-1e308,hi:1e308,ylo:-1,yhi:1},2),'Nonfinite navigation is rejected');

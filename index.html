@@ -1282,16 +1282,18 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 .visualization{margin:20px;padding:18px;border:1px solid var(--line);background:#131518}.visualization-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.visualization h3{font-size:15px;margin:0}.visualization-note,#plot-status,.plot-view-hint{font-size:11px;line-height:1.8;color:var(--muted)}.plot-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.plot-controls label{font-size:11px;margin:0 0 4px;color:var(--muted);overflow-wrap:anywhere}.plot-controls input,.plot-controls select{width:100%;padding:5px 8px;background:var(--panel);border:1px solid var(--line);color:var(--white);font:12px var(--mono)}.plot-view-hint{grid-column:1/-1;margin:0}.plot-slices{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}#solution-plot{display:block;width:100%;height:auto;margin-top:16px;border:1px solid var(--line);background:#111214}#solution-plot text{fill:var(--muted);font:10px var(--mono);text-anchor:middle}.plot-grid{stroke:#282b31;stroke-width:1}.plot-axis{stroke:#747780;stroke-width:1}.plot-region{fill:#fa4638;fill-opacity:.55}.plot-boundary{fill:#fbb7a3}.plot-hole{fill:#111214}.plot-included{fill:#fbb7a3;stroke:#fa4638;stroke-width:1.5}.plot-excluded{fill:#111214;stroke:#fbb7a3;stroke-width:1.5}.plot-true{fill:#293e34;stroke:#8ab49d}.plot-false{fill:#452b2a;stroke:#ef9388}#solution-plot .plot-true+text,#solution-plot .plot-false+text{font:23px Georgia,serif;fill:var(--white)}
 @media(max-width:480px){.visualization{margin:12px;padding:12px}.visualization-heading{align-items:start;flex-direction:column}}
 
-.plot-navigation{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.plot-navigation button{border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:11px;padding:5px 9px}.plot-navigation button:hover{border-color:var(--red)}.plot-cursor{font:11px var(--mono);color:#edc881;min-height:18px;margin:6px 0}.plot-probe{margin-top:10px;padding:12px;border:1px solid #4a4130;background:#191915}.plot-probe label{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px;color:#edc881}.plot-probe output{font:11px var(--mono)}.plot-probe input{padding:0;accent-color:#edc881;background:transparent;border:0;min-height:28px;cursor:ew-resize}#plot-cross-section{display:block;width:100%;height:auto}#plot-cross-section text{font:10px var(--mono);fill:var(--muted);text-anchor:middle}.plot-probe-line{stroke:#edc881;stroke-width:1.5;stroke-dasharray:6 4}.cad-map{margin:20px;padding:14px 18px;border:1px solid var(--line)}.cad-map>summary{font-size:13px}.cad-legend{display:flex;gap:16px;font-size:11px;color:var(--muted)}.cad-legend span:before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;background:var(--cell-color)}.cad-yes{--cell-color:#8ab49d}.cad-no{--cell-color:#ed9787}.cad-unknown{--cell-color:#686d7a}.cad-map-row{margin-top:18px}.cad-map-row>p:first-child{font:11px var(--mono);color:var(--muted);overflow-wrap:anywhere}.cad-marks{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:3px}.cad-marks span{height:12px;background:var(--cell-color);border:1px solid transparent}.cad-marks span:focus{outline:2px solid var(--white);outline-offset:1px}.cad-map-row .visualization-note{margin:6px 0 0}@media(max-width:480px){.cad-map{margin:12px;padding:12px}.cad-marks{grid-template-columns:repeat(16,minmax(0,1fr))}}
+.plot-navigation{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.plot-navigation button{border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:11px;padding:5px 9px}.plot-navigation button:hover{border-color:var(--red)}.plot-cursor{font:11px var(--mono);color:#edc881;min-height:18px;margin:6px 0}.plot-probe{margin-top:10px;padding:12px;border:1px solid #4a4130;background:#191915}.plot-probe label{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px;color:#edc881}.plot-probe output{font:11px var(--mono)}.plot-probe input{padding:0;accent-color:#edc881;background:transparent;border:0;min-height:28px;cursor:ew-resize}#plot-cross-section{display:block;width:100%;height:auto}#plot-cross-section text{font:10px var(--mono);fill:var(--muted);text-anchor:middle}.plot-probe-line{stroke:#edc881;stroke-width:1.5;stroke-dasharray:6 4}.cad-map{margin:20px;padding:14px 18px;border:1px solid var(--line)}.cad-map>summary{font-size:13px}.cad-legend{display:flex;gap:16px;font-size:11px;color:var(--muted)}.cad-legend span:before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;background:var(--cell-color)}.cad-yes{--cell-color:#8ab49d}.cad-no{--cell-color:#ed9787}.cad-unknown{--cell-color:#686d7a}@media(max-width:480px){.cad-map{margin:12px;padding:12px}}
 
 /* Place visual explanations inside the step that produces their data. */
-.steps .visualization,.steps .cad-map{margin:16px 0 0}.steps .visualization-note{font-size:11px;margin:10px 0;line-height:1.8}.steps .plot-view-hint{font-size:11px;margin:0}.steps .plot-cursor{font:11px var(--mono);color:#edc881;margin:6px 0;min-height:18px}.steps .cad-map-row>p:first-child{font:11px var(--mono);margin:10px 0}.steps .cad-map-row .visualization-note{margin:6px 0 0}.steps #plot-status{font-size:11px;margin-top:10px}
+.steps .visualization,.steps .cad-map{margin:16px 0 0}.steps .visualization-note{font-size:11px;margin:10px 0;line-height:1.8}.steps .plot-view-hint{font-size:11px;margin:0}.steps .plot-cursor{font:11px var(--mono);color:#edc881;margin:6px 0;min-height:18px}.steps #plot-status{font-size:11px;margin-top:10px}
 
 .plot-inspection{margin-top:16px;padding:12px;border:1px solid var(--line);background:#15171b}.plot-inspection>summary{font-size:13px}.plot-inspection label{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;margin-top:12px}.plot-inspection output{font:11px var(--mono);color:#a4c9e9}.plot-inspection input{padding:0;min-height:28px;accent-color:#a4c9e9;border:0;background:transparent}.plot-inspect-line{stroke:#a4c9e9;stroke-width:1;stroke-dasharray:3 4}.steps .plot-inspect-point{font:11px/1.8 var(--mono);color:#a4c9e9;margin:8px 0;overflow-wrap:anywhere}.steps #plot-inspect-status{font-size:11px;margin:10px 0}.inspection-table-wrap{max-height:340px;overflow:auto;margin-top:12px}.inspection-table{width:100%;border-collapse:collapse;font-size:11px;line-height:1.7}.inspection-table th{text-align:left;font-weight:400;color:var(--muted);padding:6px;border-bottom:1px solid var(--line)}.inspection-table td{padding:7px 6px;border-bottom:1px solid #292c32;vertical-align:top}.inspection-source{font-family:var(--mono);overflow-wrap:anywhere;min-width:110px}.inspection-negative{color:#a4c9e9}.inspection-positive{color:#edc881}.inspection-true{color:#8ab49d}.inspection-false{color:#ed9787}.inspection-unknown{color:var(--muted)}.inspection-tree{max-height:340px;overflow:auto;margin-top:14px;font:11px/1.9 var(--mono)}.inspection-tree ul{list-style:none;padding-left:18px;margin:4px 0}.inspection-tree>ul{padding-left:0}.inspection-tree ul ul{border-left:1px solid var(--line)}.inspection-tree li>span{display:inline-block;border:1px solid var(--line);padding:2px 8px;background:#1a1d22}
 
 /* One selected stage fills the workspace; navigation stays horizontal. */
 .workspace{display:block}.workflow-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px}.workflow-heading h2{font-size:15px;margin:0}.step-navigation{display:flex;overflow-x:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);scrollbar-width:thin}.workflow-tab{flex:1 0 150px;display:flex;align-items:center;gap:10px;text-align:left;border:0;border-right:1px solid var(--line);border-bottom:2px solid transparent;background:#151619;color:var(--muted);padding:16px 14px;font-size:12px;line-height:1.5}.workflow-tab:last-child{border-right:0}.workflow-tab.active{border-bottom-color:var(--red);background:#242023;color:var(--white)}.workflow-tab:disabled{cursor:default;opacity:.5}.workflow-tab:not(:disabled):hover{background:#24252b}.workflow-number{display:grid;place-items:center;flex-shrink:0;width:26px;height:26px;border:1px solid #55565c;font:11px var(--mono)}.workflow-tab[data-state=done] .workflow-number{color:#b9c9b5}.workflow-tab[data-state=blocked] .workflow-number{border-color:#dc877b;color:#ffb5ad}.workflow-tab.active .workflow-number{background:var(--red);border-color:var(--red);color:var(--bg)}.input-panel{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);border:0}.input-panel>.panel-head{grid-column:1/-1}.input-panel>.examples{border-top:0;border-left:1px solid var(--line);padding-top:20px}.workflow-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 20px;border-top:1px solid var(--line)}.workflow-button{border:1px solid var(--line);background:#202124;color:var(--white);font-size:12px;padding:8px 16px}.workflow-button:hover:not(:disabled){border-color:var(--red)}.workflow-button:disabled{cursor:default;opacity:.4}#step-count{font:11px var(--mono);color:var(--muted)}.steps .result-card{margin-top:16px}
 @media(max-width:800px){.input-panel{grid-template-columns:1fr}.input-panel>.examples{border-left:0;border-top:1px solid var(--line)}.workflow-tab{flex-basis:145px}.workflow-heading,.workflow-footer{padding:12px 14px}}
+
+.cad-tree-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}.cad-tree-toolbar button{background:#202124;border:1px solid var(--line);color:var(--white);padding:6px 10px;font-size:11px}.cad-tree-toolbar button:hover{border-color:var(--red)}.cad-tree-toolbar output{font:11px var(--mono);color:var(--muted);min-width:40px;text-align:center}.cad-tree-container{width:max-content;min-width:100%;border:1px solid var(--line);background:#111214}#cad-tree-drawing{display:block;max-width:none}.cad-tree-edge{fill:none;stroke:#4b505a;stroke-width:1.2}.cad-tree-edge.on-path{stroke:#edc881;stroke-width:2}.cad-tree-node{cursor:pointer}.cad-tree-node rect{fill:#1b1e23;stroke:var(--cell-color);stroke-width:1.5}.cad-tree-node.selected rect,.cad-tree-node:focus rect{stroke:#edc881;stroke-width:2.5;fill:#29271f}.cad-tree-node:hover rect{fill:#272b32}.cad-tree-node text{fill:var(--cell-color);font:12px var(--mono)}.cad-tree-node .cad-tree-caption{fill:var(--muted);font-size:10px}.cad-tree-node .cad-tree-toggle{fill:var(--white);font-size:15px;text-anchor:middle}.cad-cell-detail{padding:14px;margin-top:14px;border-left:2px solid #edc881;background:#1a1c20}.cad-cell-detail h4{margin:0 0 8px;font:13px var(--mono);overflow-wrap:anywhere}.cad-cell-detail:empty{display:none}.cad-cell-detail>p{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -1401,10 +1403,16 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
             <p id="plot-status" role="status"></p>
           </section>
           <details id="cad-map" class="cad-map" hidden>
-            <summary data-i18n="Visited CAD cells">Visited CAD cells</summary>
-            <p class="visualization-note" data-i18n="Each mark is a visited cell in the partial CAD trace, grouped by depth. Colors show propagated truth, not geometric position or cell size. Unvisited cells are not shown.">Each mark is a visited cell in the partial CAD trace, grouped by depth. Colors show propagated truth, not geometric position or cell size. Unvisited cells are not shown.</p>
+            <summary data-i18n="CAD cell tree">CAD cell tree</summary>
+            <p class="visualization-note" data-i18n="Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.">Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.</p>
             <div class="cad-legend"><span class="cad-yes" data-i18n="True">True</span><span class="cad-no" data-i18n="False">False</span><span class="cad-unknown" data-i18n="Undetermined">Undetermined</span></div>
-            <div id="cad-map-body"></div>
+            <div id="cad-map-body">
+              <div class="cad-tree-toolbar"><button type="button" id="cad-tree-expand" data-i18n="Expand all cells">Expand all cells</button><button type="button" id="cad-tree-collapse" data-i18n="Collapse branches">Collapse branches</button><button type="button" id="cad-tree-zoom-out" aria-label="Zoom out" data-i18n-aria-label="Zoom out">−</button><output id="cad-tree-zoom-value">100%</output><button type="button" id="cad-tree-zoom-in" aria-label="Zoom in" data-i18n-aria-label="Zoom in">+</button></div>
+              <p id="cad-tree-count" class="visualization-note" role="status"></p>
+              <p class="visualization-note" data-i18n="Select a cell to inspect its data and toggle its children. Enter or Space also selects a focused node.">Select a cell to inspect its data and toggle its children. Enter or Space also selects a focused node.</p>
+              <div id="cad-tree-container" class="cad-tree-container" role="region" aria-label="CAD cell tree" data-i18n-aria-label="CAD cell tree"><svg id="cad-tree-drawing" aria-label="CAD cell tree" data-i18n-aria-label="CAD cell tree" role="group"></svg></div>
+              <div id="cad-cell-detail" class="cad-cell-detail" aria-live="polite"></div>
+            </div>
           </details>
           </div>
           <div id="steps" class="steps"></div>
@@ -1421,6 +1429,25 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 globalThis.SemiZeroI18n = (() => {
   'use strict';
   const chinese = {
+  "CAD cell tree": "CAD \u80de\u8154\u6811",
+  "Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.": "\u8fde\u7ebf\u8fde\u63a5\u5df2\u8bb0\u5f55\u7684\u80de\u8154\u53ca\u5176\u7236\u80de\u8154\u3002\u5c42\u7ea7\u9075\u5faa\u540e\u7aef\u5750\u6807\u987a\u5e8f\uff0c\u5305\u542b\u8f85\u52a9\u5750\u6807\u3002\u90e8\u5206 CAD \u53ef\u4ee5\u63d0\u524d\u7ec8\u6b62\u5206\u652f\uff0c\u672a\u8bbf\u95ee\u7684\u80de\u8154\u4e0d\u5728\u56fe\u4e2d\u3002",
+  "Expand all cells": "\u5c55\u5f00\u5168\u90e8\u80de\u8154",
+  "Collapse branches": "\u6536\u8d77\u5206\u652f",
+  "Select a cell to inspect its data and toggle its children. Enter or Space also selects a focused node.": "\u9009\u62e9\u80de\u8154\u53ef\u67e5\u770b\u6570\u636e\u5e76\u5c55\u5f00\u6216\u6536\u8d77\u5176\u5b50\u8282\u70b9\u3002\u4e5f\u53ef\u7528 Enter \u6216\u7a7a\u683c\u9009\u62e9\u5df2\u805a\u7126\u7684\u8282\u70b9\u3002",
+  "Cell {cell}": "\u80de\u8154 {cell}",
+  "Base point in R^0": "R^0 \u4e2d\u7684\u57fa\u70b9",
+  "The root represents the base point in R^0; it is not an additional exported cell.": "\u6839\u8282\u70b9\u8868\u793a R^0 \u4e2d\u7684\u57fa\u70b9\uff0c\u4e0d\u662f\u540e\u7aef\u989d\u5916\u5bfc\u51fa\u7684\u80de\u8154\u3002",
+  "Cell dimension: {dimension}": "\u80de\u8154\u7ef4\u6570\uff1a{dimension}",
+  "Recorded children: {count}": "\u5df2\u8bb0\u5f55\u7684\u5b50\u80de\u8154\uff1a{count}",
+  "No children recorded. Partial CAD may stop once truth is determined.": "\u6ca1\u6709\u8bb0\u5f55\u5b50\u80de\u8154\u3002\u90e8\u5206 CAD \u53ef\u5728\u771f\u503c\u786e\u5b9a\u540e\u505c\u6b62\u8be5\u5206\u652f\u3002",
+  "These isolating intervals describe sample points, not cell boundaries.": "\u8fd9\u4e9b\u9694\u79bb\u533a\u95f4\u63cf\u8ff0\u6837\u672c\u70b9\uff0c\u4e0d\u8868\u793a\u80de\u8154\u8fb9\u754c\u3002",
+  "Sample data unavailable.": "\u6837\u672c\u6570\u636e\u4e0d\u53ef\u7528\u3002",
+  "Section": "\u622a\u9762",
+  "Sector": "\u6247\u533a",
+  "Collapse branch": "\u6536\u8d77\u5206\u652f",
+  "Expand branch": "\u5c55\u5f00\u5206\u652f",
+  "Showing {shown} of {total} recorded cells.": "\u663e\u793a\u5df2\u8bb0\u5f55\u80de\u8154\u4e2d\u7684 {shown} / {total} \u4e2a\u3002",
+  "The recorded cell tree could not be displayed.": "\u65e0\u6cd5\u663e\u793a\u5df2\u8bb0\u5f55\u7684\u80de\u8154\u6811\u3002",
   "User input": "\u7528\u6237\u8f93\u5165",
   "Previous step": "\u4e0a\u4e00\u6b65",
   "Signs and logical structure": "\u7b26\u53f7\u4e0e\u903b\u8f91\u7ed3\u6784",
@@ -1674,6 +1701,25 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u4f7f\u7528 and\u3001or\u3001not\u3001-> \u6216 =>\u3001<->\uff1b\u91cf\u8bcd\u5199\u4f5c exists y: (...) \u6216 forall y: (...)\u3002"
 };
   const german = {
+  "CAD cell tree": "CAD-Zellbaum",
+  "Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.": "Kanten verbinden aufgezeichnete Zellen mit ihren Elternzellen. Die Ebenen folgen der Koordinatenreihenfolge des Backends, einschlie\u00dflich Hilfskoordinaten. Eine partielle CAD kann Zweige vorzeitig beenden; unbesuchte Zellen werden nicht dargestellt.",
+  "Expand all cells": "Alle Zellen aufklappen",
+  "Collapse branches": "Zweige einklappen",
+  "Select a cell to inspect its data and toggle its children. Enter or Space also selects a focused node.": "W\u00e4hlen Sie eine Zelle, um ihre Daten zu sehen und ihre Kinder ein- oder auszuklappen. Eingabe oder Leertaste aktiviert einen fokussierten Knoten.",
+  "Cell {cell}": "Zelle {cell}",
+  "Base point in R^0": "Basispunkt in R^0",
+  "The root represents the base point in R^0; it is not an additional exported cell.": "Die Wurzel stellt den Basispunkt in R^0 dar; sie ist keine zus\u00e4tzlich exportierte Zelle.",
+  "Cell dimension: {dimension}": "Zelldimension: {dimension}",
+  "Recorded children: {count}": "Aufgezeichnete Kinder: {count}",
+  "No children recorded. Partial CAD may stop once truth is determined.": "Keine Kinder aufgezeichnet. Eine partielle CAD kann nach Bestimmung des Wahrheitswerts abbrechen.",
+  "These isolating intervals describe sample points, not cell boundaries.": "Diese Isolationsintervalle beschreiben Stichprobenpunkte, keine Zellgrenzen.",
+  "Sample data unavailable.": "Stichprobendaten nicht verf\u00fcgbar.",
+  "Section": "Schnittzelle",
+  "Sector": "Sektorzelle",
+  "Collapse branch": "Zweig einklappen",
+  "Expand branch": "Zweig aufklappen",
+  "Showing {shown} of {total} recorded cells.": "{shown} von {total} aufgezeichneten Zellen werden angezeigt.",
+  "The recorded cell tree could not be displayed.": "Der aufgezeichnete Zellbaum konnte nicht angezeigt werden.",
   "User input": "Benutzereingabe",
   "Previous step": "Vorheriger Schritt",
   "Signs and logical structure": "Vorzeichen und logische Struktur",
@@ -38717,6 +38763,139 @@ globalThis.SemiZeroMath = Object.freeze({
   },
 });
 </script>
+<script>/* Parent-child structure of the recorded partial CAD, independent of plot sampling. */
+globalThis.SemiZeroCellTree = (() => {
+  'use strict';
+  function buildTree(cells) {
+    const root={id:'',cell:null,children:[],depth:0,dimension:0},nodes=new Map([['',root]]);
+    for(const cell of cells) {
+      if(!/^\d+(,\d+)*$/.test(cell.id)||nodes.has(cell.id))throw Error('Invalid cell path');
+      const path=cell.id.split(',');
+      if(cell.depth!==path.length)throw Error('Invalid cell depth');
+      nodes.set(cell.id,{id:cell.id,cell,children:[],depth:cell.depth,dimension:0,index:Number(path.at(-1))});
+    }
+    for(const node of nodes.values()) {
+      if(node===root)continue;
+      const parentId=node.id.includes(',')?node.id.slice(0,node.id.lastIndexOf(',')):'';
+      const parent=nodes.get(parentId);if(!parent)throw Error('Missing cell parent');
+      parent.children.push(node);node.parent=parent;
+    }
+    function visit(node) {
+      node.children.sort((a,b)=>a.index-b.index);
+      for(const child of node.children){child.dimension=node.dimension+(child.index%2===0?1:0);visit(child);}
+    }
+    visit(root);return {root,nodes};
+  }
+  function layoutTree(root,expanded) {
+    const nodes=[],edges=[];let next=50,maxDepth=0;
+    function visit(node) {
+      const placed={node,x:24+node.depth*220,y:0};nodes.push(placed);maxDepth=Math.max(maxDepth,node.depth);
+      const children=expanded.has(node.id)?node.children:[];
+      const positions=children.map(child=>{const position=visit(child);edges.push({parent:placed,child:position});return position;});
+      if(positions.length)placed.y=(positions[0].y+positions.at(-1).y)/2;
+      else{placed.y=next;next+=78;}
+      return placed;
+    }
+    visit(root);return {nodes,edges,width:244+maxDepth*220,height:Math.max(140,next)};
+  }
+  const $=id=>document.getElementById(id);
+  const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let result=null,model=null,expanded=new Set(['']),selected='',zoom=1,t=key=>key;
+  const state=value=>value===null||value===undefined?'Undetermined':value?'True':'False';
+  function setResult(next) {
+    if(next===result)return;
+    result=next;model=null;expanded=new Set(['']);selected='';zoom=1;
+    $('cad-tree-drawing').innerHTML='';$('cad-cell-detail').replaceChildren();$('cad-tree-count').textContent='';
+  }
+  function termLatex(term,mapping) {
+    if(!Array.isArray(term))return mapping[term]?.latex||String(term);
+    const [op,...args]=term,children=args.map(a=>termLatex(a,mapping));
+    if(op==='plus')return `\\left(${children.join('+')}\\right)`;
+    if(op==='difference')return `\\left(${children[0]}-${children[1]}\\right)`;
+    if(op==='minus')return `-${children[0]}`;
+    if(op==='times')return children.join('\\,');
+    if(op==='quotient')return `\\frac{${children[0]}}{${children[1]}}`;
+    if(op==='expt')return `\\left(${children[0]}\\right)^{${children[1]}}`;
+    throw Error('Unsupported sample term');
+  }
+  function detail() {
+    const container=$('cad-cell-detail');container.replaceChildren();
+    const node=model.nodes.get(selected),heading=document.createElement('h4');
+    heading.textContent=node.cell?t('Cell {cell}',{cell:node.id}):t('Base point in R^0');container.append(heading);
+    if(!node.cell) {
+      const text=document.createElement('p');text.textContent=t('The root represents the base point in R^0; it is not an additional exported cell.');container.append(text);return;
+    }
+    const coordinate=result.mapping?.[result.cad.variables[node.depth-1]]?.name||result.cad.variables[node.depth-1];
+    for(const text of [t('Depth {depth}: {coordinate}',{depth:node.depth,coordinate}),t('Cell dimension: {dimension}',{dimension:node.dimension}),t('Cell {cell}: {truth}',{cell:node.id,truth:t(state(node.cell.truth))}),node.children.length?t('Recorded children: {count}',{count:node.children.length}):t('No children recorded. Partial CAD may stop once truth is determined.')]) {
+      const p=document.createElement('p');p.textContent=text;container.append(p);
+    }
+    const samples=node.cell.samples||[];
+    if(!samples.length)return;
+    const note=document.createElement('p');note.className='visualization-note';note.textContent=t('These isolating intervals describe sample points, not cell boundaries.');container.append(note);
+    const mapping={...result.mapping},path=node.id.split(',');
+    samples.forEach(([variable],i)=>{mapping[variable]={...mapping[variable],latex:`\\sigma_{${path.slice(0,i+1).join(',')}}`};});
+    for(const [variable,polynomial,lower,upper] of samples) {
+      const row=document.createElement('div');row.className='math step-math';
+      try {
+        const sigma=termLatex(variable,mapping),name=result.mapping?.[variable]?.latex||variable;
+        const latex=`${name}=${sigma},\\quad ${termLatex(polynomial,mapping)}=0,\\quad ${sigma}\\in\\left[${termLatex(lower,mapping)},${termLatex(upper,mapping)}\\right]`;
+        if(globalThis.katex)globalThis.katex.render(globalThis.SemiZeroMath?.layout(latex)||latex,row,{displayMode:true,throwOnError:false,trust:false,strict:'ignore'});
+        else row.textContent=latex;
+      } catch {row.textContent=t('Sample data unavailable.');}
+      container.append(row);
+    }
+  }
+  function render(focus=false) {
+    if(!$('cad-map').open||!result?.cad?.cells?.length)return;
+    try {
+      if(!model)model=buildTree(result.cad.cells);
+      const diagram=layoutTree(model.root,expanded),path=new Set();let ancestor=model.nodes.get(selected);
+      while(ancestor){path.add(ancestor.id);ancestor=ancestor.parent;}
+      let svg='';
+      for(const {parent,child} of diagram.edges) {
+        const x=parent.x+180,y=parent.y,cx=child.x,cy=child.y;
+        svg+=`<path class="cad-tree-edge${path.has(child.node.id)?' on-path':''}" d="M${x},${y} C${x+20},${y} ${cx-20},${cy} ${cx},${cy}"/>`;
+      }
+      for(const {node,x,y} of diagram.nodes) {
+        const key=result.cad.variables[node.depth-1],coordinate=result.mapping?.[key]?.name||key;
+        const title=node.cell?t('Cell {cell}',{cell:node.id}):t('Base point in R^0');
+        const name=node.id.length>22?`…${node.id.slice(-20)}`:node.id;
+        const caption=node.cell?`${coordinate} · ${t(node.index%2?'Section':'Sector')} · d=${node.dimension}`:t('Base point in R^0');
+        const truth=t(state(node.cell?.truth)),status=node.cell?.truth===true?'cad-yes':node.cell?.truth===false?'cad-no':'cad-unknown';
+        const canExpand=node.children.length>0,open=expanded.has(node.id);
+        const accessible=`${title} · ${caption} · ${truth}${canExpand?` · ${t(open?'Collapse branch':'Expand branch')}`:''}`;
+        svg+=`<g class="cad-tree-node ${status}${selected===node.id?' selected':''}" data-cell-id="${escape(node.id)}" role="button" tabindex="0" aria-label="${escape(accessible)}"${canExpand?` aria-expanded="${open}"`:''} transform="translate(${x},${y-26})"><title>${escape(accessible)}</title><rect width="180" height="52" rx="${node.cell&&node.index%2?8:2}"/><text x="10" y="20">${escape(node.cell?`C(${name})`:'ℝ⁰')}</text><text class="cad-tree-caption" x="10" y="39">${escape(caption.length>27?`${caption.slice(0,26)}…`:caption)}</text>${canExpand?`<text class="cad-tree-toggle" x="165" y="21">${open?'−':'+'}</text>`:''}</g>`;
+      }
+      const drawing=$('cad-tree-drawing');drawing.setAttribute('viewBox',`0 0 ${diagram.width} ${diagram.height}`);drawing.setAttribute('width',String(diagram.width*zoom));drawing.setAttribute('height',String(diagram.height*zoom));drawing.innerHTML=svg;
+      $('cad-tree-count').textContent=t('Showing {shown} of {total} recorded cells.',{shown:diagram.nodes.length-1,total:result.cad.cells.length});
+      $('cad-tree-zoom-value').textContent=`${Math.round(zoom*100)}%`;
+      detail();
+      if(focus)drawing.querySelector(`[data-cell-id="${selected}"]`)?.focus();
+    } catch {
+      $('cad-tree-drawing').innerHTML='';$('cad-cell-detail').replaceChildren();$('cad-tree-count').textContent=t('The recorded cell tree could not be displayed.');
+    }
+  }
+  function activate(id,focus=false) {
+    if(!model?.nodes.has(id))return;
+    selected=id;const node=model.nodes.get(id);
+    if(node.children.length){if(expanded.has(id))expanded.delete(id);else expanded.add(id);}
+    render(focus);
+  }
+  function mount({t:translate}) {
+    t=translate;
+    $('cad-tree-drawing').addEventListener('click',event=>{const node=event.target.closest('[data-cell-id]');if(node)activate(node.dataset.cellId);});
+    $('cad-tree-drawing').addEventListener('keydown',event=>{
+      if(!['Enter',' '].includes(event.key))return;
+      const node=event.target.closest('[data-cell-id]');if(!node)return;
+      event.preventDefault();activate(node.dataset.cellId,true);
+    });
+    $('cad-tree-expand').addEventListener('click',()=>{if(!model)return;expanded=new Set(model.nodes.keys());render();});
+    $('cad-tree-collapse').addEventListener('click',()=>{expanded=new Set(['']);selected='';render();});
+    for(const [id,factor] of [['cad-tree-zoom-in',1.25],['cad-tree-zoom-out',.8]])$(id).addEventListener('click',()=>{zoom=Math.min(2,Math.max(.25,zoom*factor));render();});
+  }
+  return {buildTree,layoutTree,setResult,render,mount};
+})();
+</script>
 <script>/* Approximate views of validated CAD formulas. No editor text is executed. */
 globalThis.SemiZeroVisuals = (() => {
   'use strict';
@@ -38878,7 +39057,7 @@ globalThis.SemiZeroVisuals = (() => {
   function show(next) {
     generation++;currentView=null;result=next?.computed?next:null;
     $('cad-map').hidden=!result?.cad?.cells?.length;
-    $('cad-map-body').replaceChildren();
+    globalThis.SemiZeroCellTree.setResult(result);
     $('plot-inspect-rows').replaceChildren();$('plot-inspect-tree').replaceChildren();
     $('visualization').hidden=!result;
     if(!result)return;
@@ -39042,32 +39221,10 @@ globalThis.SemiZeroVisuals = (() => {
     }
   }
   function renderCadMap() {
-    const container=$('cad-map-body');
-    if(!$('cad-map').open || !result?.cad?.cells?.length)return;
-    container.replaceChildren();
-    const groups=new Map();
-    for(const cell of result.cad.cells) {
-      if(!groups.has(cell.depth))groups.set(cell.depth,[]);
-      groups.get(cell.depth).push(cell);
-    }
-    for(const [depth,cells] of Array.from(groups).sort((a,b)=>a[0]-b[0])) {
-      const row=document.createElement('div'),heading=document.createElement('p'),marks=document.createElement('div');
-      row.className='cad-map-row';marks.className='cad-marks';
-      const key=result.cad.variables[depth-1],coordinate=result.mapping?.[key]?.name||key;
-      heading.textContent=t('Depth {depth}: {coordinate}',{depth,coordinate});
-      for(const cell of cells.slice(0,64)) {
-        const mark=document.createElement('span'),truth=t(cell.truth===true?'True':cell.truth===false?'False':'Undetermined');
-        mark.className=cell.truth===true?'cad-yes':cell.truth===false?'cad-no':'cad-unknown';
-        mark.title=t('Cell {cell}: {truth}',{cell:cell.id,truth});
-        mark.setAttribute('aria-label',mark.title);mark.tabIndex=0;marks.append(mark);
-      }
-      row.append(heading,marks);
-      const count=document.createElement('p');count.className='visualization-note';
-      count.textContent=t('Showing {shown} of {total} visited cells.',{shown:Math.min(64,cells.length),total:cells.length});row.append(count);container.append(row);
-    }
+    globalThis.SemiZeroCellTree.render();
   }
   function mount({t:translate}) {
-    t=translate;
+    t=translate;globalThis.SemiZeroCellTree.mount({t:translate});
     for(const id of ['plot-min','plot-max','plot-y-min','plot-y-max'])$(id).addEventListener('input',render);
     for(const id of ['plot-x','plot-y'])$(id).addEventListener('change',()=>{
       if(!result)return;

@@ -159,7 +159,7 @@ globalThis.SemiZeroVisuals = (() => {
   function show(next) {
     generation++;currentView=null;result=next?.computed?next:null;
     $('cad-map').hidden=!result?.cad?.cells?.length;
-    $('cad-map-body').replaceChildren();
+    globalThis.SemiZeroCellTree.setResult(result);
     $('plot-inspect-rows').replaceChildren();$('plot-inspect-tree').replaceChildren();
     $('visualization').hidden=!result;
     if(!result)return;
@@ -323,32 +323,10 @@ globalThis.SemiZeroVisuals = (() => {
     }
   }
   function renderCadMap() {
-    const container=$('cad-map-body');
-    if(!$('cad-map').open || !result?.cad?.cells?.length)return;
-    container.replaceChildren();
-    const groups=new Map();
-    for(const cell of result.cad.cells) {
-      if(!groups.has(cell.depth))groups.set(cell.depth,[]);
-      groups.get(cell.depth).push(cell);
-    }
-    for(const [depth,cells] of Array.from(groups).sort((a,b)=>a[0]-b[0])) {
-      const row=document.createElement('div'),heading=document.createElement('p'),marks=document.createElement('div');
-      row.className='cad-map-row';marks.className='cad-marks';
-      const key=result.cad.variables[depth-1],coordinate=result.mapping?.[key]?.name||key;
-      heading.textContent=t('Depth {depth}: {coordinate}',{depth,coordinate});
-      for(const cell of cells.slice(0,64)) {
-        const mark=document.createElement('span'),truth=t(cell.truth===true?'True':cell.truth===false?'False':'Undetermined');
-        mark.className=cell.truth===true?'cad-yes':cell.truth===false?'cad-no':'cad-unknown';
-        mark.title=t('Cell {cell}: {truth}',{cell:cell.id,truth});
-        mark.setAttribute('aria-label',mark.title);mark.tabIndex=0;marks.append(mark);
-      }
-      row.append(heading,marks);
-      const count=document.createElement('p');count.className='visualization-note';
-      count.textContent=t('Showing {shown} of {total} visited cells.',{shown:Math.min(64,cells.length),total:cells.length});row.append(count);container.append(row);
-    }
+    globalThis.SemiZeroCellTree.render();
   }
   function mount({t:translate}) {
-    t=translate;
+    t=translate;globalThis.SemiZeroCellTree.mount({t:translate});
     for(const id of ['plot-min','plot-max','plot-y-min','plot-y-max'])$(id).addEventListener('input',render);
     for(const id of ['plot-x','plot-y'])$(id).addEventListener('change',()=>{
       if(!result)return;

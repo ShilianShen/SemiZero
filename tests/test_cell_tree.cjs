@@ -1,0 +1,82 @@
+/* Verify recorded parentage, complete reachability, layout, and interactive selection. */
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'web/cell-tree.js'),'utf8');
+const context={};vm.createContext(context);vm.runInContext(source,context);
+const {buildTree,layoutTree}=context.SemiZeroCellTree;
+const cell=(id,truth=null)=>({id,index:Number(id.split(',').at(-1)),depth:id.split(',').length,truth,samples:[]});
+const cells=['0,1,0','10','1,0','0,2','1','0,1','0'].map(id=>cell(id));
+const model=buildTree(cells);
+assert.deepEqual(Array.from(model.root.children,n=>n.id),['0','1','10'],'Stack indices sort numerically');
+assert.equal(model.nodes.get('0,1,0').parent.id,'0,1');assert.equal(model.nodes.get('0,1').parent.id,'0');
+assert.equal(model.nodes.get('0').parent,model.root);
+for(const [id,dimension] of [['0',1],['1',0],['0,1',1],['0,2',2],['0,1,0',2]])assert.equal(model.nodes.get(id).dimension,dimension);
+const collapsed=layoutTree(model.root,new Set(['']));
+assert.equal(collapsed.nodes.length,4);assert.equal(collapsed.edges.length,3);
+const all=layoutTree(model.root,new Set(model.nodes.keys()));
+assert.equal(all.nodes.length,cells.length+1);assert.equal(all.edges.length,cells.length);
+for(const edge of all.edges) {
+ assert.equal(edge.child.node.parent,edge.parent.node);assert.ok(edge.child.x>edge.parent.x);
+}
+for(const placed of all.nodes)assert.ok(placed.x>=0&&placed.y>=0&&placed.x+180<=all.width&&placed.y+26<=all.height);
+const leafYs=all.nodes.filter(p=>!p.node.children.length).map(p=>p.y);
+assert.equal(new Set(leafYs).size,leafYs.length,'Leaf boxes never overlap');
+assert.throws(()=>buildTree([cell('0,1')]),/parent/);
+assert.throws(()=>buildTree([cell('0'),cell('0')]),/path/);
+assert.throws(()=>buildTree([{...cell('0'),depth:2}]),/depth/);
+assert.throws(()=>buildTree([cell('0<script>')]),/path/);
+const large=[],queue=['0','1'];
+for(let i=0;i<4096;i++){const id=queue[i];large.push(cell(id));queue.push(`${id},0`,`${id},1`);}
+const big=buildTree(large),bigLayout=layoutTree(big.root,new Set(big.nodes.keys()));
+assert.equal(bigLayout.nodes.length,4097);assert.equal(bigLayout.edges.length,4096);
+assert.equal(new Set(bigLayout.nodes.map(n=>n.node.id)).size,4097,'All recorded cells remain reachable');
+assert.deepEqual(cells.map(c=>Object.keys(c)),cells.map(()=>['id','index','depth','truth','samples']),'Backend records remain unmodified');
+
+class Element {
+ constructor(){this.children=[];this.handlers={};this.innerHTML='';this.textContent='';this.open=false;this.scrollTop=0;this.scrollLeft=0;}
+ append(...children){this.children.push(...children);}
+ replaceChildren(...children){this.children=children;this.textContent='';}
+ setAttribute(key,value){this[key]=value;}
+ addEventListener(key,handler){this.handlers[key]=handler;}
+ querySelector(){return {focus:()=>{this.focused=true;}};}
+}
+const elements=new Map(),node=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
+const ui={document:{getElementById:node,createElement:()=>new Element()}};vm.createContext(ui);
+vm.runInContext(fs.readFileSync(path.join(root,'web/i18n.js'),'utf8'),ui);
+vm.runInContext(fs.readFileSync(path.join(root,'web/math.js'),'utf8'),ui);
+vm.runInContext(source,ui);
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],ui);
+const realRender=ui.katex.renderToString,rendered=[];
+ui.katex.render=(latex,element)=>{realRender(latex,{throwOnError:true});rendered.push(latex);element.textContent=latex;};
+let locale='en-US';const tree=ui.SemiZeroCellTree;
+tree.mount({t:(key,params)=>ui.SemiZeroI18n.t(key,locale,params)});
+const result={cad:{variables:['sx','sy'],partial:true,cells:[
+ {...cell('0',true),samples:[['sx',['plus','sx','1'],'-1','-1']]},
+ {...cell('0,1',false),samples:[['sx',['plus','sx','1'],'-1','-1'],['sy',['plus','sy','sx'],'1','1']]},
+ cell('1'),
+]},mapping:{sx:{name:'alpha',latex:'\\alpha'},sy:{name:'beta',latex:'\\beta'}}};
+tree.setResult(result);tree.render();assert.equal(node('cad-tree-drawing').innerHTML,'','Closed disclosure stays lazy');
+node('cad-map').open=true;tree.render();
+assert.match(node('cad-tree-count').textContent,/2 of 3/);assert.doesNotMatch(node('cad-tree-drawing').innerHTML,/C\(0,1\)/);
+const event=(id,key)=>({target:{closest:()=>({dataset:{cellId:id}})},key,preventDefault(){}});
+node('cad-tree-drawing').handlers.click(event('0'));
+assert.match(node('cad-tree-count').textContent,/3 of 3/);assert.match(node('cad-tree-drawing').innerHTML,/C\(0,1\)/);
+assert.equal(node('cad-cell-detail').children[0].textContent,'Cell 0');
+assert.ok(rendered.some(latex=>latex.includes('\\sigma_{0}')),'Selected cells expose exact sample data');
+node('cad-tree-drawing').handlers.keydown(event('0,1','Enter'));
+assert.equal(node('cad-cell-detail').children[0].textContent,'Cell 0,1');
+assert.ok(rendered.some(latex=>latex.includes('\\sigma_{0,1}')&&latex.includes('\\sigma_{0}')),'Sample dependencies refer to ancestor samples');
+assert.match(node('cad-tree-drawing').innerHTML,/on-path/);assert.equal(node('cad-tree-drawing').focused,true);
+node('cad-tree-drawing').handlers.keydown(event('0',' '));
+assert.match(node('cad-tree-count').textContent,/2 of 3/);assert.equal(node('cad-cell-detail').children[0].textContent,'Cell 0');
+node('cad-tree-expand').handlers.click();assert.match(node('cad-tree-count').textContent,/3 of 3/);
+node('cad-tree-zoom-in').handlers.click();assert.equal(node('cad-tree-zoom-value').textContent,'125%');
+const priorWidth=Number(node('cad-tree-drawing').width);
+locale='zh-CN';tree.render();assert.match(node('cad-cell-detail').children[0].textContent,/胞腔/);
+assert.match(node('cad-tree-count').textContent,/3 \/ 3/);assert.equal(Number(node('cad-tree-drawing').width),priorWidth);
+node('cad-tree-collapse').handlers.click();assert.match(node('cad-tree-count').textContent,/2 \/ 3/);
+assert.equal(node('cad-cell-detail').children[0].textContent,'R^0 中的基点');
+tree.setResult(null);assert.equal(node('cad-tree-drawing').innerHTML,'');assert.equal(node('cad-cell-detail').children.length,0);
+tree.setResult({cad:{cells:[cell('0,1')],variables:['sx','sy']}});tree.render();assert.match(node('cad-tree-count').textContent,/无法显示/);
+assert.ok(html.includes(source),'Standalone bundles the current cell-tree renderer');
+console.log('CAD parent paths, all 4096 cells, dimensions, layout, lazy branches, selection, keyboard activation, exact samples, zoom, locale preservation, and recovery passed.');
