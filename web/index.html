@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111214">
+  <title>SemiZero | Real Root Lab</title>
+  <meta name="description" content="Define real algebraic parameters, check applicability, and explore exact real roots step by step.">
+  <link rel="stylesheet" href="vendor/katex.min.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/katex.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="#" aria-label="SemiZero home"><span class="brand-mark" aria-hidden="true">∅</span> SEMIZERO<span class="brand-version">/ 0.1</span></a>
+    <span class="header-note">EXACT ROOTS. VISIBLE REASONING.</span>
+    <a class="header-link" href="#scope">Supported scope <span aria-hidden="true">＋</span></a>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div class="intro-copy"><div class="eyebrow"><span class="red-line"></span> REAL ALGEBRA / ROOTS / VISIBLE REASONING</div>
+        <h1 id="title">Every root.<span>Every reason<span class="red">.</span></span></h1>
+        <p>Start with an expression. Check the conditions,<br class="desktop-break">follow the steps, and find the exact real roots.</p>
+      </div>
+      <div class="construct" aria-hidden="true"><span class="construct-ring"></span><span class="construct-bar"></span><span class="construct-label">f(x) = 0</span><span class="construct-caption">SEEK THE ZERO</span></div>
+    </section>
+
+    <section class="workspace" aria-label="Real root solver workspace">
+      <div class="input-panel">
+        <div class="panel-head"><h2>Define a problem</h2><span class="meta">INPUT</span></div>
+        <form id="problem-form">
+          <label for="expression">Function <span>Solve f(x) = 0</span></label>
+          <div class="expression-input"><span aria-hidden="true">ƒ =</span><input id="expression" name="expression" value="x^2 - a" spellcheck="false" autocomplete="off" maxlength="600" required></div>
+          <p class="field-hint">Use * for multiplication, ^ for powers, and sqrt(...) for square roots.</p>
+          <div class="form-row"><div><label for="variable">Variable</label><input id="variable" name="variable" value="x" maxlength="12" spellcheck="false" autocomplete="off" required></div><div><label for="domain">Domain</label><input id="domain" name="domain" value="x >= 0" maxlength="600" spellcheck="false" autocomplete="off"><p class="field-hint">R denotes all real numbers</p></div></div>
+          <label for="parameters">Algebraic parameters <span>Optional / one per line</span></label>
+          <textarea id="parameters" name="parameters" rows="3" spellcheck="false" maxlength="1200" placeholder="a = sqrt(2)">a = sqrt(2)</textarea>
+          <div class="preview-box"><div class="preview-label">Formula preview<span id="preview-status">Parsing</span></div><div id="formula-preview" class="math preview-math" aria-live="polite"></div><div id="parameter-preview" class="math parameter-math"></div></div>
+          <button id="solve-button" class="primary-button" type="submit"><span>Check and solve</span><span aria-hidden="true">＋</span></button>
+          <p class="submit-hint">Exact symbolic arithmetic / radicals and domain constraints</p>
+        </form>
+        <div class="examples"><h3>Start with an example</h3><div class="example-list"><button type="button" data-example="algebraic"><span>Algebraic parameters</span><code>x^2 − √2</code></button><button type="button" data-example="rational"><span>Cancellation</span><code>(x^2 − 1) / (x − 1)</code></button><button type="button" data-example="empty"><span>No real roots</span><code>x^2 + 1</code></button><button type="button" data-example="identity"><span>Zero function</span><code>(x − 1) / (x − 1) − 1</code></button></div></div>
+      </div>
+
+      <div class="output-panel">
+        <div class="panel-head"><h2>Solution process</h2><span class="status-tag" id="result-status">Awaiting input</span></div>
+        <div id="error-box" class="error-box" role="alert" hidden></div>
+        <div id="empty-state" class="empty-state"><div class="empty-symbol" aria-hidden="true">∅</div><h3>Every root has a reason.</h3><p>Define a function, then select Check and solve.<br>Explore the conditions, reasoning, and solution set here.</p><div class="empty-flow"><span>Parse</span><i></i><span>Check</span><i></i><span>Solve</span><i></i><span>Filter</span></div></div>
+        <div id="solution" hidden><div class="result-card"><div class="result-top"><span>Real root set</span><button id="copy-result" type="button" title="Copy the solution set as LaTeX">Copy LaTeX</button></div><div id="result-math" class="math result-math"></div><div id="approximations" class="approximations"></div><textarea id="copy-source" readonly hidden aria-label="Solution set LaTeX source"></textarea></div>
+          <div class="step-toolbar"><span>Reasoning <b id="step-count">0 / 6</b></span><button id="show-all" type="button">Show all steps</button></div><ol id="steps" class="steps"></ol><button id="next-step" class="next-button" type="button">Show the next step</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="scope" class="scope"><div><div class="eyebrow">CURRENT VERSION / SCOPE</div><h2>Know the boundaries.</h2></div><div class="scope-body"><p>This version supports univariate polynomial and rational expressions of degree at most two. Parameters may combine rational numbers and real square roots. Define a domain by intersecting interval conditions, such as <code>x >= 0 and x < 3</code>.</p><p>Variable radicals, piecewise functions, higher-degree polynomials, and parameters defined by polynomials with isolating intervals are not supported yet. Unsupported inputs receive an explanation.</p></div></section>
+  </main>
+  <footer><span>SEMIZERO / REAL ROOT LAB</span><span>Exact symbols. Visible reasoning.</span></footer>
+</body>
+</html>
