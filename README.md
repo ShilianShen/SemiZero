@@ -8,6 +8,8 @@ Explore exact real roots of functions with real algebraic parameters. The dark c
 
 The application is a portable, standalone HTML file. Styles, scripts, symbolic arithmetic, formula rendering, and fonts are embedded. No server, Python installation, or network connection is required. Calculations run in a browser Web Worker, which terminates after 8 seconds. Editing the input also cancels previous calculations.
 
+Use the language selector in the header to choose English (`en-US`) or Simplified Chinese (`zh-CN`). The first visit follows a supported browser language, with English as the fallback. A manual selection is saved when the browser allows local storage. Switching languages preserves inputs, results, and expanded reasoning steps, and updates existing error messages. Formula syntax stays the same in both languages.
+
 ## Input format
 
 Enter the function, variable, real algebraic parameters, and domain separately. Input uses a restricted arithmetic grammar. LaTeX is used for previews, reasoning, and copying results.
@@ -42,6 +44,7 @@ python3 build_standalone.py
 - `web/solver.js`: restricted arithmetic parser, symbolic polynomial arithmetic, quadratic solving, and certified boundary comparisons.
 - `web/worker.js`: calculation thread entry point, embedded with the symbolic library during packaging.
 - `web/app.js`, `web/style.css`, and `web/index.html`: interface and interaction source.
+- `web/i18n.js`: locale detection and translation resources for interface text, solver errors, and reasoning. Translated resources use Unicode escapes in source and render normally in the application.
 - `web/vendor/`: KaTeX 0.16.11, Algebrite 1.4.0, formula fonts, and MIT licenses. Licenses are also included in the standalone file.
 - `index.html`: the deliverable, which can be copied to another directory or computer by itself.
 

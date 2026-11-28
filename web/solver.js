@@ -4,7 +4,12 @@
  */
 globalThis.SemiZero = (() => {
   'use strict';
-  const fail = message => { throw new Error(message); };
+  const fail = (key, params = {}) => {
+    const error = new Error(key.replace(/\{(\w+)\}/g, (match, name) => String(params[name] ?? match)));
+    error.key = key;
+    error.params = params;
+    throw error;
+  };
   const min = values => values.reduce((a, b) => a < b ? a : b);
   const max = values => values.reduce((a, b) => a > b ? a : b);
   function floorDiv(a, b) {
@@ -153,7 +158,7 @@ globalThis.SemiZero = (() => {
     }
     peek() { return this.tokens[this.i]; }
     pop() { if (this.i>=this.tokens.length) fail('The expression is incomplete. Check parentheses and operators.'); return this.tokens[this.i++]; }
-    parse() { const r=this.add(); if (this.peek()) fail(`Unexpected token ${this.peek()}. Write multiplication explicitly, such as 2*x.`); return reduce(r); }
+    parse() { const r=this.add(); if (this.peek()) fail('Unexpected token {token}. Write multiplication explicitly, such as 2*x.', {token:this.peek()}); return reduce(r); }
     add() { let r=this.mul(); while (['+','-'].includes(this.peek())) { const kind=this.pop(); r=ratOp(kind,r,this.mul()); } return r; }
     mul() {
       let r=this.unary();
@@ -196,7 +201,7 @@ globalThis.SemiZero = (() => {
         return scalar(number(parts.length===1?token:`${parts.join('')}/${10n**BigInt(parts[1].length)}`));
       }
       if (this.symbols.has(token)) return this.symbols.get(token);
-      fail(`Unknown symbol ${token}. Define parameters first; sqrt is the only supported function.`);
+      fail('Unknown symbol {token}. Define parameters first; sqrt is the only supported function.', {token});
     }
   }
   const parse = (source,symbols) => { const p=new Parser(source,symbols); return {value:p.parse(),exclusions:p.exclusions}; };
@@ -213,7 +218,7 @@ globalThis.SemiZero = (() => {
       const m=/^([A-Za-z]{1,12})\s*=\s*(.+)$/.exec(line);
       if (!m) fail('Define one parameter per line, such as a = sqrt(2).');
       const [,name,value]=m;
-      if (name===x || constants.has(name) || reserved.has(name)) fail(`Parameter name ${name} is duplicated or reserved.`);
+      if (name===x || constants.has(name) || reserved.has(name)) fail('Parameter name {name} is duplicated or reserved.', {name});
       const c=scalarValue(parse(value,constants).value);
       constants.set(name,scalar(c)); parameters.push({name,latex:c.tex});
     }
@@ -225,7 +230,7 @@ globalThis.SemiZero = (() => {
     if (!['','R','ℝ'].includes(domainText)) {
       for (const clause of domainText.split(/\s*(?:\band\b|&&|∧)\s*/)) {
         const m=new RegExp(`^${x}\\s*(<=|>=|<|>|==|=)\\s*(.+)$`).exec(clause.replaceAll('≥','>=').replaceAll('≤','<='));
-        if (!m) fail(`Write the domain as ${x} >= 0 and ${x} < 3, or R.`);
+        if (!m) fail('Write the domain as {variable} >= 0 and {variable} < 3, or R.', {variable:x});
         const [,kind,rhs]=m, bound=scalarValue(parse(rhs,constants).value);
         const lower=['>','>=','=','=='].includes(kind), upper=['<','<=','=','=='].includes(kind), closed=kind.includes('=');
         if (lower) {

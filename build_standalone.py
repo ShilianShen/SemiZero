@@ -27,6 +27,7 @@ def build():
     worker = "globalThis.window = globalThis;\n" + "\n;\n".join((WEB / name).read_text() for name in ["vendor/algebrite.js", "solver.js"])
     worker += "\n" + (WEB / "worker.js").read_text().replace("importScripts('vendor/algebrite.js', 'solver.js');", "")
     scripts = '<script>' + script_safe((WEB / "vendor/katex.min.js").read_text()) + '</script>\n'
+    scripts += '<script>' + script_safe((WEB / "i18n.js").read_text()) + '</script>\n'
     scripts += '<script id="solver-source" type="text/plain">' + script_safe(worker) + '</script>\n'
     scripts += '<script>' + script_safe((WEB / "app.js").read_text()) + '</script>\n'
     licenses = "\n\n".join((WEB / "vendor" / name).read_text() for name in ["LICENSE.katex", "LICENSE.algebrite"])
