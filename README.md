@@ -1,54 +1,64 @@
 # SemiZero
 
-SemiZero accepts **first-order formulas over real closed fields with fixed real algebraic parameters**. A formula may have several free variables and nested existential or universal quantifiers. All variables range over the reals.
+SemiZero performs **quantifier elimination by Cylindrical Algebraic Decomposition (CAD)** for first-order formulas over the reals with fixed real algebraic parameters. Computation runs locally in a WebAssembly build of REDUCE/Redlog, using Hong projection, exact algebraic real-root isolation, lifting, quantified truth propagation, and solution-formula construction.
 
-With free variables `x1, ..., xn`, the result is the satisfying set in `R^n`. With no free variables, the formula is a sentence and the result is a truth value. The browser infers free variables from the formula; fixed parameter constants are defined separately.
-
-The current computation engine handles **separable quadratic comparisons**. General coupled polynomial formulas can be entered and parsed, but general quantifier elimination is not implemented. Such formulas are explicitly marked **Not computed**. The displayed set definition in that state is the original problem, not an evaluated solution.
+Free variables define a satisfying set in `R^n`. A formula with no free variables is a sentence and returns true or false. Variables are inferred from the formula; fixed parameters are defined separately.
 
 ## Open the application
 
-Open `index.html` directly in a browser. Scripts, symbolic arithmetic, formula rendering, fonts, and licenses are embedded. No server, Python installation, or network connection is required. Calculations run in a Web Worker and terminate after 8 seconds. Editing the input cancels previous calculations.
+Open `index.html` directly in a current desktop browser. JavaScript, the CAD WebAssembly engine, formula rendering, fonts, and license notices are embedded. The file is approximately 14 MB. No server, Python installation, or network connection is required. Source-mode assets are in `web/`; that directory requires an HTTP server because workers load local source assets.
 
-The language selector supports English (`en-US`) and Simplified Chinese (`zh-CN`). Initial selection follows the browser preference, with English as the fallback. Manual selection is saved when local storage is available. Switching languages preserves inputs, results, and expanded steps.
+Computations run in a Web Worker. Editing an input cancels the previous computation; a computation exceeding 30 seconds is terminated. The WebAssembly build reserves a 1 GiB linear address space, so this version targets desktop browsers. The binary is pinned by checksum in [the source-provenance note](web/vendor/REDUCE-SOURCE.md).
 
-**Concepts and definitions** provides bilingual explanations, formulas, and external references. Definitions work offline; external references require internet access.
+English (`en-US`) and Simplified Chinese (`zh-CN`) are supported. The initial language follows the browser preference; manual selection is saved when local storage is available. Changing language preserves inputs, results, and expanded steps.
 
-## Formula input
+## Input and examples
 
 ```text
-Formula:    x^2 <= a and y >= 0
+Formula:    exists y: (y^2 = x)
+Parameters:
+```
+
+The result is `x >= 0`.
+
+```text
+Formula:    exists y: forall z: (y^2 <= 2 and z^2 + y >= x)
+Parameters:
+```
+
+The result is `x <= sqrt(2)`. The equivalent quantifier-free formula and the satisfying set are both displayed.
+
+Other examples, entered separately:
+
+```text
+forall x: exists y: (y > x)
+exists x: forall y: (x > y)
+forall x: exists y: (y^3 = x)
+exists y: (x*y^2 + y + 1 = 0)
+x^2 + y^2 <= 1
+exists z: (x*z = 0 and y*z = 1)
+```
+
+An algebraic-parameter example:
+
+```text
+Formula:    exists y: (y^2 = a and y >= 0 and y = x)
 Parameters: a = sqrt(2)
 ```
 
-Here `x` and `y` are free variables, while `a` is a fixed constant. The satisfying set is the Cartesian product `[-2^(1/4), 2^(1/4)] x [0, infinity)`.
+The unique solution is the positive fourth root of 2. Exact algebraic constants are represented internally by uniquely constrained auxiliary variables. They are eliminated along with the user's bound variables. The resulting formula contains only the original free variables.
 
-Other examples:
-
-```text
-x^2 - a = 0 and x >= 0
-exists t: (t^2 = a)
-forall t: (t^2 >= 0)
-forall x: exists y: ((x = 0) <-> (y = 0))
-exists y: (y^2 = x)
-x^2 + y^2 <= 1
-```
-
-The last two examples are valid input but require computation beyond the implemented subset. They produce **Not computed**, not false or an empty set.
-
-### Syntax and binding
+### Syntax and scope
 
 - Comparisons: `= == != < <= > >=`. Chained comparisons mean conjunction of adjacent comparisons.
-- Connectives: `not`, `and`, `or`, `->` (implication), `<->` (equivalence). Precedence, from strongest to weakest: arithmetic, comparisons, `not`, `and`, `or`, `->`, `<->`. Implication associates to the right. Boolean constants: `true`, `false`.
-- Quantifiers: `exists y: (...)`, `forall y: (...)`, and lists such as `exists y,z: (...)`. The body extends to the end of the current parenthesized formula. Use `(exists y: (...)) and ...` to restrict its scope. A colon can be omitted when the body starts with a parenthesis.
-- Quantifiers can alternate and occur inside Boolean combinations. Inner bindings can shadow outer variable names. Each binding has its own identity. A variable can occur freely outside a quantifier that binds the same name.
-- Identifiers begin with an ASCII letter and contain up to 24 letters, digits, or underscores. Names are case-sensitive. An undeclared identifier is a variable. A name defined in the parameter field denotes a constant and cannot be bound by a quantifier.
-- Arithmetic: explicit `+ - * / ^ **` and parentheses. Use `*` for multiplication. Powers must be constant integers from -8 to 8; negative powers require constant bases. Divisors must be nonzero constants. `sqrt(...)` accepts constant arguments only. Variable roots or divisions must be expressed as polynomial relations, with additional quantified variables as needed.
-- Aliases: `&&`, `||`, `!`, and Unicode logical, comparison, and quantifier symbols.
+- Connectives: `not`, `and`, `or`, `->` (implication), `<->` (equivalence). Precedence, strongest first: arithmetic, comparisons, `not`, `and`, `or`, `->`, `<->`. Implication associates to the right. Boolean constants: `true`, `false`.
+- Quantifiers: `exists y: (...)`, `forall y: (...)`, or lists such as `exists y,z: (...)`. A quantifier body extends to the end of the current parenthesized formula. Parenthesize the entire quantified expression to restrict its scope within a Boolean combination.
+- Quantifiers can alternate and occur inside Boolean combinations. Inner bindings can shadow outer variable names. Each binding is renamed to a distinct internal symbol before it reaches the backend.
+- Identifiers begin with an ASCII letter and contain at most 24 letters, digits, or underscores. Names are case-sensitive. Undeclared names are variables. Declared parameters are constants and cannot be bound by quantifiers.
+- Arithmetic: explicit `+ - * / ^ **` and parentheses. Formula powers are integers from -32 to 32; negative powers and divisors require constant values. Use `*` for multiplication. `sqrt(...)` accepts constants only. Express variable roots and divisions by polynomial relations with quantified variables.
+- Aliases include `&&`, `||`, `!`, and Unicode logical, comparison, and quantifier symbols.
 
-For the mathematical input class and its relation to quantifier elimination, see [Boege: Quantifier elimination and projection](https://tboege.de/teaching/real-aalto/real-3.pdf). Quantifier elimination for real closed fields makes definable sets semialgebraic; the existence of a general algorithm does not imply that it is implemented here.
-
-### Algebraic parameters
+### Parameter definitions
 
 Define at most 6 constants in dependency order, one per line:
 
@@ -57,19 +67,19 @@ a = sqrt(2)
 b = a + 1
 ```
 
-Rational arithmetic and real square roots are implemented. Decimal literals denote exact rational numbers. Parameter definitions cannot refer to variables or later definitions. Reserved names are `sqrt`, `and`, `or`, `not`, `true`, `false`, `exists`, and `forall`.
+Rational arithmetic and real square roots are supported; decimal literals are exact rational numbers. Parameter arithmetic powers remain limited to -8 through 8. Definitions cannot refer to free variables or later definitions. Reserved names: `sqrt`, `and`, `or`, `not`, `true`, `false`, `exists`, `forall`.
 
-The mathematical contract permits real algebraic constants. General constants specified by a polynomial and an isolating interval are not yet implemented in the parameter editor.
+The mathematical input class permits real algebraic constants. A parameter-editor syntax specifying an arbitrary defining polynomial and isolating interval is not yet implemented.
 
-## Implemented computation
+## CAD computation and trace
 
-After parameter substitution and polynomial normalization, each comparison must depend on at most one variable, with degree at most two. Different comparisons may involve different variables. All supported Boolean connectives and real quantifiers can combine these comparisons.
+The bounded input parser produces a polynomial formula and unique variable identities. It serializes this structure as data for Redlog; raw user input is never executed as REDUCE code.
 
-The solver computes exact critical roots for each variable and partitions each real coordinate into points and open intervals. Polynomial signs are constant on these cells. It evaluates Boolean operations on the resulting products and evaluates quantifiers by disjunction or conjunction across the quantified coordinate. Adjacent compatible products are merged for display. Free coordinates remain in the result; sentences yield true or false.
+The exact backend prepares a prenex formula and builds a partial CAD. Projection uses Hong's operator. During lifting, root isolation takes place over algebraic samples of the lower-dimensional cells. Quantified truth propagates from inner scopes outward. Solution-formula construction returns an equivalent quantifier-free formula.
 
-The interface first extracts normalized polynomials, then displays a recursive cell-decomposition tree, followed by truth determination and quantifier elimination. The tree interleaves projection, isolation, and lifting in execution order. Indentation denotes a recursive call, rather than ambient dimension.
+A sign-invariant CAD can require extra factors for polynomial-sign formula construction. When Redlog cannot construct a formula from the original projection signatures, SemiZero adds derivative factors and recomputes CAD, for at most three attempts. A result retaining quantifiers, auxiliary constants, or additional assumptions is rejected as unsolved.
 
-For coordinates ordered `x, y, z`, elimination proceeds `z, y, x` and the tree is:
+The interface shows extracted polynomials, a recursive decomposition tree, cell truth values, and quantifier elimination. For coordinate order `x, y, z`, the recursive sequence is:
 
 ```text
 Projection: eliminate z
@@ -81,37 +91,35 @@ Lifting: restore z
 Isolation: obtain xyz cells
 ```
 
-Projection nodes show the input and remaining polynomial families. Isolation nodes show exact roots, certified rational isolating intervals, coordinate cells, exact sample points, and cumulative cell counts. Lifting restores a coordinate over the lower-dimensional decomposition; for separable comparisons this uses Cartesian products. General coupled CAD projection and lifting are not implemented.
+Projection nodes show the backend's actual projection factors. Isolation nodes show visited cell indices and exact sample-point data: defining polynomials and rational isolating intervals. Those intervals enclose the sample point, not the whole cell. Partial CAD can stop a branch once its truth is known. At most 64 visited sample rows per level are displayed, with an explicit notice when rows are omitted; the full exported trace remains in the result data.
 
-Completed, blocked, and unexecuted nodes are distinguished. If a projection or isolation is blocked, subsequent nodes stay unexecuted and do not display computed intermediate results. Constant formulas require no decomposition. Truth vectors follow the coordinate-cell order, and quantifier elimination constructs an equivalent quantifier-free formula from the resulting true cells.
+See the [Redlog CAD documentation](https://www.redlog.eu/documentation/service.php?key=rlcad) and [QEPCAD explanation of projection and lifting](https://doc.sagemath.org/html/en/reference/interfaces/sage/interfaces/qepcad.html) for the underlying method.
 
-For the general projection, lifting, and formula-construction scheme, see the [Redlog CAD documentation](https://www.redlog.eu/documentation/service.php?key=rlcad). The present engine implements only the separable quadratic case.
+### Limits and incomplete results
 
-Algebrite performs symbolic simplification. BigInt rational interval bounds certify algebraic signs. Floating-point tolerances do not decide roots, boundaries, or truth values. Unresolved algebraic comparisons report an error.
+- Input: 2400 characters, 400 tokens, 32 comparisons, and 8 user variable bindings.
+- Polynomial expansion in the input parser: degree at most 32 and 512 terms.
+- Parameter definitions: 1200 characters total; 600 characters and 120 tokens per arithmetic expression; 12 characters per numeric literal.
+- CAD: 16 coordinates including auxiliary constants, 256 projection factors, 4096 visited recursive cell calls across attempts, and 30 seconds.
 
-Limits:
+Resource limits, initialization failures, or unsuccessful formula construction produce **Not computed**, never a false sentence or an empty set. Large formulas can exceed these limits because CAD has high worst-case complexity. The quantifier-free result is authoritative; compact interval formatting is applied only when supported by the separate exact formatter.
 
-- Formula: 2400 characters, 400 tokens, 32 comparisons, and 8 distinct variable bindings, including free variables.
-- Polynomial expansion: degree at most 32 and at most 512 terms. Individual input powers are limited as above.
-- Computation: at most 4096 coordinate product cells. Explicit multidimensional results: at most 128 merged products.
-- Parameter definitions: 1200 characters total; each arithmetic expression allows 600 characters and 120 tokens. Numeric literals allow at most 12 characters.
-
-Coupled comparisons, higher-degree comparisons, or cell limits produce **Not computed**. Syntax errors and unsupported term operations produce input errors. These states are separate from a computed empty set or a false sentence.
-
-## Edit and rebuild
-
-The `web/` directory contains source files. Rebuild with the Python standard library:
+## Source and verification
 
 ```sh
 python3 build_standalone.py
 node tests/test_standalone.cjs
+node tests/test_cad.cjs
 ```
 
-- `web/solver.js`: constant arithmetic, scoped first-order parser, sparse multivariate polynomials, and exact cell evaluation.
-- `web/worker.js`: computation thread entry point, embedded with the symbolic library during packaging.
-- `web/app.js`, `web/style.css`, and `web/index.html`: interface and interaction source.
-- `web/i18n.js`: locale detection and translated messages, stored as Unicode escapes in source.
-- `web/vendor/`: KaTeX 0.16.11, Algebrite 1.4.0, fonts, and MIT licenses.
-- `index.html`: the portable deliverable.
+`test_standalone.cjs` checks the parser, compact formatter, formulas, translations, packaging, and an isolated CAD worker. `test_cad.cjs` exercises the actual shipped WebAssembly engine, with network access disabled, including coupled comparisons, alternating quantifiers, higher degrees, algebraic constants, degeneracy, recursive trace order, resource failure, and equivalence checks on emitted formulas.
 
-The earlier Python implementation (`server.py`, `solver.py`, and its tests) is retained as a reference for the previous expression input mode. The browser solver does not use that API or depend on SymPy. The server can still serve the browser source files.
+- `web/solver.js`: bounded input parser, exact constant preprocessing, safe CAD serialization, and optional compact interval formatting.
+- `web/cad.red`: Redlog CAD entry point, bounded trace export, and derivative-factor augmentation.
+- `web/cad.js`: WebAssembly bridge, result validation, exact formula rendering, and recursive trace presentation.
+- `web/worker.js`: computation-thread entry point.
+- `web/app.js`, `web/style.css`, `web/index.html`, `web/i18n.js`: interface, styling, and Unicode-escaped translation resources.
+- `web/vendor/`: pinned CAD runtime and binary, KaTeX, Algebrite, license notices, and provenance.
+- `index.html`: standalone offline application.
+
+The previous Python expression solver and HTTP API are retained as a reference. The current browser computes through its own worker and does not use that API or depend on SymPy.

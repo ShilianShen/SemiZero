@@ -11,6 +11,7 @@ const examples = {
   rational: {formula:'x^2 <= 1 and y >= 0 and z <= 2',parameters:''},
   empty: {formula:'exists t: (t^2 = a)',parameters:'a = sqrt(2)'},
   identity: {formula:'forall t: (t^2 >= 0)',parameters:''},
+  alternating: {formula:'exists y: forall z: (y^2<=2 and z^2+y>=x)',parameters:''},
   piecewise: {formula:'exists y: (y^2 = x)',parameters:''},
 };
 let lastPreview = null;
@@ -50,8 +51,8 @@ function request(path, data, signal) {
       signal?.addEventListener('abort', abort, {once:true});
       timer = setTimeout(() => {
         cleanup();
-        reject(calculationError('The calculation exceeded 8 seconds. Simplify the expression or parameters and try again.'));
-      }, 8000);
+        reject(calculationError('The calculation exceeded 30 seconds. Simplify the expression or parameters and try again.'));
+      }, 30000);
       worker.onmessage = event => {
         cleanup();
         if (event.data.error) reject(calculationError(event.data.errorKey, event.data.errorParams));
@@ -81,8 +82,14 @@ function renderApproximations() {
 }
 function appendStepDetails(parent, details = []) {
   for (const detail of details) {
-    const row = document.createElement('div'); row.className = 'math step-math step-detail';
-    math(row, detail.latex); parent.append(row);
+    if (detail.text) {
+      const description = document.createElement('p'); description.className = 'cell-description';
+      description.textContent = t(detail.text, detail.params); parent.append(description);
+    }
+    if (detail.latex) {
+      const row = document.createElement('div'); row.className = 'math step-math step-detail';
+      math(row, detail.latex); parent.append(row);
+    }
   }
 }
 function renderDecompositionTree(nodes) {
@@ -215,6 +222,8 @@ form.addEventListener('submit', async event => {
     if (currentRevision !== revision) return;
     lastResult = result; visibleSteps = 1; copyKey = 'Copy LaTeX';
     math($('#result-math'), `${result.resultLabel} = ${result.result}`);
+    $('#qe-result').hidden = !result.computed || !result.quantifierFree;
+    if (!$('#qe-result').hidden) math($('#qe-math'), `${result.signature}\\iff ${result.quantifierFree}`);
     renderApproximations();
     $('#copy-result').textContent = t(copyKey);
     $('#copy-source').hidden = true;

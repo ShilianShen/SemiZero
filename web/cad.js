@@ -1,0 +1,194 @@
+/* Browser-local exact CAD through REDUCE/Redlog, with structured trace export. */
+globalThis.SemiZeroCAD = (() => {
+  'use strict';
+  let ready, runtime, active;
+  const error = (message, diagnostic='') => Object.assign(new Error(message), {key:message,diagnostic});
+  function parsePrefix(source) {
+    const tokens=source.match(/\(|\)|[^\s()]+/g)||[];let index=0;
+    function read() {
+      const token=tokens[index++];
+      if(token==='(') {
+        const list=[];
+        while(index<tokens.length && tokens[index]!==')') list.push(read());
+        if(tokens[index++]!==')') throw error('CAD returned an invalid exact result.');
+        return list;
+      }
+      if(!token || token===')') throw error('CAD returned an invalid exact result.');
+      return token;
+    }
+    const result=read();
+    if(index!==tokens.length) throw error('CAD returned an invalid exact result.');
+    return result;
+  }
+  const list = value => Array.isArray(value)?value:[];
+  function mathTerm(term,mapping) {
+    if(!Array.isArray(term)) return mapping[term]?.latex || (/^-?\d+$/.test(term)?term:`\\mathrm{${String(term).replace(/[^A-Za-z0-9]/g,'')}}`);
+    const [op,...args]=term,children=args.map(a=>mathTerm(a,mapping));
+    if(op==='plus') return `\\left(${children.join('+').replaceAll('+-','-')}\\right)`;
+    if(op==='difference') return `\\left(${children[0]}-${children[1]}\\right)`;
+    if(op==='minus') return `-${children[0]}`;
+    if(op==='times') return children.join('\\,');
+    if(op==='quotient') return `\\frac{${children[0]}}{${children[1]}}`;
+    if(op==='expt') return `\\left(${children[0]}\\right)^{${children[1]}}`;
+    throw error('CAD returned an unsupported exact term.');
+  }
+  function mathFormula(formula,mapping) {
+    if(formula==='true'||formula==='false') return formula==='true'?'\\top':'\\bot';
+    if(!Array.isArray(formula)) throw error('CAD returned an invalid exact result.');
+    const [op,...args]=formula,relation={equal:'=',neq:'\\ne',lessp:'<',leq:'\\le',greaterp:'>',geq:'\\ge'}[op];
+    if(relation) return `${mathTerm(args[0],mapping)} ${relation} ${mathTerm(args[1],mapping)}`;
+    if(op==='not') return `\\neg\\left(${mathFormula(args[0],mapping)}\\right)`;
+    if(op==='ex'||op==='all') return `\\${op==='ex'?'exists':'forall'} ${mathTerm(args[0],mapping)}:\\;\\left(${mathFormula(args[1],mapping)}\\right)`;
+    const connective={and:'\\land',or:'\\lor',impl:'\\implies',equiv:'\\iff'}[op];
+    if(!connective) throw error('CAD returned an invalid exact result.');
+    return args.map(a=>`\\left(${mathFormula(a,mapping)}\\right)`).join(connective);
+  }
+  function asciiTerm(term,mapping) {
+    if(!Array.isArray(term)) return mapping[term]?.name || String(term);
+    const [op,...args]=term,a=args.map(x=>asciiTerm(x,mapping));
+    if(op==='minus') return `(-${a[0]})`;
+    const operator={plus:'+',difference:'-',times:'*',quotient:'/',expt:'^'}[op];
+    if(!operator) throw error('CAD returned an unsupported exact term.');
+    return `(${a.join(operator)})`;
+  }
+  function asciiFormula(formula,mapping) {
+    if(formula==='true'||formula==='false') return formula;
+    const [op,...args]=formula,relation={equal:'=',neq:'!=',lessp:'<',leq:'<=',greaterp:'>',geq:'>='}[op];
+    if(relation) return `${asciiTerm(args[0],mapping)}${relation}${asciiTerm(args[1],mapping)}`;
+    if(op==='not') return `not(${asciiFormula(args[0],mapping)})`;
+    const connective={and:' and ',or:' or ',impl:' -> ',equiv:' <-> '}[op];
+    if(!connective) throw error('CAD did not eliminate every quantifier.',JSON.stringify(formula));
+    return args.map(a=>`(${asciiFormula(a,mapping)})`).join(connective);
+  }
+  function initialize() {
+    if(ready) return ready;
+    ready=new Promise((resolve,reject)=>{
+      let phase='boot',startupErrors='';
+      const schedule=source=>setTimeout(()=>runtime.input(source),0);
+      function print(line) {
+        if(phase!=='ready' && (/^\*{5}/.test(line)||/^\+\+\+ Error:/.test(line))) startupErrors=(startupErrors+'\n'+line).slice(-1600);
+        if(phase==='boot' && line==='SZ_BOOT') {
+          phase='context';
+          schedule('off nat; off echo; on errcont; off int; rlset ofsf; lisp << !*redefmsg := nil; !*rlqegen := nil; !*rlqegen1 := nil; !*rlcadtrimtree := nil; !*rlcadmc3 := nil; !*rlcaddecdeg := nil >>$ lisp prin2t "SZ_CONTEXT"$');
+        } else if(phase==='context' && line==='SZ_CONTEXT') {
+          phase='setup';schedule(globalThis.SemiZeroCADProgram);
+        } else if(phase==='setup' && line==='SZ_SETUP_READY') {
+          // The marker follows all helper definitions, including the cell guard.
+          if(startupErrors) {phase='failed';reject(error('The browser could not initialize the exact CAD engine.',startupErrors));}
+          else {phase='ready';resolve();}
+        }
+        if(!active) return;
+        if(line==='SZ_PAYLOAD_BEGIN') {active.collecting=true;active.payload='';return;}
+        if(line==='SZ_PAYLOAD_END') {
+          const request=active;active=null;
+          try {request.resolve(parsePrefix(request.payload));} catch(e) {request.reject(e);}
+          return;
+        }
+        if(line==='SZ_CAD_FAILURE') {
+          const request=active;active=null;
+          const limited=/SZ_(?:CELL|PROJECTION|VARIABLE)_LIMIT/.test(request.diagnostic);
+          request.reject(error(limited?'CAD exceeded its exact computation limits. Reduce the formula.':'CAD could not certify a quantifier-free result.',request.diagnostic));return;
+        }
+        if(active.collecting) active.payload+=line+'\n';
+        else if(/\*\*\*|Error:/.test(line) && !line.includes('End-of-file read')) active.diagnostic=(active.diagnostic+'\n'+line).slice(-1600);
+      }
+      try {
+        runtime=globalThis.createReduceRuntime({
+          wasmBinary:globalThis.SemiZeroCADWasm,
+          print,printErr:line=>{if(active) active.diagnostic=(active.diagnostic+'\n'+line).slice(-1600);},
+          onRuntimeInitialized:()=>schedule('lisp << load_package \'redlog; prin2t "SZ_BOOT" >>$'),
+          onAbort:()=>{
+            const failure=error('The browser could not initialize the exact CAD engine.');
+            if(active) {const request=active;active=null;request.reject(failure);} else reject(failure);
+          },
+        });
+      } catch(e) {reject(error('The browser could not initialize the exact CAD engine.',String(e)));}
+    });
+    return ready;
+  }
+  async function calculate(prepared) {
+    await initialize();
+    if(active) throw error('The CAD engine is already computing.');
+    return new Promise((resolve,reject)=>{
+      active={resolve,reject,collecting:false,payload:'',diagnostic:''};
+      const free=Object.keys(prepared.mapping).filter(name=>prepared.mapping[name].kind==='free');
+      const order=free.length?`(${free.join(' ')})`:'nil';
+      runtime.input(`lisp << sz_cell_count := 0; sz_saved_order := kord!*; sz_status := errorset(list('sz_run,mkquote '${prepared.input},mkquote '${order}),t,t); setkorder sz_saved_order; if atom sz_status then prin2t "SZ_CAD_FAILURE" >>$`);
+    });
+  }
+  function makeResult(prepared,packet) {
+    if(!Array.isArray(packet)||packet[0]!=='semizero') throw error('CAD returned an invalid exact result.');
+    const [,rawVars,rawFactors,rawCells,qe,theory,quantifiers]=packet;
+    if(theory!=='nil' && (!Array.isArray(theory)||theory.length)) throw error('CAD returned a conditional result instead of unconditional quantifier elimination.');
+    const vars=list(rawVars),factors=list(rawFactors),mapping=prepared.mapping;
+    const quantifierFree=mathFormula(qe,mapping),source=asciiFormula(qe,mapping);
+    const qeSymbols=new Set();
+    function symbols(expr) {if(Array.isArray(expr)) expr.slice(1).forEach(symbols);else if(typeof expr==='string'&&!/^-?\d+$|^(?:true|false)$/.test(expr)) qeSymbols.add(expr);}
+    symbols(qe);
+    if(Array.from(qeSymbols).some(name=>mapping[name]?.kind!=='free')) throw error('CAD did not eliminate every quantifier.',JSON.stringify(qe));
+    const levels=vars.map(()=>[]),allCells=[];
+    function visit(raw,path=[]) {
+      if(!Array.isArray(raw)) return;
+      const [index,truth,samples,children]=raw;
+      const cell={id:path.join(','),index:Number(index),truth:truth==='nil'?null:truth==='true',samples:list(samples),depth:path.length};
+      if(path.length) {levels[path.length-1]?.push(cell);allCells.push(cell);}
+      for(const child of list(children)) visit(child,[...path,child[0]]);
+    }
+    visit(rawCells);
+    const polynomialSet=level=>`P_{${level}}=\\left\\{${list(factors[level-1]).map(p=>mathTerm(p,mapping)).join(',\\;')}\\right\\}`;
+    function sampleDetails(cell) {
+      const sample=cell.samples.at(-1);if(!sample) return [];
+      const [variable,polynomial,lower,upper]=sample;
+      const sampleMapping={...mapping},path=cell.id.split(',');
+      cell.samples.forEach((assignment,index)=>{sampleMapping[assignment[0]]={latex:`\\sigma_{${path.slice(0,index+1).join(',')}}`};});
+      const name=mathTerm(variable,sampleMapping);
+      return [{text:cell.index%2?'Section cell {cell}':'Sector cell {cell}',params:{cell:cell.id},latex:`${mathTerm(polynomial,sampleMapping)}=0,\\quad ${name}\\in\\left[${mathTerm(lower,mapping)},\\;${mathTerm(upper,mapping)}\\right]`}];
+    }
+    function tree(level) {
+      if(!level) return [];
+      const variable=mapping[vars[level-1]]?.name||vars[level-1],coordinates=vars.slice(0,level).map(v=>mapping[v]?.name||v).join(', ');
+      const cells=levels[level-1],isolate={kind:'isolation',title:'Isolation: obtain cells in ({coordinates})',params:{coordinates},state:'done',text:'Each row describes an exact sample point and its isolating interval, rather than the full bounds of a cell.',latex:`N_{${level}}=${cells.length}`,details:cells.slice(0,64).flatMap(sampleDetails)};
+      if(cells.length>64) isolate.details.push({text:'Showing {shown} of {total} visited cells.',params:{shown:64,total:cells.length},latex:''});
+      if(level===1) return [isolate];
+      return [
+        {kind:'projection',title:'Projection: eliminate {variable}',params:{variable},state:'done',details:[{latex:polynomialSet(level)},{latex:polynomialSet(level-1)}],children:tree(level-1)},
+        {kind:'lifting',title:'Lifting: restore {variable}',params:{variable},state:'done',text:'Specialize the projection polynomials at the lower-dimensional algebraic samples and isolate the roots over each visited base cell.',details:[]},
+        isolate,
+      ];
+    }
+    const known=allCells.filter(c=>c.truth!==null);
+    const steps=[
+      {title:'Extract polynomials',text:'Substitute fixed algebraic parameters and move every comparison to a polynomial compared with zero. Keep the original logical structure and variable bindings.',state:'done',latex:`${prepared.signature}:\\;${prepared.formula}`,details:prepared.polynomials.map((p,i)=>({latex:`p_{${i+1}}=${p}`}))},
+      {title:'Construct cell decomposition',text:'Exact CAD uses Hong projection, algebraic real-root isolation, and lifting over sample points. The recursive tree shows visited cells of the partial CAD; a branch can stop when its quantified truth is decided.',state:vars.length?'done':'skipped',latex:vars.slice().reverse().map(v=>mathTerm(v,mapping)).join('\\;\\to\\;')||'\\mathbb R^0',details:prepared.auxiliary?[{text:'Real algebraic constants use uniquely constrained auxiliary variables.',latex:''}]:[],tree:tree(vars.length)},
+      {title:'Determine truth values',text:'Polynomial signs and quantified truth are evaluated by the exact CAD backend. These are the truth values attached to the visited cells.',state:'done',latex:`N=${allCells.length}`,details:known.slice(0,64).map(c=>({latex:`T(C_{${c.id}})=${c.truth?'\\top':'\\bot'}`}))},
+      {title:'Eliminate quantifiers',text:'Construct an equivalent quantifier-free formula from the truth-invariant CAD. No remaining quantified variables or additional assumptions are accepted as a solved result.',state:'done',latex:`${prepared.signature}\\iff ${quantifierFree}`,details:[]},
+    ];
+    const free=prepared.freeVariables,closed=!free.length;
+    if(closed && qe!=='true' && qe!=='false') throw error('CAD did not eliminate every quantifier.');
+    const displayFree=free.map(name=>Object.values(mapping).find(item=>item.name===name&&item.kind==='free').latex);
+    const tuple=free.length===1?displayFree[0]:`(${displayFree.join(',')})`,space=free.length===1?'\\mathbb R':`\\mathbb R^{${free.length}}`;
+    let result=closed?quantifierFree:qe==='false'?'\\varnothing':qe==='true'?space:`\\left\\{${tuple}\\in${space}: ${quantifierFree}\\right\\}`;
+    let finite=qe==='false'?true:qe==='true'&&free.length?false:null,approximations=[];
+    if(free.length===1) {
+      try {
+        const formatted=SemiZero.formatSeparable({formula:`(${source}) and ${free[0]}=${free[0]}`});
+        if(formatted.computed) {result=formatted.result;finite=formatted.finite;approximations=formatted.approximations;}
+      } catch { /* The CAD formula remains an exact result when interval formatting is unavailable. */ }
+    }
+    return {...prepared,algorithm:'CAD',computed:true,result,resultLabel:closed?prepared.signature:'S',quantifierFree,quantifierFreeSource:source,normalized:prepared.formula,truth:closed?qe==='true':null,empty:closed?null:qe==='false',finite,approximations,steps,
+      cad:{variables:vars,factors,quantifiers:list(quantifiers),cells:allCells,visitedCounts:levels.map(c=>c.length),projection:'Hong',partial:true}};
+  }
+  async function solve(data) {
+    const prepared=SemiZero.cadInput(data);
+    try {return makeResult(prepared,await calculate(prepared));}
+    catch(e) {
+      const reason=e.key||'CAD could not certify a quantifier-free result.';
+      const tuple=prepared.freeVariables.join(','),n=prepared.freeVariables.length;
+      const pending=title=>({title,text:'This stage has not been reached.',state:'pending',latex:'\\cdots',details:[]});
+      return {...prepared,algorithm:'CAD',computed:false,reason,diagnostic:e.diagnostic||String(e.message||e),resultLabel:n?'S':prepared.signature,
+        result:n?`\\left\\{(${tuple})\\in\\mathbb R^{${n}}:${prepared.formula}\\right\\}`:'\\mathord{?}',normalized:prepared.formula,quantifierFree:null,truth:null,empty:null,finite:null,approximations:[],
+        steps:[{title:'Extract polynomials',text:'Substitute fixed algebraic parameters and move every comparison to a polynomial compared with zero. Keep the original logical structure and variable bindings.',state:'done',latex:prepared.formula,details:[]},{title:'Construct cell decomposition',text:reason,state:'blocked',latex:'\\cdots',details:[]},pending('Determine truth values'),pending('Eliminate quantifiers')]};
+    }
+  }
+  return {solve,parsePrefix,mathFormula};
+})();

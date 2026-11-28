@@ -1,0 +1,130 @@
+/* Exercise the shipped offline worker, including the real WebAssembly engine. */
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {Worker}=require('node:worker_threads');
+const vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const source=html.match(/<script id="solver-source" type="text\/plain">([\s\S]*?)<\/script>/)[1];
+const worker=new Worker(`
+ const {parentPort}=require('node:worker_threads');
+ globalThis.self=globalThis;
+ self.location={href:'file:///offline-cad-worker.js'};
+ globalThis.fetch=()=>{throw new Error('Unexpected network request');};
+ self.postMessage=message=>parentPort.postMessage(message);
+ ${source}
+ parentPort.on('message',data=>self.onmessage({data}));
+`,{eval:true});
+const rendering={};vm.createContext(rendering);
+const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
+vm.runInContext(scripts[0][1],rendering);vm.runInContext(scripts[1][1],rendering);
+let cases=0,formulas=0;
+function request(data,preview=false) {
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>{worker.terminate();reject(new Error(`CAD timed out: ${data.formula}`));},30000);
+  const onError=error=>{clearTimeout(timer);reject(error);};
+  worker.once('error',onError);
+  worker.once('message',message=>{clearTimeout(timer);worker.removeListener('error',onError);if(message.error) reject(new Error(message.error));else resolve(message.result);});
+  worker.postMessage({data,preview});
+ });
+}
+async function solve(formula,parameters='') {
+ const result=await request({formula,parameters});
+ assert.equal(result.algorithm,'CAD');
+ assert.equal(result.computed,true,`${formula}: ${result.reason} ${result.diagnostic}`);
+ assert.equal(result.cad.projection,'Hong');
+ assert.ok(result.quantifierFreeSource);
+ assert.doesNotMatch(result.quantifierFreeSource,/\b(?:exists|forall|szv|szc)\b/);
+ const items=[];
+ const visit=nodes=>{for(const item of nodes) {items.push(item);visit(item.tree||item.children||[]);}};
+ visit(result.steps);
+ for(const item of items) {
+  for(const key of [item.title,item.text,...(item.details||[]).map(d=>d.text)].filter(Boolean)) assert.ok(rendering.SemiZeroI18n.keys.includes(key),`Missing translation: ${key}`);
+ }
+ for(const latex of [result.formula,result.result,result.quantifierFree,...items.flatMap(item=>[item.latex,...(item.details||[]).map(d=>d.latex)])].filter(Boolean)) {
+  rendering.katex.renderToString(latex,{throwOnError:true});formulas++;
+ }
+ cases++;return result;
+}
+async function sentence(formula,truth,parameters='') {
+ const result=await solve(formula,parameters);assert.equal(result.truth,truth,formula);return result;
+}
+(async()=>{
+ try {
+  const square=await solve('exists y: (y^2=x)');
+  assert.equal(square.empty,false);
+  assert.match(square.quantifierFreeSource,/x/);
+  assert.equal(square.cad.variables.length,2);
+  assert.ok(square.cad.factors[1].some(p=>JSON.stringify(p).includes('szv0')&&JSON.stringify(p).includes('szv1')));
+  assert.ok(square.cad.cells.some(c=>c.depth===2));
+  assert.ok(square.cad.cells.every(c=>c.samples.length===c.depth));
+  await sentence('forall x: exists y: (y>x)',true);
+  await sentence('exists x: forall y: (x>y)',false);
+  await sentence('forall x: exists y: (y^2=x)',false);
+  await sentence('forall x: exists y: (y^3=x)',true);
+  await sentence('exists x: (x^3=2)',true);
+  await sentence('exists x: (x^9=1)',true);
+  await sentence('forall x: (x^4>=0)',true);
+  await sentence('exists y: (y^4+1=0)',false);
+  await sentence('forall x: exists x: (x>0)',true);
+  await sentence('exists x: forall x: (x>0)',false);
+  await sentence('(exists x: (x^2=2)) and (forall y: (y^2>=0))',true);
+  await sentence('forall x: exists y: ((x=0)<->(y=0))',true);
+  await sentence('exists y: forall x: ((x=0)<->(y=0))',false);
+  await sentence('exists x: (x^2=a)',true,'a=sqrt(2)');
+  await sentence('forall x: (x^2>a)',false,'a=sqrt(2)');
+  await sentence('exists x: (x^2=a)',false,'a=1/(sqrt(2)-2)');
+  await sentence('forall x: (a*x>=0 -> x<=0)',true,'a=1/(sqrt(2)-2)');
+  await sentence('exists x: (a*x>0 and x>0)',false,'a=1/(sqrt(2)-2)');
+  const positiveAlgebraic=await solve('exists y: (y^2=a and y>=0 and y=x and x=b)','a=sqrt(2)\nb=sqrt(a)');
+  assert.equal(positiveAlgebraic.empty,false);
+  const negativeAlgebraic=await solve('exists y: (y^2=a and y>=0 and y=x and x=-b)','a=sqrt(2)\nb=sqrt(a)');
+  assert.equal(negativeAlgebraic.empty,true);
+  const examples=[
+   ['exists y: (y^2=x)',[-2,-1,0,1,2],[false,false,true,true,true]],
+   ['exists y: forall z: (y^2<=2 and z^2+y>=x)',[-2,0,1,2],[true,true,true,false]],
+   ['exists y: (x*y^2+y+1=0)',[-1,0,1],[true,true,false]],
+   ['exists y: (y^5-y=x)',[-2,0,2],[true,true,true]],
+   ['exists y: ((y^2-x)^2=0)',[-1,0,1],[false,true,true]],
+   ['exists y: (y^2=a and y>=0 and y=x)',[0,1,2],[false,false,false],'a=sqrt(2)'],
+  ];
+  for(const [formula,points,answers,parameters=''] of examples) {
+   const result=await solve(formula,parameters);
+   if(formula.includes('forall z')) assert.equal(result.result,'\\left(-\\infty,\\;\\sqrt{2}\\right]');
+   for(let i=0;i<points.length;i++) {
+    const guard=`x=${points[i]}`;
+    const actual=await solve(`(${result.quantifierFreeSource}) and ${guard}`);
+    assert.equal(!actual.empty,answers[i],`${formula} at ${points[i]}`);
+    const direct=await solve(`(${formula}) and ${guard}`,parameters);
+    assert.equal(direct.empty,actual.empty);
+   }
+  }
+  const degenerate=await solve('exists z: (x*z=0 and y*z=1)');
+  for(const [x,y,truth] of [[0,1,true],[0,0,false],[1,1,false]]) {
+   const result=await solve(`(${degenerate.quantifierFreeSource}) and x=${x} and y=${y}`);
+   assert.equal(!result.empty,truth);
+  }
+  await sentence('exists x,y: (x^2+y^2=0 and (x!=0 or y!=0))',false);
+  const recursive=await solve('x^2<=1 and y>=0 and z<=2');
+  const shape=nodes=>nodes.map(n=>[n.kind,n.params.variable||n.params.coordinates,shape(n.children||[])]);
+  assert.deepEqual(shape(recursive.steps[1].tree),[
+   ['projection','z',[
+    ['projection','y',[['isolation','x',[]]]],
+    ['lifting','y',[]],['isolation','x, y',[]],
+   ]],['lifting','z',[]],['isolation','x, y, z',[]],
+  ]);
+  const limited=await request({formula:'a*x1+x2+x3+x4+x5+x6+x7+x8=0',parameters:'a=sqrt(2)+sqrt(3)+sqrt(5)+sqrt(7)+sqrt(11)+sqrt(13)+sqrt(17)+sqrt(19)+sqrt(23)'});
+  assert.equal(limited.computed,false);
+  assert.match(limited.reason,/limits/);
+  assert.equal(limited.truth,null);
+  assert.equal(limited.quantifierFree,null);
+  await sentence('forall x: exists y: (y=x+1)',true);
+  const plain=await solve('x^2+y^2<=1');
+  assert.equal(plain.freeVariables.length,2);
+  const preview=await request({formula:'exists y: (y^3=x)'},true);
+  assert.equal(preview.steps,undefined);
+  await assert.rejects(()=>request({formula:'sin(x)=0'}));
+  console.log(`${cases} offline CAD cases and ${formulas} rendered formulas passed, including coupled polynomials, alternating quantifiers, exact algebraic parameters, higher degrees, degeneracy, and emitted-formula equivalence.`);
+ } finally {await worker.terminate();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

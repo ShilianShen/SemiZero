@@ -1,4 +1,5 @@
-/* Real closed field formula input with a certified separable quadratic solver.
+/* First-order input parser and compact exact interval formatter.
+ * The WebAssembly CAD worker is authoritative for quantifier elimination.
  * Algebrite supplies symbolic simplification; BigInt interval bounds certify
  * signs. An inconclusive comparison is reported instead of guessed numerically.
  */
@@ -386,7 +387,7 @@ globalThis.SemiZero = (() => {
       let p=this.term();
       if (['^','**'].includes(this.peek())) {
         this.i++;const exponent=this.unary();
-        if (!pconstant(exponent) || !/^-?\d+$/.test(pvalue(exponent).s) || Math.abs(Number(pvalue(exponent).s))>8) fail('This version supports integer powers from -8 to 8. Use sqrt(...) for square roots.');
+        if (!pconstant(exponent) || !/^-?\d+$/.test(pvalue(exponent).s) || Math.abs(Number(pvalue(exponent).s))>32) fail('Formula terms support integer powers from -32 to 32. Negative powers require constant bases.');
         const n=Number(pvalue(exponent).s);
         if (n<0) {
           if (!pconstant(p)) fail('Formula comparisons require nonnegative integer powers of variables.');
@@ -542,7 +543,7 @@ globalThis.SemiZero = (() => {
       state,latex:variables.slice().reverse().map(v=>nameTex(v.name)).join('\\;\\to\\;')||'\\mathbb R^0',details:[],tree,
     },truth,elimination];
   }
-  function solve(data,preview=false) {
+  function formatSeparable(data,preview=false) {
     const {symbols,parameters}=parametersInput(data),parser=new FirstOrderParser(data.formula,symbols),node=parser.parse();
     const free=Array.from(parser.free.values()),variables=[...free,...parser.variables.filter(v=>v.bound)],formula=formulaTex(node,variables);
     const signature=free.length?`\\Phi(${free.map(v=>nameTex(v.name)).join(',')})`:'\\Phi';
@@ -639,5 +640,64 @@ globalThis.SemiZero = (() => {
       return Number(value.toPrecision(10)).toString();
     } catch { return 'See the exact value'; }
   }
-  return {solve};
+  function cadInput(data) {
+    const {symbols,parameters}=parametersInput(data),parser=new FirstOrderParser(data.formula,symbols),node=parser.parse();
+    const variables=[...parser.free.values(),...parser.variables.filter(v=>v.bound)],free=Array.from(parser.free.values());
+    const mapping=Object.fromEntries(variables.map(v=>[`sz${v.id}`,{name:v.name,latex:nameTex(v.name),kind:v.bound?'bound':'free'}]));
+    const term=(operator,...args)=>`(${operator} ${args.join(' ')})`;
+    const times=(a,b)=>a==='0'||b==='0'?'0':a==='1'?b:b==='1'?a:term('times',a,b);
+    const plus=(a,b)=>a==='0'?b:b==='0'?a:term('plus',a,b);
+    const defs=[],auxiliary=[],memo=new WeakMap();
+    function fraction(tree) {
+      if(memo.has(tree)) return memo.get(tree);
+      let result;
+      if(tree.op==='q') result={n:String(tree.n),d:String(tree.d)};
+      else {
+        const a=fraction(tree.a);
+        if(tree.op==='sqrt') {
+          const name=`szc${auxiliary.length}`;
+          auxiliary.push(name);mapping[name]={name:`c${auxiliary.length}`,latex:`c_{${auxiliary.length}}`,kind:'parameter'};
+          defs.push(term('equal',term('difference',times(term('expt',name,'2'),a.d),a.n),'0'),term('geq',name,'0'));
+          if(a.d!=='1') defs.push(term('neq',a.d,'0'));
+          result={n:name,d:'1'};
+        } else {
+          const b=fraction(tree.b);
+          if(tree.op==='+') result={n:plus(times(a.n,b.d),times(b.n,a.d)),d:times(a.d,b.d)};
+          if(tree.op==='-') result={n:term('difference',times(a.n,b.d),times(b.n,a.d)),d:times(a.d,b.d)};
+          if(tree.op==='*') result={n:times(a.n,b.n),d:times(a.d,b.d)};
+          if(tree.op==='/') {
+            defs.push(term('neq',b.n,'0'));
+            result={n:times(a.n,b.d),d:times(a.d,b.n)};
+          }
+        }
+      }
+      memo.set(tree,result);return result;
+    }
+    function polynomial(p) {
+      let result={n:'0',d:'1'};
+      for(const [key,c] of p) {
+        const coefficient=fraction(c.tree);
+        const monomial=key.split(' ').filter(Boolean).reduce((a,id)=>times(a,`sz${id}`),'1');
+        result={n:plus(times(result.n,coefficient.d),times(times(coefficient.n,monomial),result.d)),d:times(result.d,coefficient.d)};
+      }
+      // p=N/D has the sign of N*D, since D^2 is positive on the constant guards.
+      if(result.d!=='1') defs.push(term('neq',result.d,'0'));
+      return times(result.n,result.d);
+    }
+    function formula(current) {
+      if(current.kind==='true'||current.kind==='false') return current.kind;
+      if(current.kind==='atom') return term({'=':'equal','==':'equal','!=':'neq','>':'greaterp','>=':'geq','<':'lessp','<=':'leq'}[current.comparison],polynomial(current.p),'0');
+      if(current.kind==='not') return term('not',formula(current.a));
+      if(current.kind==='exists'||current.kind==='forall') return term(current.kind==='exists'?'ex':'all',`sz${current.variable.id}`,formula(current.a));
+      return term({and:'and',or:'or',implies:'impl',iff:'equiv'}[current.kind],formula(current.a),formula(current.b));
+    }
+    let input=formula(node);
+    if(defs.length) input=term('and',...defs,input);
+    for(const name of auxiliary.slice().reverse()) input=term('ex',name,input);
+    const signature=free.length?`\\Phi(${free.map(v=>nameTex(v.name)).join(',')})`:'\\Phi';
+    return {input,mapping,signature,formula:formulaTex(node,variables),parameters,
+      freeVariables:free.map(v=>v.name),boundVariables:variables.filter(v=>v.bound).map(v=>v.name),
+      polynomials:parser.atoms.map(atom=>multivariateTex(atom.p,variables)),auxiliary:auxiliary.length};
+  }
+  return {formatSeparable, preview:data=>formatSeparable(data,true), cadInput};
 })();

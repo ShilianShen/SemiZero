@@ -52,9 +52,7 @@ for (const reference of references) {
   assert.match(reference,/rel="noopener noreferrer"/);
 }
 const solve = data => {
-  context.self.onmessage({data:{data,preview:false}});
-  if (context.reply.error) throw new Error(context.reply.error);
-  const result = context.reply.result;
+  const result = context.SemiZero.formatSeparable(data);
   assert.equal(result.steps.length,4);
   const entries=[];
   const visit=nodes=>{for(const item of nodes) {entries.push(item);visit(item.tree||item.children||[]);}};
@@ -285,7 +283,7 @@ for (const formula of ['x^3-1=0','x^2+y^2<=1','exists y: (y^2=x)', 'forall x: ex
 for (const formula of ['exists a: (a=0)','forall a: (a>0)']) {
   assert.throws(()=>solve({formula,parameters:'a=2'}));cases++;
 }
-for (const formula of ['x^x=0','x^9=0','x/(y+1)=0','sin(x)=0','exp(x)=1','exists : (true)','forall x,: (x=0)','x<->y']) {
+for (const formula of ['x^x=0','x^33=0','x/(y+1)=0','sin(x)=0','exp(x)=1','exists : (true)','forall x,: (x=0)','x<->y']) {
   assert.throws(()=>solve({formula}));cases++;
 }
 const largeGrid=solve({formula:Array.from({length:8},(_,i)=>`x${i+1}!=0`).join(' and ')});
@@ -315,8 +313,9 @@ for (const data of [
   {formula:'2x=0'},
   {formula:'x=0',parameters:'a=2\na=3'},
 ]) {
-  context.self.onmessage({data:{data,preview:false}});
-  const error=context.reply;
+  let error;
+  try {context.SemiZero.formatSeparable(data);} catch(caught) {error={errorKey:caught.key,errorParams:caught.params||{},error:caught.message};}
+  assert.ok(error);
   checkTranslation(error.errorKey);
   const chinese=i18n.t(error.errorKey,'zh-CN',error.errorParams);
   assert.match(chinese,/[\u3400-\u9fff]/);
@@ -328,7 +327,8 @@ assert.ok(!/<(?:script|link)[^>]+(?:src|href)=/i.test(html),'No external script/
 for (const style of html.matchAll(/<style>([\s\S]*?)<\/style>/g)) {
   assert.ok(!/url\((?!data:)[^)]+\)/.test(style[1]),'All CSS font URLs must be data URLs');
 }
-assert.ok(!/\b(?:fetch|importScripts)\s*\(/.test(source),'Embedded worker must be self-contained');
+assert.ok(!/\bimportScripts\s*\(/.test(source),'Embedded worker must not import external scripts');
+assert.ok(source.includes('globalThis.SemiZeroCADWasm = '),'CAD WebAssembly is embedded');
 const appSource=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g)).at(-1)[1];
 assert.ok(!/\bfetch\s*\(/.test(appSource),'No API or network requests');
 assert.ok(html.includes('Permission is hereby granted'),'Third-party licenses embedded');
@@ -337,15 +337,18 @@ const {Worker}=require('node:worker_threads');
 const worker=new Worker(`
   const {parentPort}=require('node:worker_threads');
   globalThis.self=globalThis;
+  self.location={href:'file:///offline-worker.js'};
+  globalThis.fetch=()=>{throw new Error('Unexpected network request');};
   self.postMessage=message=>parentPort.postMessage(message);
   ${source}
   parentPort.on('message',data=>self.onmessage({data}));
 `,{eval:true});
-const timer=setTimeout(()=>{worker.terminate();throw new Error('Embedded worker timed out');},8000);
+const timer=setTimeout(()=>{worker.terminate();throw new Error('Embedded worker timed out');},30000);
 worker.once('message',message=>{
   clearTimeout(timer); worker.terminate();
   assert.equal(message.error,undefined);
-  assert.equal(message.result.computed,true);
+  assert.equal(message.result.computed,true,message.result.reason+' '+message.result.diagnostic);
+  assert.equal(message.result.algorithm,'CAD');
   assert.equal(message.result.truth,true);
   console.log(`${cases} solver cases passed; ${formulas} formulas rendered; ${i18n.keys.length} bilingual messages, standalone resources, and isolated worker verified.`);
 });
