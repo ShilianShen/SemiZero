@@ -125,7 +125,7 @@ async function preview() {
   try {
     const result = await request('/api/preview', payload(), previewRequest.signal);
     if (currentRevision !== revision) return;
-    math($('#formula-preview'), `f(${form.elements.variable.value}) = ${result.formula}`);
+    math($('#formula-preview'), `F(${form.elements.variable.value}) = ${result.formula}`);
     const params = result.parameters.map(p => `${p.name} = ${p.latex}`);
     math($('#parameter-preview'), [...params, `\\Omega_0 = ${result.domain}`].join(',\\quad '));
     previewStatus('Syntax parsed');

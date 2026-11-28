@@ -120,7 +120,7 @@ class Parser:
             return sp.Rational(token)
         if token in self.symbols:
             return self.symbols[token]
-        raise InputError(f"Unknown symbol {token}. Define parameters first; sqrt is the only supported function.")
+        raise InputError(f"Unknown symbol {token}. Define parameters first; sqrt is the only supported named operation.")
 
 
 def expression(source, symbols):
@@ -182,7 +182,7 @@ def polynomial(expr, x):
     try:
         poly = sp.Poly(expr, x)
     except sp.PolynomialError:
-        raise InputError("This algorithm supports only univariate polynomials and rational expressions. Variable radicals and piecewise functions are not supported yet.") from None
+        raise InputError("This algorithm supports only univariate polynomials and rational expressions. Variable radicals and piecewise mappings are not supported yet.") from None
     if poly.degree() > 2:
         raise InputError("The simplified numerator, denominator, and original denominator restrictions must have degree at most two.")
     return poly
@@ -215,7 +215,7 @@ def solve(data, preview=False):
     candidates = real_roots(p)
     result = candidates.intersect(effective)
     steps = [
-        {"title": "Parse the expression and parameters", "text": "Parse explicit arithmetic syntax. Treat decimals as exact rational numbers and retain radicals in parameters.", "latex": rf"f({sp.latex(x)}) = {sp.latex(f)}"},
+        {"title": "Parse the expression and parameters", "text": "Parse explicit arithmetic syntax. Treat decimals as exact rational numbers and retain radicals in parameters.", "latex": rf"F({sp.latex(x)}) = {sp.latex(f)}"},
         {"title": "Check algorithm applicability", "text": "Coefficients are real algebraic numbers. The simplified numerator, denominator, and original denominator restrictions have degree at most two.", "latex": rf"N({x})={sp.latex(p.as_expr())},\quad D({x})={sp.latex(q.as_expr())}"},
         {"title": "Determine the effective domain", "text": "Intersect with the specified interval and exclude every original denominator zero. Cancellation does not restore undefined points.", "latex": rf"\Omega = {sp.latex(effective)}"},
         {"title": "Reduce to numerator roots", "text": "The denominator is nonzero on the effective domain, so solve for the zeros of the numerator.", "latex": rf"{sp.latex(p.as_expr())}=0"},
@@ -225,7 +225,7 @@ def solve(data, preview=False):
         delta = sp.simplify(b*b - 4*a*c)
         steps.append({"title": "Compute the discriminant and real roots", "text": "Apply the quadratic formula. A negative discriminant gives no real roots; retain a repeated root only once.", "latex": rf"\Delta={sp.latex(delta)},\qquad C={sp.latex(candidates)}"})
     else:
-        steps.append({"title": "Find real candidate solutions", "text": "Solve linear equations directly. An identically zero function admits all real candidates; a nonzero constant has no roots.", "latex": rf"C={sp.latex(candidates)}"})
+        steps.append({"title": "Find real candidate solutions", "text": "Solve linear equations directly. An identically zero mapping admits all real candidates; a nonzero constant has no zeros.", "latex": rf"C={sp.latex(candidates)}"})
     steps.append({"title": "Filter candidates and return the solution set", "text": "Retain candidates in the effective domain to obtain the exact set of real roots.", "latex": rf"Z = C\cap\Omega = {sp.latex(result)}"})
     approximations = []
     if isinstance(result, sp.FiniteSet):

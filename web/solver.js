@@ -201,7 +201,7 @@ globalThis.SemiZero = (() => {
         return scalar(number(parts.length===1?token:`${parts.join('')}/${10n**BigInt(parts[1].length)}`));
       }
       if (this.symbols.has(token)) return this.symbols.get(token);
-      fail('Unknown symbol {token}. Define parameters first; sqrt is the only supported function.', {token});
+      fail('Unknown symbol {token}. Define parameters first; sqrt is the only supported named operation.', {token});
     }
   }
   const parse = (source,symbols) => { const p=new Parser(source,symbols); return {value:p.parse(),exclusions:p.exclusions}; };
@@ -295,7 +295,7 @@ globalThis.SemiZero = (() => {
     const empty=effectiveEmpty || (result!==null && !result.length);
     const resultTex=empty?'\\varnothing':result===null?effective:setTex(result);
     const steps=[
-      {title:'Parse the expression and parameters',text:'Parse explicit arithmetic syntax. Treat decimals as exact rational numbers and retain radicals in parameters.',latex:`f(${x})=${base.formula}`},
+      {title:'Parse the expression and parameters',text:'Parse explicit arithmetic syntax. Treat decimals as exact rational numbers and retain radicals in parameters.',latex:`F(${x})=${base.formula}`},
       {title:'Check algorithm applicability',text:'Coefficients are real algebraic numbers. The reduced numerator, denominator, and original divisor numerators have degree at most two.',latex:`N(${x})=${polyTex(f.n,x)},\\quad D(${x})=${polyTex(f.d,x)}`},
       {title:'Determine the effective domain',text:'Intersect with the specified interval and exclude every original denominator zero. Cancellation does not restore undefined points.',latex:`\\Omega=${effective}`},
       {title:'Reduce to numerator roots',text:'The denominator is nonzero on the effective domain, so solve for the zeros of the numerator.',latex:`${polyTex(f.n,x)}=0`},
@@ -303,7 +303,7 @@ globalThis.SemiZero = (() => {
     if (f.n.length===3) {
       const [c,b,a]=f.n, delta=op('-',op('*',b,b),op('*',number('4'),op('*',a,c)));
       steps.push({title:'Compute the discriminant and real roots',text:'Apply the quadratic formula. A negative discriminant gives no real roots; retain a repeated root only once.',latex:`\\Delta=${delta.tex},\\qquad C=${setTex(candidates)}`});
-    } else steps.push({title:'Find real candidate solutions',text:'Solve linear equations directly. An identically zero function admits all real candidates; a nonzero constant has no roots.',latex:`C=${candidates===null?'\\mathbb{R}':setTex(candidates)}`});
+    } else steps.push({title:'Find real candidate solutions',text:'Solve linear equations directly. An identically zero mapping admits all real candidates; a nonzero constant has no zeros.',latex:`C=${candidates===null?'\\mathbb{R}':setTex(candidates)}`});
     steps.push({title:'Filter candidates and return the solution set',text:'Compare candidates using exact symbolic simplification and rational interval bounds. Retain roots in the effective domain.',latex:`Z=C\\cap\\Omega=${resultTex}`});
     return {...base,steps,result:resultTex,empty,effective_domain:effective,approximations:(result??[]).map(r=>({exact:r.tex,decimal:approximate(r)}))};
   }
