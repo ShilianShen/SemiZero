@@ -14,6 +14,11 @@ vm.runInContext(katexSource, context);
 const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
 vm.runInContext(scripts[1][1], context);
 const i18n=context.SemiZeroI18n;
+function decodeAttribute(value) {
+  const entities={lt:'<',gt:'>',amp:'&',quot:'"',apos:"'"};
+  return value.replace(/&(#x[\da-f]+|#\d+|lt|gt|amp|quot|apos);/gi,(_,entity)=>
+    entity[0]==='#' ? String.fromCodePoint(entity[1].toLowerCase()==='x'?parseInt(entity.slice(2),16):Number(entity.slice(1))) : entities[entity.toLowerCase()]);
+}
 assert.deepEqual(Array.from(i18n.locales),['en-US','zh-CN']);
 assert.equal(i18n.detect(null,['zh-CN','en-US']),'zh-CN');
 assert.equal(i18n.detect('en-US',['zh-CN']),'en-US');
@@ -31,10 +36,21 @@ function checkTranslation(key) {
   assert.deepEqual(parameters(chinese),parameters(key),`Mismatched placeholders: ${key}`);
 }
 for (const key of i18n.keys) checkTranslation(key);
-for (const match of html.matchAll(/data-i18n(?:-(?:aria-label|title|content))?="([^"]*)"/g)) checkTranslation(match[1]);
+for (const match of html.matchAll(/data-i18n(?:-(?:aria-label|title|content))?="([^"]*)"/g)) checkTranslation(decodeAttribute(match[1]));
 for (const match of fs.readFileSync(path.join(root,'web/solver.js'),'utf8').matchAll(/\bfail\('([^']*)'/g)) checkTranslation(match[1]);
 assert.equal(i18n.t('1.189207115','zh-CN'),'1.189207115');
 let cases=0, formulas=0;
+const definitionFormulas=Array.from(html.matchAll(/data-definition-math="([^"]*)"/g),match=>decodeAttribute(match[1]));
+assert.equal(definitionFormulas.length,6);
+for (const formula of definitionFormulas) { context.katex.renderToString(formula,{throwOnError:true}); formulas++; }
+const definitions=html.match(/<details id="definitions"[\s\S]*?<\/details>/)[0];
+assert.equal(Array.from(definitions.matchAll(/<article class="definition-card">/g)).length,6);
+const references=Array.from(definitions.matchAll(/<a[^>]*href="(https:[^"]+)"[^>]*>/g),match=>match[0]);
+assert.equal(references.length,6);
+for (const reference of references) {
+  assert.match(reference,/target="_blank"/);
+  assert.match(reference,/rel="noopener noreferrer"/);
+}
 const solve = data => {
   context.self.onmessage({data:{data,preview:false}});
   if (context.reply.error) throw new Error(context.reply.error);

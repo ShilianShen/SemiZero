@@ -10,6 +10,8 @@ The application is a portable, standalone HTML file. Styles, scripts, symbolic a
 
 Use the language selector in the header to choose English (`en-US`) or Simplified Chinese (`zh-CN`). The first visit follows a supported browser language, with English as the fallback. A manual selection is saved when the browser allows local storage. Switching languages preserves inputs, results, and expanded reasoning steps, and updates existing error messages. Formula syntax stays the same in both languages.
 
+Open **Concepts and definitions** above the workspace for an introduction to variables and parameters, real algebraic numbers, semialgebraic sets and functions, domains, and zeros. Each definition includes an example and a reference to OpenStax, William Stein, or Daniel Plaumann. Definitions and examples work offline; external references require internet access. The definitions describe the broader mathematical concepts, while the scope section states what this prototype can solve.
+
 ## Input format
 
 Enter the function, variable, real algebraic parameters, and domain separately. Input uses a restricted arithmetic grammar. LaTeX is used for previews, reasoning, and copying results.

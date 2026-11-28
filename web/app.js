@@ -220,5 +220,9 @@ $('#copy-result').addEventListener('click', async () => {
   $('#copy-result').textContent = t(copyKey);
 });
 $('#language').addEventListener('change', event => applyLocale(event.target.value));
+document.querySelectorAll('a[href="#definitions"]').forEach(link => link.addEventListener('click', () => {
+  $('#definitions').open = true;
+}));
+document.querySelectorAll('[data-definition-math]').forEach(element => math(element, element.dataset.definitionMath));
 applyLocale(locale, false);
 preview();

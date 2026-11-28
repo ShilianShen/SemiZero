@@ -113,7 +113,29 @@ globalThis.SemiZeroI18n = (() => {
   "Write the domain as {variable} >= 0 and {variable} < 3, or R.": "\u5b9a\u4e49\u57df\u8bf7\u5199\u4e3a {variable} >= 0 and {variable} < 3\uff0c\u6216 R\u3002",
   "Zero cannot be raised to a negative integer power.": "\u96f6\u4e0d\u80fd\u53d6\u8d1f\u6574\u6570\u5e42\u3002",
   "Zero function": "\u6052\u96f6\u4e0e\u5b9a\u4e49\u57df",
-  "follow the steps, and find the exact real roots.": "\u5f97\u5230\u7cbe\u786e\u7684\u5b9e\u96f6\u70b9\u89e3\u96c6\u3002"
+  "follow the steps, and find the exact real roots.": "\u5f97\u5230\u7cbe\u786e\u7684\u5b9e\u96f6\u70b9\u89e3\u96c6\u3002",
+  "Definitions": "\u5b9a\u4e49",
+  "Concepts and definitions": "\u6982\u5ff5\u4e0e\u5b9a\u4e49",
+  "New to these terms? Start here, then try an example.": "\u4e0d\u719f\u6089\u8fd9\u4e9b\u672f\u8bed\uff1f\u5148\u770b\u8fd9\u91cc\uff0c\u518d\u8bd5\u4e00\u4e2a\u4f8b\u5b50\u3002",
+  "Variable and parameter": "\u53d8\u91cf\u4e0e\u53c2\u6570",
+  "Real algebraic number": "\u5b9e\u4ee3\u6570\u6570",
+  "A real number that satisfies a nonzero polynomial equation with integer coefficients. A polynomial is a finite sum of terms with nonnegative integer powers, such as t^2 - 2. Rational numbers and sqrt(2) are real algebraic numbers.": "\u80fd\u6ee1\u8db3\u67d0\u4e2a\u975e\u96f6\u6574\u7cfb\u6570\u591a\u9879\u5f0f\u65b9\u7a0b\u7684\u5b9e\u6570\uff0c\u79f0\u4e3a\u5b9e\u4ee3\u6570\u6570\u3002\u591a\u9879\u5f0f\u662f\u7531\u975e\u8d1f\u6574\u6570\u6b21\u5e42\u7684\u9879\u76f8\u52a0\u5f97\u5230\u7684\u5f0f\u5b50\uff0c\u4f8b\u5982 t^2 - 2\u3002\u6709\u7406\u6570\u548c sqrt(2) \u90fd\u662f\u5b9e\u4ee3\u6570\u6570\u3002",
+  "Semialgebraic set": "\u534a\u4ee3\u6570\u96c6",
+  "A set described using finitely many polynomial equalities and inequalities, combined with AND, OR, and NOT. For example, the condition x^2 <= 1 describes the interval from -1 to 1, including both endpoints.": "\u7531\u6709\u9650\u4e2a\u591a\u9879\u5f0f\u7b49\u5f0f\u3001\u4e0d\u7b49\u5f0f\uff0c\u901a\u8fc7\u201c\u4e14\u201d\u201c\u6216\u201d\u201c\u975e\u201d\u7ec4\u5408\u63cf\u8ff0\u7684\u96c6\u5408\u3002\u4f8b\u5982\uff0cx^2 <= 1 \u63cf\u8ff0\u7684\u5c31\u662f\u4ece -1 \u5230 1 \u7684\u95ed\u533a\u95f4\uff0c\u5305\u542b\u4e24\u4e2a\u7aef\u70b9\u3002",
+  "Semialgebraic function": "\u534a\u4ee3\u6570\u51fd\u6570",
+  "A function whose graph is a semialgebraic set. Its graph consists of the input-output pairs (x, y) with y = f(x). For example, the graph of sqrt(x) is described by the following polynomial conditions.": "\u56fe\u50cf\u662f\u534a\u4ee3\u6570\u96c6\u7684\u51fd\u6570\uff0c\u79f0\u4e3a\u534a\u4ee3\u6570\u51fd\u6570\u3002\u51fd\u6570\u56fe\u50cf\u7531\u6ee1\u8db3 y = f(x) \u7684\u8f93\u5165\u8f93\u51fa\u5bf9 (x, y) \u7ec4\u6210\u3002\u4f8b\u5982\uff0csqrt(x) \u7684\u56fe\u50cf\u53ef\u7528\u4e0b\u9762\u7684\u591a\u9879\u5f0f\u6761\u4ef6\u63cf\u8ff0\u3002",
+  "Domain and effective domain": "\u5b9a\u4e49\u57df\u4e0e\u6709\u6548\u5b9a\u4e49\u57df",
+  "The domain specifies allowed inputs. The effective domain also excludes inputs where the original expression is undefined. In this example, x = 1 stays excluded even after canceling a common factor.": "\u5b9a\u4e49\u57df\u6307\u5b9a\u5141\u8bb8\u7684\u8f93\u5165\uff1b\u6709\u6548\u5b9a\u4e49\u57df\u8fd8\u8981\u6392\u9664\u539f\u5f0f\u65e0\u5b9a\u4e49\u7684\u8f93\u5165\u3002\u5728\u8fd9\u4e2a\u4f8b\u5b50\u4e2d\uff0c\u5373\u4f7f\u7ea6\u53bb\u516c\u5171\u56e0\u5b50\uff0c\u4e5f\u5fc5\u987b\u7ee7\u7eed\u6392\u9664 x = 1\u3002",
+  "Zero and solution set": "\u96f6\u70b9\u4e0e\u89e3\u96c6",
+  "A zero, also called a root, is an allowed input that makes the function value zero. The solution set collects all such inputs. A root outside the effective domain is not a solution.": "\u96f6\u70b9\uff0c\u4e5f\u79f0\u4e3a\u6839\uff0c\u662f\u4f7f\u51fd\u6570\u503c\u7b49\u4e8e\u96f6\u7684\u5141\u8bb8\u8f93\u5165\u3002\u89e3\u96c6\u6536\u96c6\u6240\u6709\u8fd9\u6837\u7684\u8f93\u5165\u3002\u4e0d\u5728\u6709\u6548\u5b9a\u4e49\u57df\u5185\u7684\u6839\uff0c\u4e0d\u662f\u95ee\u9898\u7684\u89e3\u3002",
+  "OpenStax: function vocabulary (English)": "OpenStax\uff1a\u51fd\u6570\u672f\u8bed\uff08\u82f1\u6587\uff09",
+  "Stein: algebraic numbers (English)": "Stein\uff1a\u4ee3\u6570\u6570\uff08\u82f1\u6587\uff09",
+  "Plaumann: sets (PDF, English)": "Plaumann\uff1a\u534a\u4ee3\u6570\u96c6\uff08\u82f1\u6587 PDF\uff09",
+  "Plaumann: functions (PDF, English)": "Plaumann\uff1a\u534a\u4ee3\u6570\u51fd\u6570\uff08\u82f1\u6587 PDF\uff09",
+  "The square-root example explains the broader concept; this version does not solve variable radicals yet.": "\u5e73\u65b9\u6839\u4f8b\u5b50\u7528\u4e8e\u89e3\u91ca\u5b8c\u6574\u6982\u5ff5\uff1b\u5f53\u524d\u7248\u672c\u5c1a\u4e0d\u652f\u6301\u6c42\u89e3\u542b\u53d8\u91cf\u7684\u6839\u5f0f\u3002",
+  "These definitions describe a broader class than the current solver supports. See the supported scope before entering a problem.": "\u8fd9\u4e9b\u5b9a\u4e49\u63cf\u8ff0\u7684\u6570\u5b66\u8303\u56f4\u6bd4\u5f53\u524d\u6c42\u89e3\u5668\u652f\u6301\u7684\u66f4\u5e7f\u3002\u8f93\u5165\u95ee\u9898\u524d\uff0c\u8bf7\u67e5\u770b\u652f\u6301\u8303\u56f4\u3002",
+  "Definitions work offline. External references open in a new tab and require an internet connection.": "\u5b9a\u4e49\u8bf4\u660e\u53ef\u79bb\u7ebf\u9605\u8bfb\u3002\u5916\u90e8\u53c2\u8003\u8d44\u6599\u4f1a\u5728\u65b0\u6807\u7b7e\u9875\u6253\u5f00\uff0c\u9700\u8981\u8054\u7f51\u3002",
+  "The variable is the input value we want to determine. A parameter stays fixed during one calculation. Here x varies, while a is set before solving.": "\u53d8\u91cf\u662f\u6211\u4eec\u8981\u5bfb\u627e\u96f6\u70b9\u7684\u8f93\u5165\uff1b\u53c2\u6570\u662f\u5728\u4e00\u6b21\u8ba1\u7b97\u4e2d\u56fa\u5b9a\u7684\u6570\u503c\u3002\u4f8b\u5982\uff0c\u5148\u8bbe\u7f6e a\uff0c\u518d\u8ba9 x \u53d8\u5316\u4ee5\u6c42\u89e3\u3002"
 };
   const locales = Object.freeze(['en-US', 'zh-CN']);
   function normalize(locale) {
