@@ -1287,6 +1287,8 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 
 /* Place visual explanations inside the step that produces their data. */
 .steps .visualization,.steps .cad-map{margin:16px 0 0}.steps .visualization-note{font-size:11px;margin:10px 0;line-height:1.8}.steps .plot-view-hint{font-size:11px;margin:0}.steps .plot-cursor{font:11px var(--mono);color:#edc881;margin:6px 0;min-height:18px}.steps .cad-map-row>p:first-child{font:11px var(--mono);margin:10px 0}.steps .cad-map-row .visualization-note{margin:6px 0 0}.steps #plot-status{font-size:11px;margin-top:10px}
+
+.plot-inspection{margin-top:16px;padding:12px;border:1px solid var(--line);background:#15171b}.plot-inspection>summary{font-size:13px}.plot-inspection label{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;margin-top:12px}.plot-inspection output{font:11px var(--mono);color:#a4c9e9}.plot-inspection input{padding:0;min-height:28px;accent-color:#a4c9e9;border:0;background:transparent}.plot-inspect-line{stroke:#a4c9e9;stroke-width:1;stroke-dasharray:3 4}.steps .plot-inspect-point{font:11px/1.8 var(--mono);color:#a4c9e9;margin:8px 0;overflow-wrap:anywhere}.steps #plot-inspect-status{font-size:11px;margin:10px 0}.inspection-table-wrap{max-height:340px;overflow:auto;margin-top:12px}.inspection-table{width:100%;border-collapse:collapse;font-size:11px;line-height:1.7}.inspection-table th{text-align:left;font-weight:400;color:var(--muted);padding:6px;border-bottom:1px solid var(--line)}.inspection-table td{padding:7px 6px;border-bottom:1px solid #292c32;vertical-align:top}.inspection-source{font-family:var(--mono);overflow-wrap:anywhere;min-width:110px}.inspection-negative{color:#a4c9e9}.inspection-positive{color:#edc881}.inspection-true{color:#8ab49d}.inspection-false{color:#ed9787}.inspection-unknown{color:var(--muted)}.inspection-tree{max-height:340px;overflow:auto;margin-top:14px;font:11px/1.9 var(--mono)}.inspection-tree ul{list-style:none;padding-left:18px;margin:4px 0}.inspection-tree>ul{padding-left:0}.inspection-tree ul ul{border-left:1px solid var(--line)}.inspection-tree li>span{display:inline-block;border:1px solid var(--line);padding:2px 8px;background:#1a1d22}
 </style>
 </head>
 <body>
@@ -1381,6 +1383,16 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
               <svg id="plot-cross-section" viewBox="0 0 560 70" role="img" aria-label="Numerical horizontal cross-section" data-i18n-aria-label="Numerical horizontal cross-section"><g id="plot-cross-drawing"></g></svg>
               <p class="visualization-note" data-i18n="Move the slider or click the plot to inspect a horizontal cross-section. Hollow endpoints are excluded; filled endpoints are included. Values are approximate.">Move the slider or click the plot to inspect a horizontal cross-section. Hollow endpoints are excluded; filled endpoints are included. Values are approximate.</p>
             </div>
+            <details id="plot-inspection" class="plot-inspection" hidden>
+              <summary data-i18n="Signs and logical structure">Signs and logical structure</summary>
+              <p class="visualization-note" data-i18n="Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.">Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.</p>
+              <label for="plot-inspect-slider"><span data-i18n="Inspection coordinate">Inspection coordinate</span><output id="plot-inspect-value" for="plot-inspect-slider"></output></label>
+              <input id="plot-inspect-slider" type="range" min="0" max="1000" step="1" value="500">
+              <p id="plot-inspect-point" class="plot-inspect-point"></p>
+              <p id="plot-inspect-status" role="status"></p>
+              <div class="inspection-table-wrap"><table class="inspection-table"><thead><tr><th data-i18n="Comparison">Comparison</th><th data-i18n="Sign of left minus right">Sign of left minus right</th><th data-i18n="Numerical truth">Numerical truth</th></tr></thead><tbody id="plot-inspect-rows"></tbody></table></div>
+              <div id="plot-inspect-tree" class="inspection-tree"></div>
+            </details>
             <p id="plot-status" role="status"></p>
           </section>
           <details id="cad-map" class="cad-map" hidden>
@@ -1403,6 +1415,17 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 globalThis.SemiZeroI18n = (() => {
   'use strict';
   const chinese = {
+  "Signs and logical structure": "\u7b26\u53f7\u4e0e\u903b\u8f91\u7ed3\u6784",
+  "Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.": "\u5728\u9009\u5b9a\u70b9\u67e5\u770b\u5df2\u8ba1\u7b97\u7684\u65e0\u91cf\u8bcd\u516c\u5f0f\u3002\u8fd9\u662f\u6570\u503c\u89c6\u56fe\uff0c\u4e0d\u6784\u6210\u7cbe\u786e\u7684\u96c6\u5408\u6210\u5458\u5224\u5b9a\u3002\u63a5\u8fd1\u96f6\u7684\u6570\u503c\u4fdd\u6301\u4e3a\u672a\u786e\u5b9a\u3002",
+  "Inspection coordinate": "\u68c0\u67e5\u5750\u6807",
+  "Comparison": "\u6bd4\u8f83\u5f0f",
+  "Sign of left minus right": "\u5de6\u4fa7\u51cf\u53f3\u4fa7\u7684\u7b26\u53f7",
+  "Numerical truth": "\u6570\u503c\u771f\u503c",
+  "Near zero": "\u63a5\u8fd1\u96f6",
+  "Comparison {number}": "\u6bd4\u8f83\u5f0f {number}",
+  "Constant": "\u5e38\u91cf",
+  "Numerical formula value: {truth}": "\u6570\u503c\u516c\u5f0f\u503c\uff1a{truth}",
+  "Numerical inspection unavailable at this point.": "\u65e0\u6cd5\u5728\u8be5\u70b9\u8fdb\u884c\u6570\u503c\u68c0\u67e5\u3002",
   "Horizontal minimum": "\u6a2a\u8f74\u6700\u5c0f\u503c",
   "Horizontal maximum": "\u6a2a\u8f74\u6700\u5927\u503c",
   "Vertical minimum": "\u7eb5\u8f74\u6700\u5c0f\u503c",
@@ -1643,6 +1666,17 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u4f7f\u7528 and\u3001or\u3001not\u3001-> \u6216 =>\u3001<->\uff1b\u91cf\u8bcd\u5199\u4f5c exists y: (...) \u6216 forall y: (...)\u3002"
 };
   const german = {
+  "Signs and logical structure": "Vorzeichen und logische Struktur",
+  "Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.": "Untersuchen Sie die berechnete quantorenfreie Formel an einem gew\u00e4hlten Punkt. Diese numerische Ansicht beweist keine Mengenzugeh\u00f6rigkeit. Werte nahe null bleiben unbestimmt.",
+  "Inspection coordinate": "Untersuchungskoordinate",
+  "Comparison": "Vergleich",
+  "Sign of left minus right": "Vorzeichen der linken minus rechten Seite",
+  "Numerical truth": "Numerischer Wahrheitswert",
+  "Near zero": "Nahe null",
+  "Comparison {number}": "Vergleich {number}",
+  "Constant": "Konstante",
+  "Numerical formula value: {truth}": "Numerischer Formelwert: {truth}",
+  "Numerical inspection unavailable at this point.": "Numerische Untersuchung an diesem Punkt nicht verf\u00fcgbar.",
   "Horizontal minimum": "Horizontales Minimum",
   "Horizontal maximum": "Horizontales Maximum",
   "Vertical minimum": "Vertikales Minimum",
@@ -38766,6 +38800,44 @@ globalThis.SemiZeroVisuals = (() => {
       return {x,included,boundary:(i>0&&accepted[i-1]!==included)||(i<accepted.length&&accepted[i]!==included)};
     })};
   }
+  function inspectFormula(geometry,axis,values,x,names={},budget={left:100000}) {
+    const rows=[];let nodes=0;
+    const negate=a=>a===null?null:!a;
+    const conjunction=a=>a.includes(false)?false:a.includes(null)?null:true;
+    const disjunction=a=>a.includes(true)?true:a.includes(null)?null:false;
+    function source(term) {
+      if(--budget.left<0)throw Error('budget');
+      if(!Array.isArray(term))return names[term]||String(term);
+      const [op,...args]=term,children=args.map(source);
+      if(op==='minus')return `(-${children[0]})`;
+      const operator={plus:' + ',difference:' - ',times:' * ',quotient:' / ',expt:' ^ '}[op];
+      if(!operator)throw Error('operation');
+      return `(${children.join(operator)})`;
+    }
+    function visit(node) {
+      if(--budget.left<0||++nodes>1024)throw Error('budget');
+      if(node==='true'||node==='false')return {kind:'constant',truth:node==='true',children:[]};
+      if(!Array.isArray(node))throw Error('formula');
+      const [op,...args]=node,relation={equal:'=',neq:'!=',lessp:'<',leq:'<=',greaterp:'>',geq:'>='}[op];
+      if(relation) {
+        if(rows.length>=128||args.length!==2)throw Error('atoms');
+        const p=add(polynomial(args[0],axis,values,budget),polynomial(args[1],axis,values,budget),-1);
+        const value=at(p,x),sign=near(p,x)?null:Math.sign(value);
+        const truth=sign===null?null:{equal:false,neq:true,lessp:sign<0,leq:sign<0,greaterp:sign>0,geq:sign>0}[op];
+        const index=rows.length+1;rows.push({index,source:`${source(args[0])} ${relation} ${source(args[1])}`,sign,truth,value});
+        return {kind:'comparison',index,truth,children:[]};
+      }
+      const children=args.map(visit),truths=children.map(child=>child.truth);let truth;
+      if(op==='and')truth=conjunction(truths);
+      else if(op==='or')truth=disjunction(truths);
+      else if(op==='not'&&children.length===1)truth=negate(truths[0]);
+      else if(op==='impl'&&children.length===2)truth=disjunction([negate(truths[0]),truths[1]]);
+      else if(op==='equiv'&&children.length===2)truth=truths.includes(null)?null:truths[0]===truths[1];
+      else throw Error('formula');
+      return {kind:op,truth,children};
+    }
+    const tree=visit(geometry.formula);return {rows,tree,truth:tree.truth};
+  }
   let result=null,t=key=>key,generation=0,currentView=null;
   const $=id=>document.getElementById(id);
   const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -38797,6 +38869,7 @@ globalThis.SemiZeroVisuals = (() => {
     generation++;currentView=null;result=next?.computed?next:null;
     $('cad-map').hidden=!result?.cad?.cells?.length;
     $('cad-map-body').replaceChildren();
+    $('plot-inspect-rows').replaceChildren();$('plot-inspect-tree').replaceChildren();
     $('visualization').hidden=!result;
     if(!result)return;
     const names=result.freeVariables;
@@ -38807,12 +38880,12 @@ globalThis.SemiZeroVisuals = (() => {
     }
     for(const id of ['plot-min','plot-y-min'])$(id).value='-3';
     for(const id of ['plot-max','plot-y-max'])$(id).value='3';
-    $('plot-probe-slider').value='500';
+    $('plot-probe-slider').value='500';$('plot-inspect-slider').value='500';
     $('plot-slices').replaceChildren();sliceControls();render();
   }
   async function render() {
     const current=++generation;currentView=null;if(!result)return;
-    $('plot-cursor').textContent='';$('plot-probe-overlay').innerHTML='';$('plot-probe').hidden=true;
+    $('plot-cursor').textContent='';$('plot-probe-overlay').innerHTML='';$('plot-probe').hidden=true;$('plot-inspection').hidden=true;
     renderCadMap();
     const names=result.freeVariables,n=names.length;
     $('plot-controls').hidden=!n;$('plot-navigation').hidden=!n;
@@ -38861,7 +38934,7 @@ globalThis.SemiZeroVisuals = (() => {
       if(current!==generation)return;
       $('plot-drawing').innerHTML=svg+body;
       currentView={...bounds,xi,yi,values:{...values},X,Y};
-      $('plot-probe').hidden=n<2;drawProbe();
+      $('plot-probe').hidden=n<2;$('plot-inspection').hidden=false;drawProbe();
       $('plot-status').textContent=t(n>2?'Numerical slice; other coordinates are fixed. This is not a projection.':'Numerical view; unmarked areas are not certified empty.');
     } catch {
       if(current!==generation)return;
@@ -38889,7 +38962,9 @@ globalThis.SemiZeroVisuals = (() => {
     } catch {$('plot-status').textContent=t('Enter finite view bounds with minimum less than maximum.');}
   }
   function drawProbe() {
-    if(!currentView||!result||result.freeVariables.length<2)return;
+    if(!currentView||!result)return;
+    $('plot-probe-overlay').innerHTML='';
+    if(result.freeVariables.length<2){drawInspection();return;}
     const v=currentView,{lo,hi,ylo,yhi,xi,yi,X,Y}=v;
     const value=ylo+(yhi-ylo)*Number($('plot-probe-slider').value)/1000;
     $('plot-probe-value').textContent=`${result.freeVariables[yi]} ≈ ${Number(value.toPrecision(6))}`;
@@ -38903,6 +38978,40 @@ globalThis.SemiZeroVisuals = (() => {
       for(let i=0;i<=6;i++)svg+=label(48+464*i/6,55,Number((lo+(hi-lo)*i/6).toPrecision(4)));
       $('plot-cross-drawing').innerHTML=svg;
     } catch {$('plot-cross-drawing').innerHTML=label(280,35,t('Numerical cross-section unavailable.'));}
+    drawInspection();
+  }
+  function drawInspection() {
+    if(!currentView||!result||!$('plot-inspection').open)return;
+    const v=currentView,x=v.lo+(v.hi-v.lo)*Number($('plot-inspect-slider').value)/1000;
+    const values={...v.values};
+    if(v.yi>=0)values[result.geometry.coordinates[v.yi]]=v.ylo+(v.yhi-v.ylo)*Number($('plot-probe-slider').value)/1000;
+    const name=result.freeVariables[v.xi],names=Object.fromEntries(result.geometry.coordinates.map((key,i)=>[key,result.freeVariables[i]]));
+    $('plot-inspect-value').textContent=`${name} ≈ ${Number(x.toPrecision(6))}`;
+    const point={...values,[result.geometry.coordinates[v.xi]]:x};
+    $('plot-inspect-point').textContent=result.geometry.coordinates.map(key=>`${names[key]} ≈ ${Number(point[key].toPrecision(6))}`).join(' · ');
+    $('plot-probe-overlay').innerHTML+=line(v.X(x),30,v.X(x),294,'plot-inspect-line');
+    const body=$('plot-inspect-rows'),tree=$('plot-inspect-tree');body.replaceChildren();tree.replaceChildren();
+    const state=truth=>truth===null?'Undetermined':truth?'True':'False';
+    const style=truth=>truth===null?'inspection-unknown':truth?'inspection-true':'inspection-false';
+    try {
+      const data=inspectFormula(result.geometry,result.geometry.coordinates[v.xi],values,x,names);
+      for(const row of data.rows) {
+        const tr=document.createElement('tr');
+        for(const [text,cls] of [[`${row.index}. ${row.source}`,'inspection-source'],[row.sign===null?t('Near zero'):row.sign<0?'−':'+',row.sign===null?'inspection-unknown':row.sign<0?'inspection-negative':'inspection-positive'],[t(state(row.truth)),style(row.truth)]]) {
+          const td=document.createElement('td');td.textContent=text;td.className=cls;tr.append(td);
+        }
+        body.append(tr);
+      }
+      function branch(node) {
+        const item=document.createElement('li'),heading=document.createElement('span');heading.className=style(node.truth);
+        const label=node.kind==='comparison'?t('Comparison {number}',{number:node.index}):node.kind==='constant'?t('Constant'):({and:'AND',or:'OR',not:'NOT',impl:'⇒',equiv:'⇔'}[node.kind]);
+        heading.textContent=`${label} · ${t(state(node.truth))}`;item.append(heading);
+        if(node.children.length){const list=document.createElement('ul');node.children.forEach(child=>list.append(branch(child)));item.append(list);}
+        return item;
+      }
+      const list=document.createElement('ul');list.append(branch(data.tree));tree.append(list);
+      $('plot-inspect-status').textContent=t('Numerical formula value: {truth}',{truth:t(state(data.truth))});
+    } catch {$('plot-inspect-status').textContent=t('Numerical inspection unavailable at this point.');}
   }
   function plotCoordinate(px,py,bounds) {
     if(px<48||px>512||py<30||py>294)return null;
@@ -38916,7 +39025,11 @@ globalThis.SemiZeroVisuals = (() => {
     if(!coordinates){$('plot-cursor').textContent='';return;}
     const {xi,yi,ylo,yhi}=currentView;
     $('plot-cursor').textContent=`${result.freeVariables[xi]} ≈ ${Number(coordinates.x.toPrecision(6))}`+(yi<0?'':` · ${result.freeVariables[yi]} ≈ ${Number(coordinates.y.toPrecision(6))}`);
-    if(select&&yi>=0){$('plot-probe-slider').value=String(Math.round(1000*(coordinates.y-ylo)/(yhi-ylo)));drawProbe();}
+    if(select){
+      $('plot-inspect-slider').value=String(Math.round(1000*(coordinates.x-currentView.lo)/(currentView.hi-currentView.lo)));
+      if(yi>=0)$('plot-probe-slider').value=String(Math.round(1000*(coordinates.y-ylo)/(yhi-ylo)));
+      drawProbe();
+    }
   }
   function renderCadMap() {
     const container=$('cad-map-body');
@@ -38956,12 +39069,14 @@ globalThis.SemiZeroVisuals = (() => {
     for(const [id,scale,dx,dy] of [['plot-zoom-in',.5,0,0],['plot-zoom-out',2,0,0],['plot-left',1,-.25,0],['plot-right',1,.25,0],['plot-down',1,0,-.25],['plot-up',1,0,.25]])$(id).addEventListener('click',()=>navigate(scale,dx,dy));
     $('plot-reset').addEventListener('click',()=>navigate(1,0,0,true));
     $('plot-probe-slider').addEventListener('input',drawProbe);
+    $('plot-inspect-slider').addEventListener('input',drawProbe);
+    $('plot-inspection').addEventListener('toggle',drawProbe);
     $('solution-plot').addEventListener('pointermove',event=>pointer(event));
     $('solution-plot').addEventListener('pointerleave',()=>{$('plot-cursor').textContent='';});
     $('solution-plot').addEventListener('click',event=>pointer(event,true));
     $('cad-map').addEventListener('toggle',renderCadMap);
   }
-  return {mount,show,render,scan,roots,moveBounds,plotCoordinate};
+  return {mount,show,render,scan,roots,moveBounds,plotCoordinate,inspectFormula};
 })();
 </script>
 <script>const $ = (selector) => document.querySelector(selector);

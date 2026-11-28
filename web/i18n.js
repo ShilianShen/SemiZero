@@ -2,6 +2,17 @@
 globalThis.SemiZeroI18n = (() => {
   'use strict';
   const chinese = {
+  "Signs and logical structure": "\u7b26\u53f7\u4e0e\u903b\u8f91\u7ed3\u6784",
+  "Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.": "\u5728\u9009\u5b9a\u70b9\u67e5\u770b\u5df2\u8ba1\u7b97\u7684\u65e0\u91cf\u8bcd\u516c\u5f0f\u3002\u8fd9\u662f\u6570\u503c\u89c6\u56fe\uff0c\u4e0d\u6784\u6210\u7cbe\u786e\u7684\u96c6\u5408\u6210\u5458\u5224\u5b9a\u3002\u63a5\u8fd1\u96f6\u7684\u6570\u503c\u4fdd\u6301\u4e3a\u672a\u786e\u5b9a\u3002",
+  "Inspection coordinate": "\u68c0\u67e5\u5750\u6807",
+  "Comparison": "\u6bd4\u8f83\u5f0f",
+  "Sign of left minus right": "\u5de6\u4fa7\u51cf\u53f3\u4fa7\u7684\u7b26\u53f7",
+  "Numerical truth": "\u6570\u503c\u771f\u503c",
+  "Near zero": "\u63a5\u8fd1\u96f6",
+  "Comparison {number}": "\u6bd4\u8f83\u5f0f {number}",
+  "Constant": "\u5e38\u91cf",
+  "Numerical formula value: {truth}": "\u6570\u503c\u516c\u5f0f\u503c\uff1a{truth}",
+  "Numerical inspection unavailable at this point.": "\u65e0\u6cd5\u5728\u8be5\u70b9\u8fdb\u884c\u6570\u503c\u68c0\u67e5\u3002",
   "Horizontal minimum": "\u6a2a\u8f74\u6700\u5c0f\u503c",
   "Horizontal maximum": "\u6a2a\u8f74\u6700\u5927\u503c",
   "Vertical minimum": "\u7eb5\u8f74\u6700\u5c0f\u503c",
@@ -242,6 +253,17 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u4f7f\u7528 and\u3001or\u3001not\u3001-> \u6216 =>\u3001<->\uff1b\u91cf\u8bcd\u5199\u4f5c exists y: (...) \u6216 forall y: (...)\u3002"
 };
   const german = {
+  "Signs and logical structure": "Vorzeichen und logische Struktur",
+  "Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.": "Untersuchen Sie die berechnete quantorenfreie Formel an einem gew\u00e4hlten Punkt. Diese numerische Ansicht beweist keine Mengenzugeh\u00f6rigkeit. Werte nahe null bleiben unbestimmt.",
+  "Inspection coordinate": "Untersuchungskoordinate",
+  "Comparison": "Vergleich",
+  "Sign of left minus right": "Vorzeichen der linken minus rechten Seite",
+  "Numerical truth": "Numerischer Wahrheitswert",
+  "Near zero": "Nahe null",
+  "Comparison {number}": "Vergleich {number}",
+  "Constant": "Konstante",
+  "Numerical formula value: {truth}": "Numerischer Formelwert: {truth}",
+  "Numerical inspection unavailable at this point.": "Numerische Untersuchung an diesem Punkt nicht verf\u00fcgbar.",
   "Horizontal minimum": "Horizontales Minimum",
   "Horizontal maximum": "Horizontales Maximum",
   "Vertical minimum": "Vertikales Minimum",

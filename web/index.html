@@ -107,6 +107,16 @@
               <svg id="plot-cross-section" viewBox="0 0 560 70" role="img" aria-label="Numerical horizontal cross-section" data-i18n-aria-label="Numerical horizontal cross-section"><g id="plot-cross-drawing"></g></svg>
               <p class="visualization-note" data-i18n="Move the slider or click the plot to inspect a horizontal cross-section. Hollow endpoints are excluded; filled endpoints are included. Values are approximate.">Move the slider or click the plot to inspect a horizontal cross-section. Hollow endpoints are excluded; filled endpoints are included. Values are approximate.</p>
             </div>
+            <details id="plot-inspection" class="plot-inspection" hidden>
+              <summary data-i18n="Signs and logical structure">Signs and logical structure</summary>
+              <p class="visualization-note" data-i18n="Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.">Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.</p>
+              <label for="plot-inspect-slider"><span data-i18n="Inspection coordinate">Inspection coordinate</span><output id="plot-inspect-value" for="plot-inspect-slider"></output></label>
+              <input id="plot-inspect-slider" type="range" min="0" max="1000" step="1" value="500">
+              <p id="plot-inspect-point" class="plot-inspect-point"></p>
+              <p id="plot-inspect-status" role="status"></p>
+              <div class="inspection-table-wrap"><table class="inspection-table"><thead><tr><th data-i18n="Comparison">Comparison</th><th data-i18n="Sign of left minus right">Sign of left minus right</th><th data-i18n="Numerical truth">Numerical truth</th></tr></thead><tbody id="plot-inspect-rows"></tbody></table></div>
+              <div id="plot-inspect-tree" class="inspection-tree"></div>
+            </details>
             <p id="plot-status" role="status"></p>
           </section>
           <details id="cad-map" class="cad-map" hidden>

@@ -91,6 +91,44 @@ globalThis.SemiZeroVisuals = (() => {
       return {x,included,boundary:(i>0&&accepted[i-1]!==included)||(i<accepted.length&&accepted[i]!==included)};
     })};
   }
+  function inspectFormula(geometry,axis,values,x,names={},budget={left:100000}) {
+    const rows=[];let nodes=0;
+    const negate=a=>a===null?null:!a;
+    const conjunction=a=>a.includes(false)?false:a.includes(null)?null:true;
+    const disjunction=a=>a.includes(true)?true:a.includes(null)?null:false;
+    function source(term) {
+      if(--budget.left<0)throw Error('budget');
+      if(!Array.isArray(term))return names[term]||String(term);
+      const [op,...args]=term,children=args.map(source);
+      if(op==='minus')return `(-${children[0]})`;
+      const operator={plus:' + ',difference:' - ',times:' * ',quotient:' / ',expt:' ^ '}[op];
+      if(!operator)throw Error('operation');
+      return `(${children.join(operator)})`;
+    }
+    function visit(node) {
+      if(--budget.left<0||++nodes>1024)throw Error('budget');
+      if(node==='true'||node==='false')return {kind:'constant',truth:node==='true',children:[]};
+      if(!Array.isArray(node))throw Error('formula');
+      const [op,...args]=node,relation={equal:'=',neq:'!=',lessp:'<',leq:'<=',greaterp:'>',geq:'>='}[op];
+      if(relation) {
+        if(rows.length>=128||args.length!==2)throw Error('atoms');
+        const p=add(polynomial(args[0],axis,values,budget),polynomial(args[1],axis,values,budget),-1);
+        const value=at(p,x),sign=near(p,x)?null:Math.sign(value);
+        const truth=sign===null?null:{equal:false,neq:true,lessp:sign<0,leq:sign<0,greaterp:sign>0,geq:sign>0}[op];
+        const index=rows.length+1;rows.push({index,source:`${source(args[0])} ${relation} ${source(args[1])}`,sign,truth,value});
+        return {kind:'comparison',index,truth,children:[]};
+      }
+      const children=args.map(visit),truths=children.map(child=>child.truth);let truth;
+      if(op==='and')truth=conjunction(truths);
+      else if(op==='or')truth=disjunction(truths);
+      else if(op==='not'&&children.length===1)truth=negate(truths[0]);
+      else if(op==='impl'&&children.length===2)truth=disjunction([negate(truths[0]),truths[1]]);
+      else if(op==='equiv'&&children.length===2)truth=truths.includes(null)?null:truths[0]===truths[1];
+      else throw Error('formula');
+      return {kind:op,truth,children};
+    }
+    const tree=visit(geometry.formula);return {rows,tree,truth:tree.truth};
+  }
   let result=null,t=key=>key,generation=0,currentView=null;
   const $=id=>document.getElementById(id);
   const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -122,6 +160,7 @@ globalThis.SemiZeroVisuals = (() => {
     generation++;currentView=null;result=next?.computed?next:null;
     $('cad-map').hidden=!result?.cad?.cells?.length;
     $('cad-map-body').replaceChildren();
+    $('plot-inspect-rows').replaceChildren();$('plot-inspect-tree').replaceChildren();
     $('visualization').hidden=!result;
     if(!result)return;
     const names=result.freeVariables;
@@ -132,12 +171,12 @@ globalThis.SemiZeroVisuals = (() => {
     }
     for(const id of ['plot-min','plot-y-min'])$(id).value='-3';
     for(const id of ['plot-max','plot-y-max'])$(id).value='3';
-    $('plot-probe-slider').value='500';
+    $('plot-probe-slider').value='500';$('plot-inspect-slider').value='500';
     $('plot-slices').replaceChildren();sliceControls();render();
   }
   async function render() {
     const current=++generation;currentView=null;if(!result)return;
-    $('plot-cursor').textContent='';$('plot-probe-overlay').innerHTML='';$('plot-probe').hidden=true;
+    $('plot-cursor').textContent='';$('plot-probe-overlay').innerHTML='';$('plot-probe').hidden=true;$('plot-inspection').hidden=true;
     renderCadMap();
     const names=result.freeVariables,n=names.length;
     $('plot-controls').hidden=!n;$('plot-navigation').hidden=!n;
@@ -186,7 +225,7 @@ globalThis.SemiZeroVisuals = (() => {
       if(current!==generation)return;
       $('plot-drawing').innerHTML=svg+body;
       currentView={...bounds,xi,yi,values:{...values},X,Y};
-      $('plot-probe').hidden=n<2;drawProbe();
+      $('plot-probe').hidden=n<2;$('plot-inspection').hidden=false;drawProbe();
       $('plot-status').textContent=t(n>2?'Numerical slice; other coordinates are fixed. This is not a projection.':'Numerical view; unmarked areas are not certified empty.');
     } catch {
       if(current!==generation)return;
@@ -214,7 +253,9 @@ globalThis.SemiZeroVisuals = (() => {
     } catch {$('plot-status').textContent=t('Enter finite view bounds with minimum less than maximum.');}
   }
   function drawProbe() {
-    if(!currentView||!result||result.freeVariables.length<2)return;
+    if(!currentView||!result)return;
+    $('plot-probe-overlay').innerHTML='';
+    if(result.freeVariables.length<2){drawInspection();return;}
     const v=currentView,{lo,hi,ylo,yhi,xi,yi,X,Y}=v;
     const value=ylo+(yhi-ylo)*Number($('plot-probe-slider').value)/1000;
     $('plot-probe-value').textContent=`${result.freeVariables[yi]} ≈ ${Number(value.toPrecision(6))}`;
@@ -228,6 +269,40 @@ globalThis.SemiZeroVisuals = (() => {
       for(let i=0;i<=6;i++)svg+=label(48+464*i/6,55,Number((lo+(hi-lo)*i/6).toPrecision(4)));
       $('plot-cross-drawing').innerHTML=svg;
     } catch {$('plot-cross-drawing').innerHTML=label(280,35,t('Numerical cross-section unavailable.'));}
+    drawInspection();
+  }
+  function drawInspection() {
+    if(!currentView||!result||!$('plot-inspection').open)return;
+    const v=currentView,x=v.lo+(v.hi-v.lo)*Number($('plot-inspect-slider').value)/1000;
+    const values={...v.values};
+    if(v.yi>=0)values[result.geometry.coordinates[v.yi]]=v.ylo+(v.yhi-v.ylo)*Number($('plot-probe-slider').value)/1000;
+    const name=result.freeVariables[v.xi],names=Object.fromEntries(result.geometry.coordinates.map((key,i)=>[key,result.freeVariables[i]]));
+    $('plot-inspect-value').textContent=`${name} ≈ ${Number(x.toPrecision(6))}`;
+    const point={...values,[result.geometry.coordinates[v.xi]]:x};
+    $('plot-inspect-point').textContent=result.geometry.coordinates.map(key=>`${names[key]} ≈ ${Number(point[key].toPrecision(6))}`).join(' · ');
+    $('plot-probe-overlay').innerHTML+=line(v.X(x),30,v.X(x),294,'plot-inspect-line');
+    const body=$('plot-inspect-rows'),tree=$('plot-inspect-tree');body.replaceChildren();tree.replaceChildren();
+    const state=truth=>truth===null?'Undetermined':truth?'True':'False';
+    const style=truth=>truth===null?'inspection-unknown':truth?'inspection-true':'inspection-false';
+    try {
+      const data=inspectFormula(result.geometry,result.geometry.coordinates[v.xi],values,x,names);
+      for(const row of data.rows) {
+        const tr=document.createElement('tr');
+        for(const [text,cls] of [[`${row.index}. ${row.source}`,'inspection-source'],[row.sign===null?t('Near zero'):row.sign<0?'−':'+',row.sign===null?'inspection-unknown':row.sign<0?'inspection-negative':'inspection-positive'],[t(state(row.truth)),style(row.truth)]]) {
+          const td=document.createElement('td');td.textContent=text;td.className=cls;tr.append(td);
+        }
+        body.append(tr);
+      }
+      function branch(node) {
+        const item=document.createElement('li'),heading=document.createElement('span');heading.className=style(node.truth);
+        const label=node.kind==='comparison'?t('Comparison {number}',{number:node.index}):node.kind==='constant'?t('Constant'):({and:'AND',or:'OR',not:'NOT',impl:'⇒',equiv:'⇔'}[node.kind]);
+        heading.textContent=`${label} · ${t(state(node.truth))}`;item.append(heading);
+        if(node.children.length){const list=document.createElement('ul');node.children.forEach(child=>list.append(branch(child)));item.append(list);}
+        return item;
+      }
+      const list=document.createElement('ul');list.append(branch(data.tree));tree.append(list);
+      $('plot-inspect-status').textContent=t('Numerical formula value: {truth}',{truth:t(state(data.truth))});
+    } catch {$('plot-inspect-status').textContent=t('Numerical inspection unavailable at this point.');}
   }
   function plotCoordinate(px,py,bounds) {
     if(px<48||px>512||py<30||py>294)return null;
@@ -241,7 +316,11 @@ globalThis.SemiZeroVisuals = (() => {
     if(!coordinates){$('plot-cursor').textContent='';return;}
     const {xi,yi,ylo,yhi}=currentView;
     $('plot-cursor').textContent=`${result.freeVariables[xi]} ≈ ${Number(coordinates.x.toPrecision(6))}`+(yi<0?'':` · ${result.freeVariables[yi]} ≈ ${Number(coordinates.y.toPrecision(6))}`);
-    if(select&&yi>=0){$('plot-probe-slider').value=String(Math.round(1000*(coordinates.y-ylo)/(yhi-ylo)));drawProbe();}
+    if(select){
+      $('plot-inspect-slider').value=String(Math.round(1000*(coordinates.x-currentView.lo)/(currentView.hi-currentView.lo)));
+      if(yi>=0)$('plot-probe-slider').value=String(Math.round(1000*(coordinates.y-ylo)/(yhi-ylo)));
+      drawProbe();
+    }
   }
   function renderCadMap() {
     const container=$('cad-map-body');
@@ -281,10 +360,12 @@ globalThis.SemiZeroVisuals = (() => {
     for(const [id,scale,dx,dy] of [['plot-zoom-in',.5,0,0],['plot-zoom-out',2,0,0],['plot-left',1,-.25,0],['plot-right',1,.25,0],['plot-down',1,0,-.25],['plot-up',1,0,.25]])$(id).addEventListener('click',()=>navigate(scale,dx,dy));
     $('plot-reset').addEventListener('click',()=>navigate(1,0,0,true));
     $('plot-probe-slider').addEventListener('input',drawProbe);
+    $('plot-inspect-slider').addEventListener('input',drawProbe);
+    $('plot-inspection').addEventListener('toggle',drawProbe);
     $('solution-plot').addEventListener('pointermove',event=>pointer(event));
     $('solution-plot').addEventListener('pointerleave',()=>{$('plot-cursor').textContent='';});
     $('solution-plot').addEventListener('click',event=>pointer(event,true));
     $('cad-map').addEventListener('toggle',renderCadMap);
   }
-  return {mount,show,render,scan,roots,moveBounds,plotCoordinate};
+  return {mount,show,render,scan,roots,moveBounds,plotCoordinate,inspectFormula};
 })();

@@ -20,6 +20,28 @@ assert.throws(()=>scan(geometry(['ex','v',['equal','u','v']]),'u',{},-3,3),'No u
 assert.throws(()=>scan(geometry(['equal',['expt','u','1000'],'0']),'u',{},-3,3),'Degree budget');
 assert.throws(()=>scan(geometry(['equal','u','unknown']),'u',{},-3,3),'Unknown coordinates');
 assert.throws(()=>scan(geometry(['equal','u','0']),'u',{},-3,3,{left:0}),'Work budget');
+// Numerical inspection preserves uncertainty and the complete Boolean structure.
+const inspect=context.SemiZeroVisuals.inspectFormula;
+for(const [op,predicate] of [['equal',x=>x*x===1],['neq',x=>x*x!==1],['lessp',x=>x*x<1],['leq',x=>x*x<=1],['greaterp',x=>x*x>1],['geq',x=>x*x>=1]]) {
+ for(const x of [-2,-.5,0,.5,2])assert.equal(inspect(geometry([op,square,'1']),'u',{},x).truth,predicate(x));
+ for(const x of [-1,1])assert.equal(inspect(geometry([op,square,'1']),'u',{},x).truth,null,'Numerical roots are not exact membership certificates');
+}
+const uncertain=['equal','u','0'];
+for(const [formula,expected] of [
+ [['and','false',uncertain],false],[['and','true',uncertain],null],
+ [['or','true',uncertain],true],[['or','false',uncertain],null],
+ [['not',uncertain],null],[['impl','false',uncertain],true],
+ [['impl','true',uncertain],null],[['equiv','true',uncertain],null],
+ [['equiv','true','false'],false],
+])assert.equal(inspect(geometry(formula),'u',{},0).truth,expected,JSON.stringify(formula));
+const explained=inspect(geometry(['and',['lessp','u','0'],['greaterp','v','2']]),'u',{v:3},-1,{u:'alpha',v:'beta'});
+assert.equal(explained.truth,true);assert.equal(explained.rows.length,2);
+assert.equal(explained.rows[0].source,'alpha < 0');assert.equal(explained.rows[1].source,'beta > 2');
+assert.equal(explained.tree.children[0].index,1);assert.equal(explained.tree.children[1].index,2);
+assert.equal(inspect(geometry(['equal','u','0']),'u',{},1e-12).rows[0].sign,null,'Near-zero residuals remain undetermined');
+assert.throws(()=>inspect(geometry(['equal','u','0']),'u',{},1,{}, {left:0}));
+assert.throws(()=>inspect(geometry(['ex','v',['equal','u','v']]),'u',{},1));
+assert.throws(()=>inspect(geometry(['equal',['expt','u','64'],'0']),'u',{},1e100),'Nonfinite inspection fails explicitly');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 assert.ok(html.includes(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8')));
 assert.ok(!html.includes('data-visual="roots"'),'Preset gallery removed');
@@ -53,6 +75,8 @@ function solve(formula,parameters='') {return new Promise((resolve,reject)=>{
   const coordinates=result.geometry.coordinates;
   const index=result.freeVariables.indexOf(axis),values=Object.fromEntries(Object.entries(fixed).map(([name,value])=>[coordinates[result.freeVariables.indexOf(name)],value]));
   const data=scan(result.geometry,coordinates[index],values,-3,3);
+  for(const x of yes)assert.notEqual(inspect(result.geometry,coordinates[index],values,x).truth,false,`${formula} inspection at ${x}`);
+  for(const x of no)assert.notEqual(inspect(result.geometry,coordinates[index],values,x).truth,true,`${formula} inspection at ${x}`);
   for(const x of yes)assert.ok(member(data,x),`${formula} includes ${x}`);
   for(const x of no)assert.ok(!member(data,x),`${formula} excludes ${x}`);
  }
@@ -101,6 +125,17 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),ui);
  view.show({computed:true,freeVariables:['x','y'],geometry:{coordinates:['s0','s1'],formula:['leq',['plus',['expt','s0','2'],['expt','s1','2']],'1']}});
  node('plot-y-min').value='-1';node('plot-y-max').value='1';await view.render();
  assert.equal(node('plot-probe').hidden,false);
+ assert.equal(node('plot-inspect-rows').children.length,0,'Inspection remains lazy while its disclosure is closed');
+ node('plot-inspection').open=true;node('plot-inspection').handlers.toggle();
+ assert.equal(node('plot-inspect-rows').children.length,1);
+ assert.match(node('plot-inspect-status').textContent,/True/,'The center of a disk is numerically inside');
+ assert.match(node('plot-inspect-rows').children[0].children[1].textContent,/−/);
+ assert.ok(node('plot-inspect-tree').children.length);
+ const inspectedDrawing=node('plot-drawing').innerHTML;
+ node('plot-inspect-slider').value='1000';node('plot-inspect-slider').handlers.input();
+ assert.match(node('plot-inspect-status').textContent,/False/,'The selected point outside the disk is rejected');
+ assert.equal(node('plot-drawing').innerHTML,inspectedDrawing,'Inspection reuses the main geometry');
+ node('plot-inspect-slider').value='500';node('plot-inspect-slider').handlers.input();
  assert.equal((node('plot-cross-drawing').innerHTML.match(/plot-included/g)||[]).length,2,'Disk at height zero has two included endpoints');
  const baseDrawing=node('plot-drawing').innerHTML;
  node('plot-probe-slider').value='1000';node('plot-probe-slider').handlers.input();
@@ -108,6 +143,10 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),ui);
  assert.equal(node('plot-drawing').innerHTML,baseDrawing,'Probing reuses the main drawing');
  assert.match(node('plot-probe-overlay').innerHTML,/plot-probe-line/);
  assert.match(node('plot-probe-value').textContent,/y ≈ 1/);
+ assert.match(node('plot-inspect-status').textContent,/Undetermined/,'A tangent point is not numerically certified');
+ assert.match(node('plot-probe-overlay').innerHTML,/plot-inspect-line/);
+ node('plot-inspection').open=false;node('plot-inspection').handlers.toggle();
+ assert.doesNotMatch(node('plot-probe-overlay').innerHTML,/plot-inspect-line/,'Closing inspection removes its marker');
  node('solution-plot').getScreenCTM=()=>({inverse:()=>({})});
  node('solution-plot').createSVGPoint=()=>({matrixTransform(){return this;}});
  node('solution-plot').handlers.click({clientX:280,clientY:162});
@@ -122,6 +161,8 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),ui);
  assert.equal(node('plot-y-min').value,'-0.25');
  node('plot-min').value='invalid';node('plot-reset').handlers.click();await view.render();
  assert.equal(node('plot-min').value,'-3');assert.equal(node('plot-y-max').value,'3');
+ node('plot-inspection').open=true;await view.render();
+ assert.match(node('plot-inspect-status').textContent,/^de:/,'Numerical inspection follows locale changes');
  const cad={variables:['s0','s1'],cells:[...Array.from({length:70},(_,i)=>({id:String(i),depth:1,truth:i%2===0})),{id:'0,1',depth:2,truth:null}]};
  view.show({computed:true,freeVariables:[],truth:true,cad,mapping:{s0:{name:'alpha'},s1:{name:'beta'}}});
  assert.equal(node('cad-map').hidden,false);assert.equal(node('cad-map-body').children.length,0,'Cell overview stays lazy');
@@ -132,6 +173,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),ui);
  assert.equal(rows[1].children[1].children[0].className,'cad-unknown');
  assert.match(rows[1].children[1].children[0].title,/0,1.*Undetermined/);
  assert.equal(node('plot-navigation').hidden,true,'Truth values have no spatial navigation');
+ assert.equal(node('plot-inspection').hidden,true,'Closed sentences retain their exact truth diagram');
  view.show(null);assert.equal(node('cad-map').hidden,true);assert.equal(node('cad-map-body').children.length,0);
  assert.equal(view.plotCoordinate(10,20,{lo:-3,hi:3,ylo:-1,yhi:1}),null);
  assert.deepEqual(JSON.parse(JSON.stringify(view.plotCoordinate(280,162,{lo:-3,hi:3,ylo:-1,yhi:1}))),{x:0,y:0});
