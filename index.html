@@ -1278,6 +1278,10 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 @media(max-width:960px){.workspace{grid-template-columns:minmax(0,1fr)}.input-panel{border-right:0;border-bottom:1px solid var(--line)}.example-list{grid-template-columns:repeat(2,minmax(0,1fr))}.scope{grid-template-columns:1fr;gap:12px}.scope-body{border-left:0;padding:0}}
 @media(max-width:650px){.masthead{height:58px;padding:0 16px;gap:12px}.brand{font-size:16px;gap:7px}.header-actions{gap:10px}.header-actions a[href="#scope"]{display:none}.header-link{font-size:12px}.language-control select{font-size:12px;padding:6px}.brand-version{display:none}main{padding:0 14px}.intro{padding:20px 0}.intro .eyebrow{font-size:10px;letter-spacing:0}h1{font-size:28px}.intro p{font-size:12px}.definitions-heading{display:grid;gap:2px}.definitions>summary{padding:10px 12px}.definition-grid{grid-template-columns:1fr}.definition-card{padding:16px}.definitions-footer{padding:14px 16px}.panel-head{padding:12px 14px}.panel-head h2{font-size:15px}form{padding:16px 14px}.parameter-section>summary .label-hint{font-size:11px}.preview-math{font-size:15px}.examples{padding:14px}.example-list{grid-template-columns:1fr}.result-math{font-size:18px}#solution{padding:14px}.result-card{padding:12px}.steps>li{padding-left:26px}.decomposition-node h4{font-size:13px}.error-box,.calculation-progress{margin:14px}.scope{padding:24px 0}footer{margin:0 14px}.solve-actions{flex-wrap:wrap}.stop-button{flex-grow:1}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+
+/* Numerical views are subordinate to the exact solution formula. */
+.visualization{margin:20px;padding:18px;border:1px solid var(--line);background:#131518}.visualization-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.visualization h3{font-size:15px;margin:0}.visualization-note,#plot-status,.plot-view-hint{font-size:11px;line-height:1.8;color:var(--muted)}.plot-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.plot-controls label{font-size:11px;margin:0 0 4px;color:var(--muted);overflow-wrap:anywhere}.plot-controls input,.plot-controls select{width:100%;padding:5px 8px;background:var(--panel);border:1px solid var(--line);color:var(--white);font:12px var(--mono)}.plot-view-hint{grid-column:1/-1;margin:0}.plot-slices{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}#solution-plot{display:block;width:100%;height:auto;margin-top:16px;border:1px solid var(--line);background:#111214}#solution-plot text{fill:var(--muted);font:10px var(--mono);text-anchor:middle}.plot-grid{stroke:#282b31;stroke-width:1}.plot-axis{stroke:#747780;stroke-width:1}.plot-region{fill:#fa4638;fill-opacity:.55}.plot-boundary{fill:#fbb7a3}.plot-hole{fill:#111214}.plot-included{fill:#fbb7a3;stroke:#fa4638;stroke-width:1.5}.plot-excluded{fill:#111214;stroke:#fbb7a3;stroke-width:1.5}.plot-true{fill:#293e34;stroke:#8ab49d}.plot-false{fill:#452b2a;stroke:#ef9388}#solution-plot .plot-true+text,#solution-plot .plot-false+text{font:23px Georgia,serif;fill:var(--white)}
+@media(max-width:480px){.visualization{margin:12px;padding:12px}.visualization-heading{align-items:start;flex-direction:column}}
 </style>
 </head>
 <body>
@@ -1347,6 +1351,20 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
         <div id="error-box" class="error-box" role="alert" hidden></div>
         <div id="empty-state" class="empty-state"><h3 id="empty-title" data-i18n="Not calculated yet">Not calculated yet</h3><p><span data-i18n="Enter a formula and select Compute.">Enter a formula and select Compute.</span><br><span data-i18n="Input validation, computation steps, and results are displayed here.">Input validation, computation steps, and results are displayed here.</span></p><div class="empty-flow"><span data-i18n="Polynomial extraction">Polynomial extraction</span> · <span data-i18n="Cylindrical algebraic decomposition">Cylindrical algebraic decomposition</span> · <span data-i18n="Truth evaluation">Truth evaluation</span> · <span data-i18n="Quantifier elimination">Quantifier elimination</span></div></div>
         <div id="solution" hidden><div id="result-card" class="result-card"><div class="result-top"><span data-i18n="Result">Result</span><button id="copy-result" type="button" data-i18n-title="Copy the result as LaTeX" title="Copy the result as LaTeX">Copy LaTeX</button></div><div id="result-math" class="math result-math"></div><details id="qe-result" class="result-equivalence" hidden><summary data-i18n="Equivalent quantifier-free formula">Equivalent quantifier-free formula</summary><div class="equivalence-tools"><button id="copy-qe" type="button" data-i18n-title="Copy the equivalent formula as LaTeX" title="Copy the equivalent formula as LaTeX">Copy LaTeX</button></div><div id="qe-math" class="math step-math"></div><textarea id="copy-qe-source" readonly hidden data-i18n-aria-label="Equivalent formula LaTeX source" aria-label="Equivalent formula LaTeX source"></textarea></details><p id="result-explanation" class="field-hint"></p><div id="approximations" class="approximations"></div><textarea id="copy-source" readonly hidden data-i18n-aria-label="Result LaTeX source" aria-label="Result LaTeX source"></textarea></div>
+          <section id="visualization" class="visualization" hidden aria-labelledby="visualization-title">
+            <div class="visualization-heading"><h3 id="visualization-title" data-i18n="Solution geometry">Solution geometry</h3><span class="meta" data-i18n="NUMERICAL VIEW">NUMERICAL VIEW</span></div>
+            <p class="visualization-note" data-i18n="Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.">Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.</p>
+            <div id="plot-controls" class="plot-controls">
+              <div class="plot-axis"><label for="plot-x" data-i18n="Horizontal coordinate">Horizontal coordinate</label><select id="plot-x"></select></div>
+              <div class="plot-axis" id="plot-y-control"><label for="plot-y" data-i18n="Vertical coordinate">Vertical coordinate</label><select id="plot-y"></select></div>
+              <div><label for="plot-min" data-i18n="View minimum">View minimum</label><input id="plot-min" type="number" value="-3" step="any"></div>
+              <div><label for="plot-max" data-i18n="View maximum">View maximum</label><input id="plot-max" type="number" value="3" step="any"></div>
+              <p class="plot-view-hint" data-i18n="The view bounds apply to both displayed axes and do not restrict the solution set.">The view bounds apply to both displayed axes and do not restrict the solution set.</p>
+              <div id="plot-slices" class="plot-slices"></div>
+            </div>
+            <svg id="solution-plot" viewBox="0 0 560 340" role="img" aria-labelledby="solution-plot-title"><title id="solution-plot-title" data-i18n="Numerical view of the solution set">Numerical view of the solution set</title><g id="plot-drawing"></g></svg>
+            <p id="plot-status" role="status"></p>
+          </section>
           <div class="step-toolbar"><span><span data-i18n="Computation steps">Computation steps</span> <b id="step-count">0 / 4</b></span><button id="show-all" type="button">Show all steps</button></div><ol id="steps" class="steps"></ol><button id="next-step" class="next-button" type="button" data-i18n="Reveal next step">Reveal next step</button>
         </div>
       </div>
@@ -1360,6 +1378,22 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 globalThis.SemiZeroI18n = (() => {
   'use strict';
   const chinese = {
+  "Solution geometry": "\u89e3\u96c6\u51e0\u4f55",
+  "NUMERICAL VIEW": "\u6570\u503c\u89c6\u56fe",
+  "Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.": "\u6839\u636e\u5df2\u8ba1\u7b97\u7684\u65e0\u91cf\u8bcd\u516c\u5f0f\u7ed8\u5236\u3002\u91c7\u6837\u4e0e\u6d6e\u70b9\u6839\u9694\u79bb\u53ef\u80fd\u9057\u6f0f\u7ec6\u5c0f\u7ed3\u6784\u53ca\u5b64\u7acb\u70b9\uff1b\u6210\u5458\u5224\u5b9a\u4e0e\u8fb9\u754c\u8bf7\u4ee5\u7cbe\u786e\u7ed3\u679c\u4e3a\u51c6\u3002",
+  "Horizontal coordinate": "\u6a2a\u8f74\u5750\u6807",
+  "Vertical coordinate": "\u7eb5\u8f74\u5750\u6807",
+  "View minimum": "\u89c6\u56fe\u6700\u5c0f\u503c",
+  "View maximum": "\u89c6\u56fe\u6700\u5927\u503c",
+  "The view bounds apply to both displayed axes and do not restrict the solution set.": "\u89c6\u56fe\u8303\u56f4\u5e94\u7528\u4e8e\u4e24\u6761\u663e\u793a\u8f74\uff0c\u4e0d\u9650\u5236\u89e3\u96c6\u3002",
+  "Numerical view of the solution set": "\u89e3\u96c6\u7684\u6570\u503c\u89c6\u56fe",
+  "Slice coordinate": "\u5207\u7247\u5750\u6807",
+  "Computed truth value": "\u5df2\u8ba1\u7b97\u7684\u771f\u503c",
+  "Enter finite view bounds with minimum less than maximum.": "\u8bf7\u8f93\u5165\u6709\u9650\u7684\u89c6\u56fe\u8303\u56f4\uff0c\u6700\u5c0f\u503c\u987b\u5c0f\u4e8e\u6700\u5927\u503c\u3002",
+  "Drawing the computed set...": "\u6b63\u5728\u7ed8\u5236\u5df2\u8ba1\u7b97\u7684\u96c6\u5408\u2026\u2026",
+  "Numerical slice; other coordinates are fixed. This is not a projection.": "\u6570\u503c\u5207\u7247\uff1a\u5176\u4f59\u5750\u6807\u56fa\u5b9a\u3002\u8fd9\u4e0d\u662f\u6295\u5f71\u3002",
+  "Numerical view; unmarked areas are not certified empty.": "\u6570\u503c\u89c6\u56fe\uff1a\u672a\u6807\u8bb0\u533a\u57df\u5e76\u4e0d\u4ee3\u8868\u5df2\u8bc1\u660e\u4e3a\u7a7a\u3002",
+  "Numerical view unavailable at these settings. The exact result remains valid.": "\u5f53\u524d\u8bbe\u7f6e\u4e0b\u65e0\u6cd5\u751f\u6210\u6570\u503c\u89c6\u56fe\u3002\u7cbe\u786e\u7ed3\u679c\u4ecd\u7136\u6709\u6548\u3002",
   ".": "\u3002",
   "Algebraic parameters": "\u5b9e\u4ee3\u6570\u6570\u53c2\u6570",
   "An intermediate polynomial has excessive degree. Simplify the expression.": "\u4e2d\u95f4\u591a\u9879\u5f0f\u7684\u6b21\u6570\u8d85\u51fa\u8ba1\u7b97\u4e0a\u9650\u3002\u8bf7\u964d\u4f4e\u8868\u8fbe\u5f0f\u7684\u6b21\u6570\u6216\u89c4\u6a21\u3002",
@@ -1562,6 +1596,22 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u4f7f\u7528 and\u3001or\u3001not\u3001-> \u6216 =>\u3001<->\uff1b\u91cf\u8bcd\u5199\u4f5c exists y: (...) \u6216 forall y: (...)\u3002"
 };
   const german = {
+  "Solution geometry": "Geometrie der L\u00f6sungsmenge",
+  "NUMERICAL VIEW": "NUMERISCHE ANSICHT",
+  "Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.": "Gezeichnet aus der berechneten quantorenfreien Formel. Abtastung und numerische Nullstellenisolation k\u00f6nnen kleine Strukturen und isolierte Punkte \u00fcbersehen; ma\u00dfgeblich ist das exakte Ergebnis.",
+  "Horizontal coordinate": "Horizontale Koordinate",
+  "Vertical coordinate": "Vertikale Koordinate",
+  "View minimum": "Ansichtsminimum",
+  "View maximum": "Ansichtsmaximum",
+  "The view bounds apply to both displayed axes and do not restrict the solution set.": "Die Ansichtsgrenzen gelten f\u00fcr beide Achsen und schr\u00e4nken die L\u00f6sungsmenge nicht ein.",
+  "Numerical view of the solution set": "Numerische Ansicht der L\u00f6sungsmenge",
+  "Slice coordinate": "Schnittkoordinate",
+  "Computed truth value": "Berechneter Wahrheitswert",
+  "Enter finite view bounds with minimum less than maximum.": "Geben Sie endliche Ansichtsgrenzen mit Minimum kleiner als Maximum ein.",
+  "Drawing the computed set...": "Die berechnete Menge wird gezeichnet...",
+  "Numerical slice; other coordinates are fixed. This is not a projection.": "Numerischer Schnitt bei festen \u00fcbrigen Koordinaten. Dies ist keine Projektion.",
+  "Numerical view; unmarked areas are not certified empty.": "Numerische Ansicht; unmarkierte Bereiche sind nicht nachweislich leer.",
+  "Numerical view unavailable at these settings. The exact result remains valid.": "Mit diesen Einstellungen ist keine numerische Ansicht verf\u00fcgbar. Das exakte Ergebnis bleibt g\u00fcltig.",
   ".": "\u002e",
   "Algebraic parameters": "\u0052\u0065\u0065\u006c\u006c\u0020\u0061\u006c\u0067\u0065\u0062\u0072\u0061\u0069\u0073\u0063\u0068\u0065\u0020\u0050\u0061\u0072\u0061\u006d\u0065\u0074\u0065\u0072",
   "An intermediate polynomial has excessive degree. Simplify the expression.": "\u0044\u0065\u0072\u0020\u0047\u0072\u0061\u0064\u0020\u0065\u0069\u006e\u0065\u0073\u0020\u005a\u0077\u0069\u0073\u0063\u0068\u0065\u006e\u0070\u006f\u006c\u0079\u006e\u006f\u006d\u0073\u0020\u00fc\u0062\u0065\u0072\u0073\u0063\u0068\u0072\u0065\u0069\u0074\u0065\u0074\u0020\u0064\u0069\u0065\u0020\u0042\u0065\u0072\u0065\u0063\u0068\u006e\u0075\u006e\u0067\u0073\u0067\u0072\u0065\u006e\u007a\u0065\u002e\u0020\u0056\u0065\u0072\u0065\u0069\u006e\u0066\u0061\u0063\u0068\u0065\u006e\u0020\u0053\u0069\u0065\u0020\u0064\u0065\u006e\u0020\u0041\u0075\u0073\u0064\u0072\u0075\u0063\u006b\u002e",
@@ -38369,6 +38419,7 @@ globalThis.SemiZeroCAD = (() => {
       } catch { /* The CAD formula remains an exact result when interval formatting is unavailable. */ }
     }
     return {...prepared,algorithm:'CAD',computed:true,result,resultLabel:closed?prepared.signature:'S',quantifierFree,quantifierFreeSource:source,normalized:prepared.formula,truth:closed?qe==='true':null,empty:closed?null:qe==='false',finite,approximations,steps,
+      geometry:{formula:displayFormula,coordinates:free.map(name=>Object.keys(mapping).find(key=>mapping[key].kind==='free' && mapping[key].name===name))},
       cad:{variables:vars,factors,quantifiers:list(quantifiers),cells:allCells,visitedCounts:levels.map(c=>c.length),projection:'Hong',partial:true,simplificationChecks},
       simplifiedSource:asciiFormula(displayFormula,mapping)};
   }
@@ -38552,6 +38603,205 @@ globalThis.SemiZeroMath = Object.freeze({
     return /\\(?:left|right)\b/.test(fixed)?latex:fixed;
   },
 });
+</script>
+<script>/* Approximate views of validated CAD formulas. No editor text is executed. */
+globalThis.SemiZeroVisuals = (() => {
+  'use strict';
+  const EPS=1e-9, MAX_DEGREE=64;
+  const finite=n=>{if(!Number.isFinite(n)) throw Error('numeric');return n;};
+  const trim=p=>{while(p.length>1 && p.at(-1)===0)p.pop();return p;};
+  function add(a,b,sign=1) {return trim(Array.from({length:Math.max(a.length,b.length)},(_,i)=>finite((a[i]||0)+sign*(b[i]||0))));}
+  function multiply(a,b) {
+    if(a.length+b.length-2>MAX_DEGREE)throw Error('degree');
+    const p=Array(a.length+b.length-1).fill(0);
+    for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)p[i+j]=finite(p[i+j]+a[i]*b[j]);
+    return trim(p);
+  }
+  function polynomial(term,axis,values,budget) {
+    if(--budget.left<0)throw Error('budget');
+    if(!Array.isArray(term)) {
+      if(term===axis)return [0,1];
+      if(Object.hasOwn(values,term))return [finite(values[term])];
+      if(!/^-?\d+$/.test(term))throw Error('symbol');
+      return [finite(Number(term))];
+    }
+    const [op,...args]=term;
+    if(op==='expt') {
+      const n=Number(args[1]);if(!Number.isInteger(n)||n<0||n>MAX_DEGREE)throw Error('power');
+      const base=polynomial(args[0],axis,values,budget);let p=[1];
+      for(let i=0;i<n;i++)p=multiply(p,base);return p;
+    }
+    const children=args.map(a=>polynomial(a,axis,values,budget));
+    if(op==='plus')return children.reduce((a,b)=>add(a,b),[0]);
+    if(op==='times')return children.reduce(multiply,[1]);
+    if(op==='minus' && children.length===1)return children[0].map(n=>-n);
+    if(op==='difference' && children.length===2)return add(children[0],children[1],-1);
+    if(op==='quotient' && children.length===2 && children[1].length===1 && children[1][0]!==0)return children[0].map(n=>finite(n/children[1][0]));
+    throw Error('operation');
+  }
+  function at(p,x) {return p.reduceRight((v,c)=>finite(v*x+c),0);}
+  function near(p,x) {
+    const scale=p.reduceRight((v,c)=>finite(v*Math.abs(x)+Math.abs(c)),0);
+    return Math.abs(at(p,x))<=EPS*Math.max(1,scale);
+  }
+  function unique(points) {return points.sort((a,b)=>a-b).filter((x,i,a)=>!i||Math.abs(x-a[i-1])>1e-7*Math.max(1,Math.abs(x)));}
+  function roots(p,lo,hi,budget) {
+    if(--budget.left<0)throw Error('budget');
+    const scale=Math.max(...p.map(Math.abs));
+    if(!scale || p.length===1)return [];
+    p=p.map(c=>c/scale);
+    if(p.length===2) {const x=-p[0]/p[1];return x>=lo&&x<=hi?[x]:[];}
+    const critical=roots(p.slice(1).map((c,i)=>c*(i+1)),lo,hi,budget);
+    const cuts=unique([lo,...critical,hi]),found=cuts.filter(x=>near(p,x));
+    for(let i=1;i<cuts.length;i++) {
+      let a=cuts[i-1],b=cuts[i],fa=at(p,a),fb=at(p,b);
+      if(fa===0||fb===0||Math.sign(fa)===Math.sign(fb))continue;
+      for(let j=0;j<48;j++) {
+        if(--budget.left<0)throw Error('budget');
+        const m=(a+b)/2,fm=at(p,m);
+        if(fm===0){a=b=m;break;}
+        if(Math.sign(fa)===Math.sign(fm)){a=m;fa=fm;}else b=m;
+      }
+      found.push((a+b)/2);
+    }
+    return unique(found);
+  }
+  function scan(geometry,axis,values,lo,hi,budget={left:100000}) {
+    const atoms=[];
+    function compile(node) {
+      if(--budget.left<0)throw Error('budget');
+      if(node==='true'||node==='false')return ()=>node==='true';
+      if(!Array.isArray(node))throw Error('formula');
+      const [op,...args]=node;
+      if(['equal','neq','lessp','leq','greaterp','geq'].includes(op)) {
+        if(atoms.length>=128)throw Error('atoms');
+        const p=add(polynomial(args[0],axis,values,budget),polynomial(args[1],axis,values,budget),-1);
+        atoms.push(p);
+        return (x,boundary)=>{
+          let v=at(p,x);if(boundary&&near(p,x))v=0;
+          return {equal:v===0,neq:v!==0,lessp:v<0,leq:v<=0,greaterp:v>0,geq:v>=0}[op];
+        };
+      }
+      const children=args.map(compile);
+      if(op==='and')return (x,b)=>children.every(f=>f(x,b));
+      if(op==='or')return (x,b)=>children.some(f=>f(x,b));
+      if(op==='not'&&children.length===1)return (x,b)=>!children[0](x,b);
+      if(op==='impl'&&children.length===2)return (x,b)=>!children[0](x,b)||children[1](x,b);
+      if(op==='equiv'&&children.length===2)return (x,b)=>children[0](x,b)===children[1](x,b);
+      throw Error('formula');
+    }
+    const test=compile(geometry.formula),cuts=unique([lo,...atoms.flatMap(p=>roots(p,lo,hi,budget)),hi]);
+    const accepted=cuts.slice(1).map((b,i)=>test((cuts[i]+b)/2,false));
+    return {intervals:cuts.slice(1).flatMap((b,i)=>accepted[i]?[[cuts[i],b]]:[]),points:cuts.map((x,i)=>{
+      const included=test(x,true);
+      return {x,included,boundary:(i>0&&accepted[i-1]!==included)||(i<accepted.length&&accepted[i]!==included)};
+    })};
+  }
+  let result=null,t=key=>key,generation=0;
+  const $=id=>document.getElementById(id);
+  const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const label=(x,y,value)=>`<text x="${x}" y="${y}">${escape(value)}</text>`;
+  const line=(x1,y1,x2,y2,cls)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}"/>`;
+  const dot=(x,y,on)=>`<circle cx="${x}" cy="${y}" r="3" class="${on?'plot-included':'plot-excluded'}"/>`;
+  function axes(lo,hi,xname,yname) {
+    let out='';
+    for(let i=0;i<=6;i++) {
+      const v=lo+(hi-lo)*i/6,x=48+464*i/6,y=294-264*i/6;
+      out+=line(x,30,x,294,'plot-grid')+label(x,315,Number(v.toPrecision(4)));
+      if(yname)out+=line(48,y,512,y,'plot-grid')+label(25,y+4,Number(v.toPrecision(4)));
+    }
+    return out+label(505,335,xname)+(yname?label(25,17,yname):'');
+  }
+  function sliceControls() {
+    const names=result.freeVariables,x=Number($('plot-x').value),y=names.length>1?Number($('plot-y').value):-1;
+    const container=$('plot-slices'),old=new Map(Array.from(container.querySelectorAll('input')).map(n=>[n.dataset.index,n.value]));
+    container.replaceChildren();
+    names.forEach((name,i)=>{
+      if(i===x||i===y)return;
+      const label=document.createElement('label'),input=document.createElement('input'),caption=document.createElement('span');
+      caption.textContent=`${t('Slice coordinate')}: ${name}`;
+      input.type='number';input.step='any';input.value=old.get(String(i))||'0';input.dataset.index=String(i);
+      input.addEventListener('input',render);label.append(caption,input);container.append(label);
+    });
+  }
+  function show(next) {
+    generation++;result=next?.computed?next:null;
+    $('visualization').hidden=!result;
+    if(!result)return;
+    const names=result.freeVariables;
+    for(const id of ['plot-x','plot-y']) {
+      const select=$(id);select.replaceChildren();
+      names.forEach((name,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=name;select.append(option);});
+      select.value=id==='plot-y'&&names.length>1?'1':'0';
+    }
+    $('plot-min').value='-3';$('plot-max').value='3';
+    $('plot-slices').replaceChildren();sliceControls();render();
+  }
+  async function render() {
+    const current=++generation;if(!result)return;
+    const names=result.freeVariables,n=names.length;
+    $('plot-controls').hidden=!n;$('plot-y-control').hidden=n<2;
+    if(!n) {
+      $('plot-drawing').innerHTML=`<circle cx="280" cy="155" r="68" class="${result.truth?'plot-true':'plot-false'}"/>`+label(280,166,t(result.truth?'True':'False'));
+      $('plot-status').textContent=t('Computed truth value');return;
+    }
+    $('plot-drawing').innerHTML='';
+    try {
+      if(!result.geometry)throw Error('missing');
+      const lo=Number($('plot-min').value),hi=Number($('plot-max').value);
+      if(!$('plot-min').value||!$('plot-max').value||!Number.isFinite(lo)||!Number.isFinite(hi)||!(hi>lo)||!Number.isFinite(hi-lo)) {
+        $('plot-status').textContent=t('Enter finite view bounds with minimum less than maximum.');return;
+      }
+      const xi=Number($('plot-x').value),yi=n>1?Number($('plot-y').value):-1;
+      const values={};
+      for(const input of $('plot-slices').querySelectorAll('input')) {
+        if(!input.value || !Number.isFinite(Number(input.value)))throw Error('slice');
+        values[result.geometry.coordinates[Number(input.dataset.index)]]=Number(input.value);
+      }
+      const X=x=>48+464*(x-lo)/(hi-lo),Y=y=>294-264*(y-lo)/(hi-lo);
+      let svg=axes(lo,hi,names[xi],n>1?names[yi]:null),body='';
+      const rows=n>1?180:1,budget={left:5000000};
+      $('plot-status').textContent=t('Drawing the computed set...');
+      // Sweep both directions so axis-parallel equality curves are visible.
+      for(let row=0;row<(n>1?rows*2:1);row++) {
+        const transpose=row>=rows,offset=row%rows;
+        const fixed=lo+(hi-lo)*(offset+.5)/rows,py=n>1?Y(fixed):162;
+        if(n>1)values[result.geometry.coordinates[transpose?xi:yi]]=fixed;
+        const data=scan(result.geometry,result.geometry.coordinates[transpose?yi:xi],values,lo,hi,budget);
+        if(!transpose)for(const [a,b] of data.intervals)body+=`<rect x="${X(a)}" y="${py-(n>1?264/rows/2:4)}" width="${Math.max(0,X(b)-X(a))}" height="${n>1?264/rows+.1:8}" class="plot-region"/>`;
+        for(const point of data.points) {
+          // Viewport edges are clipping boundaries, not mathematical endpoints.
+          if(point.x===lo||point.x===hi||!point.boundary)continue;
+          if(n===1)body+=dot(X(point.x),py,point.included);
+          else {
+            const px=transpose?X(fixed):X(point.x),qy=transpose?Y(point.x):py;
+            body+=`<rect x="${px-(transpose?464/rows/2:.8)}" y="${qy-(transpose?.8:264/rows/2)}" width="${transpose?464/rows+.1:1.6}" height="${transpose?1.6:264/rows+.1}" class="${point.included?'plot-boundary':'plot-hole'}"/>`;
+          }
+        }
+        if(row%12===11) {await new Promise(resolve=>setTimeout(resolve,0));if(current!==generation)return;}
+      }
+      if(n===1)svg+=line(48,162,512,162,'plot-axis');
+      if(current!==generation)return;
+      $('plot-drawing').innerHTML=svg+body;
+      $('plot-status').textContent=t(n>2?'Numerical slice; other coordinates are fixed. This is not a projection.':'Numerical view; unmarked areas are not certified empty.');
+    } catch {
+      if(current!==generation)return;
+      $('plot-drawing').innerHTML='';$('plot-status').textContent=t('Numerical view unavailable at these settings. The exact result remains valid.');
+    }
+  }
+  function mount({t:translate}) {
+    t=translate;
+    for(const id of ['plot-min','plot-max'])$(id).addEventListener('input',render);
+    for(const id of ['plot-x','plot-y'])$(id).addEventListener('change',()=>{
+      if(!result)return;
+      if(result.freeVariables.length>1 && $('plot-x').value===$('plot-y').value) {
+        $(id==='plot-x'?'plot-y':'plot-x').value=String((Number($(id).value)+1)%result.freeVariables.length);
+      }
+      sliceControls();render();
+    });
+  }
+  return {mount,show,render,scan,roots};
+})();
 </script>
 <script>const $ = (selector) => document.querySelector(selector);
 const form = $('#problem-form');
@@ -38737,6 +38987,7 @@ function applyLocale(next, persist = true) {
       element.setAttribute(attribute, t(element.getAttribute(`data-i18n-${attribute}`)));
     });
   }
+  window.SemiZeroVisuals?.render();
   $('#language').value = locale;
   status(statusKey, statusState);
   previewStatus(previewKey);
@@ -38788,6 +39039,7 @@ function invalidate() {
   revision++;
   solveRequest?.abort(); previewRequest?.abort();
   lastPreview = null; renderVariableSummary();
+  window.SemiZeroVisuals?.show(null);
   lastResult = null; solveError = null; copyKey = copyQeKey = 'Copy LaTeX';
   resetSteps();
   if (previewError) $('#formula-preview').textContent = '';
@@ -38810,6 +39062,7 @@ form.addEventListener('submit', async event => {
   const currentRevision = ++revision;
   clearTimeout(previewTimer);
   if (!lastPreview) preview();
+  window.SemiZeroVisuals?.show(null);
   lastResult = null; solveError = null;
   resetSteps();
   busy(true); phase('Starting calculation');
@@ -38823,6 +39076,7 @@ form.addEventListener('submit', async event => {
       if (currentRevision === revision && !signal.aborted) phase(key);
     });
     if (currentRevision !== revision) return;
+    window.SemiZeroVisuals?.show(result);
     lastResult = result; visibleSteps = 1; copyKey = copyQeKey = 'Copy LaTeX';
     $('#result-card').hidden = !result.computed;
     if (result.computed) math($('#result-math'), `${result.resultLabel} = ${result.result}`);
@@ -38896,6 +39150,7 @@ document.querySelectorAll('a[href="#definitions"]').forEach(link => link.addEven
   $('#definitions').open = true;
 }));
 document.querySelectorAll('[data-definition-math]').forEach(element => math(element, element.dataset.definitionMath));
+window.SemiZeroVisuals?.mount({t});
 applyLocale(locale, false);
 resizeInputs(true);
 preview();

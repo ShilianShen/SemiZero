@@ -197,6 +197,7 @@ globalThis.SemiZeroCAD = (() => {
       } catch { /* The CAD formula remains an exact result when interval formatting is unavailable. */ }
     }
     return {...prepared,algorithm:'CAD',computed:true,result,resultLabel:closed?prepared.signature:'S',quantifierFree,quantifierFreeSource:source,normalized:prepared.formula,truth:closed?qe==='true':null,empty:closed?null:qe==='false',finite,approximations,steps,
+      geometry:{formula:displayFormula,coordinates:free.map(name=>Object.keys(mapping).find(key=>mapping[key].kind==='free' && mapping[key].name===name))},
       cad:{variables:vars,factors,quantifiers:list(quantifiers),cells:allCells,visitedCounts:levels.map(c=>c.length),projection:'Hong',partial:true,simplificationChecks},
       simplifiedSource:asciiFormula(displayFormula,mapping)};
   }

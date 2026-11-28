@@ -182,6 +182,7 @@ function applyLocale(next, persist = true) {
       element.setAttribute(attribute, t(element.getAttribute(`data-i18n-${attribute}`)));
     });
   }
+  window.SemiZeroVisuals?.render();
   $('#language').value = locale;
   status(statusKey, statusState);
   previewStatus(previewKey);
@@ -233,6 +234,7 @@ function invalidate() {
   revision++;
   solveRequest?.abort(); previewRequest?.abort();
   lastPreview = null; renderVariableSummary();
+  window.SemiZeroVisuals?.show(null);
   lastResult = null; solveError = null; copyKey = copyQeKey = 'Copy LaTeX';
   resetSteps();
   if (previewError) $('#formula-preview').textContent = '';
@@ -255,6 +257,7 @@ form.addEventListener('submit', async event => {
   const currentRevision = ++revision;
   clearTimeout(previewTimer);
   if (!lastPreview) preview();
+  window.SemiZeroVisuals?.show(null);
   lastResult = null; solveError = null;
   resetSteps();
   busy(true); phase('Starting calculation');
@@ -268,6 +271,7 @@ form.addEventListener('submit', async event => {
       if (currentRevision === revision && !signal.aborted) phase(key);
     });
     if (currentRevision !== revision) return;
+    window.SemiZeroVisuals?.show(result);
     lastResult = result; visibleSteps = 1; copyKey = copyQeKey = 'Copy LaTeX';
     $('#result-card').hidden = !result.computed;
     if (result.computed) math($('#result-math'), `${result.resultLabel} = ${result.result}`);
@@ -341,6 +345,7 @@ document.querySelectorAll('a[href="#definitions"]').forEach(link => link.addEven
   $('#definitions').open = true;
 }));
 document.querySelectorAll('[data-definition-math]').forEach(element => math(element, element.dataset.definitionMath));
+window.SemiZeroVisuals?.mount({t});
 applyLocale(locale, false);
 resizeInputs(true);
 preview();

@@ -18,6 +18,12 @@ The input editor grows with multiline formulas up to a height limit. An empty pa
 
 Step expansion renders only newly revealed content. The recursive projection and lifting structure remains visible, while polynomial lists, sample data, and long formulas are rendered on demand inside details. Collapsing and re-expanding reuses existing formula nodes; changing language updates step text without rendering the mathematics again. During a calculation, actual engine phases are shown and **Stop calculation** terminates the active worker. An incomplete run shows its reason and partial steps without presenting an unevaluated set as a computed result.
 
+## Solution geometry
+
+A numerical view is generated from each successful CAD result's structured quantifier-free formula. One free variable gives a number line; two give a plane view. For more variables, select two axes and fix the remaining coordinates to inspect a slice (initially at zero). This is a slice, not a projection. Closed sentences display their computed truth value.
+
+The view supports polynomial Boolean combinations after quantifier elimination, including formulas originating from alternating quantifiers and algebraic parameters. The bounds control the viewport only. Drawing uses floating-point polynomial root isolation and sampling along both axes; it can miss narrow regions, isolated points, and numerically ill-conditioned features. It is not a membership certificate. Exact formulas remain authoritative. Unsupported numerical operations, nonfinite arithmetic, or drawing resource limits disable the drawing without changing the exact result. Editing the formula clears the old view.
+
 ## Input and examples
 
 The interface provides six examples in increasing levels. Selecting one fills the formula and clears the parameter field.
@@ -138,6 +144,7 @@ node tests/test_cad.cjs
 node tests/test_worker_client.cjs
 node tests/test_simplify.cjs
 node tests/test_steps.cjs
+node tests/test_visuals.cjs
 node tests/test_math.cjs
 ```
 
@@ -150,6 +157,7 @@ node tests/test_math.cjs
 - `web/worker.js`: computation-thread entry point.
 - `web/preview-worker.js`, `web/worker-client.js`: lightweight preview entry point and reusable worker management.
 - `web/math.js`: breakable formula display without changing copied LaTeX or computation.
+- `web/visuals.js`: generic numerical visualization of computed solution sets.
 - `web/app.js`, `web/style.css`, `web/index.html`, `web/i18n.js`: interface, styling, and Unicode-escaped translation resources.
 - `web/vendor/`: pinned CAD runtime and binary, KaTeX, Algebrite, license notices, and provenance.
 - `index.html`: standalone offline application.
