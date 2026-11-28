@@ -36,7 +36,7 @@ globalThis.SemiZeroWorkerClient = class {
     channel.worker.terminate();
     channel.worker = null;
   }
-  request(preview, data, signal) {
+  request(preview, data, signal, progress) {
     const canceled = () => new DOMException('Canceled', 'AbortError');
     if (signal?.aborted) return Promise.reject(canceled());
     const kind = preview ? 'preview' : 'solve', channel = this.channels[kind];
@@ -66,7 +66,7 @@ globalThis.SemiZeroWorkerClient = class {
         }
       };
       const abort = () => finish(canceled(), undefined, true);
-      channel.pending = {finish, cancel: abort};
+      channel.pending = {finish, cancel: abort, progress};
       signal?.addEventListener('abort', abort, {once: true});
       timer = setTimeout(() => finish(this.error('The calculation exceeded 30 seconds. Simplify the expression or parameters and try again.'), undefined, true), this.timeout);
       try {
@@ -80,6 +80,10 @@ globalThis.SemiZeroWorkerClient = class {
           worker.onmessage = event => {
             if (channel.worker !== worker) return;
             const message = event.data;
+            if (typeof message.progress === 'string') {
+              channel.pending?.progress?.(message.progress);
+              return;
+            }
             const failed = !!message.error || (!preview && message.result?.computed !== true);
             channel.pending?.finish(message.error ? this.error(message.errorKey, message.errorParams) : null, message.result, failed);
           };
@@ -89,7 +93,7 @@ globalThis.SemiZeroWorkerClient = class {
             else this.stop(channel);
           };
         }
-        channel.worker.postMessage({data, preview});
+        channel.worker.postMessage({data, preview, progress: !preview && typeof progress === 'function'});
       } catch (error) { finish(error, undefined, true); }
     });
   }

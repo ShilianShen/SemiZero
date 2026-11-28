@@ -37,7 +37,12 @@ function fixture(options = {maxCacheEntries: 0}) {
 async function lifecycle() {
   const {client, workers, urls, timers, reads} = fixture();
   const controller = new AbortController();
-  let result = client.request(false, {formula: 'x=0'}, controller.signal);
+  const progress=[];
+  let result = client.request(false, {formula: 'x=0'}, controller.signal, key=>progress.push(key));
+  assert.equal(workers[0].messages[0].progress,true);
+  workers[0].reply({progress:'Projecting polynomials'});
+  assert.deepEqual(progress,['Projecting polynomials']);
+  assert.equal(timers.size,1,'Progress does not settle the request or reset its timeout');
   workers[0].reply({result: {computed: true, value: 1}});
   assert.equal((await result).value, 1);
   controller.abort();
@@ -218,12 +223,16 @@ async function offline() {
     },
   };
   vm.createContext(context); vm.runInContext(clientSource, context);
+  vm.runInContext(scripts[1],context);
   const client = new context.SemiZeroWorkerClient({source: kind => sources.parser + '\n;\n' + sources[kind === 'solve' ? 'solver' : kind], error});
   try {
-    const solve = client.request(false, {formula: 'exists y: (y^2=x)'});
+    const phases=[];
+    const solve = client.request(false, {formula: 'exists y: (y^2=x)'},undefined,key=>phases.push(key));
     const preview = await client.request(true, {formula: 'forall t: (t^2>=0)'});
     assert.deepEqual(preview.freeVariables, []);
     assert.equal((await solve).computed, true);
+    for(const key of ['Loading exact engine','Initializing exact engine','Projecting polynomials','Isolating roots and lifting','Constructing the result','Formatting the result']) assert.ok(phases.includes(key),`Missing real engine phase: ${key}`);
+    for(const key of phases) assert.ok(context.SemiZeroI18n.keys.includes(key),`Missing phase translation: ${key}`);
     const alternating = await client.request(false, {formula: 'exists y: (forall z: (y^2 <= 2 and z^2 + y >= x))', parameters: 'a=sqrt(2)'});
     assert.equal(alternating.computed, true);
     assert.equal(alternating.result, '\\left(-\\infty,\\;\\sqrt{2}\\right]');

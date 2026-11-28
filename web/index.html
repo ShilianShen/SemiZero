@@ -11,6 +11,7 @@
   <script defer src="vendor/katex.min.js"></script>
   <script defer src="i18n.js"></script>
   <script defer src="worker-client.js"></script>
+  <script defer src="math.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -29,7 +30,6 @@
         <h1 id="title" data-i18n="Real closed field formulas">Real closed field formulas</h1>
         <p><span data-i18n="Enter polynomial relations, logical connectives, and quantifiers.">Enter polynomial relations, logical connectives, and quantifiers.</span><br class="desktop-break"><span data-i18n="Free variables define a set; closed sentences have a truth value.">Free variables define a set; closed sentences have a truth value.</span></p>
       </div>
-      <div class="construct" aria-hidden="true"><span class="construct-ring"></span><span class="construct-bar"></span><span class="construct-label">&#934;</span></div>
     </section>
 
     <details id="definitions" class="definitions">
@@ -51,11 +51,14 @@
           <label for="formula" data-i18n="First-order formula with real algebraic parameters">First-order formula with real algebraic parameters</label>
           <div class="expression-input"><span aria-hidden="true">&#934;:</span><textarea id="formula" name="formula" rows="3" maxlength="2400" spellcheck="false" autocomplete="off">x^2 <= a and y >= 0</textarea></div>
           <p class="field-hint" data-i18n="Variables are inferred. Define only fixed constants in the parameter field.">Variables are inferred. Define only fixed constants in the parameter field.</p>
-          <p class="field-hint" data-i18n="Use and, or, not, -&gt;, &lt;-&gt;; write quantifiers as exists y: (...) or forall y: (...).">Use and, or, not, -&gt;, &lt;-&gt;; write quantifiers as exists y: (...) or forall y: (...).</p>
-          <label for="parameters"><span data-i18n="Algebraic parameters">Algebraic parameters</span> <span class="label-hint" data-i18n="Optional / one per line">Optional / one per line</span></label>
-          <textarea id="parameters" name="parameters" rows="3" spellcheck="false" maxlength="1200" placeholder="a = sqrt(2)">a = sqrt(2)</textarea>
+          <p class="field-hint" data-i18n="Use and, or, not, -&gt; or =&gt;, &lt;-&gt;; write quantifiers as exists y: (...) or forall y: (...).">Use and, or, not, -&gt; or =&gt;, &lt;-&gt;; write quantifiers as exists y: (...) or forall y: (...).</p>
+          <details id="parameter-section" class="parameter-section" open>
+            <summary><span data-i18n="Algebraic parameters">Algebraic parameters</span> <span class="label-hint" data-i18n="Optional / one per line">Optional / one per line</span></summary>
+            <label class="sr-only" for="parameters" data-i18n="Algebraic parameters">Algebraic parameters</label>
+            <textarea id="parameters" name="parameters" rows="2" spellcheck="false" maxlength="1200" placeholder="a = sqrt(2)">a = sqrt(2)</textarea>
+          </details>
           <div class="preview-box"><div class="preview-label"><span data-i18n="Formula preview">Formula preview</span><span id="preview-status">Parsing</span></div><div id="formula-preview" class="math preview-math" aria-live="polite"></div><p id="variable-summary" class="field-hint" aria-live="polite"></p><div id="parameter-preview" class="math parameter-math"></div></div>
-          <button id="solve-button" class="primary-button" type="submit"><span>Check and solve</span><span aria-hidden="true">＋</span></button>
+          <div class="solve-actions"><button id="solve-button" class="primary-button" type="submit"><span>Check and solve</span></button><button id="stop-button" class="stop-button" type="button" hidden data-i18n="Stop calculation">Stop calculation</button></div>
           <p class="submit-hint" data-i18n="All variables range over the reals. Put restrictions in the formula.">All variables range over the reals. Put restrictions in the formula.</p>
         </form>
         <div class="examples"><h3 data-i18n="Examples">Examples</h3><div class="example-list">
@@ -74,10 +77,11 @@
 
       <div class="output-panel">
         <div class="panel-head"><h2 data-i18n="Solution process">Solution process</h2><span class="status-tag" id="result-status" aria-live="polite">Awaiting input</span></div>
+        <div id="calculation-progress" class="calculation-progress" role="status" hidden><span class="activity-indicator" aria-hidden="true"></span><span id="calculation-phase"></span></div>
         <div id="error-box" class="error-box" role="alert" hidden></div>
-        <div id="empty-state" class="empty-state"><div class="empty-symbol" aria-hidden="true">∅</div><h3 data-i18n="No result">No result</h3><p><span data-i18n="Enter a formula and select Check and solve.">Enter a formula and select Check and solve.</span><br><span data-i18n="Conditions, solution steps, and results appear here.">Conditions, solution steps, and results appear here.</span></p><div class="empty-flow"><span data-i18n="Extract polynomials">Extract polynomials</span> · <span data-i18n="Construct cell decomposition">Construct cell decomposition</span> · <span data-i18n="Determine truth values">Determine truth values</span> · <span data-i18n="Eliminate quantifiers">Eliminate quantifiers</span></div></div>
-        <div id="solution" hidden><div class="result-card"><div class="result-top"><span data-i18n="Result">Result</span><button id="copy-result" type="button" data-i18n-title="Copy the result as LaTeX" title="Copy the result as LaTeX">Copy LaTeX</button></div><div id="result-math" class="math result-math"></div><div id="qe-result" hidden><p class="field-hint" data-i18n="Equivalent quantifier-free formula">Equivalent quantifier-free formula</p><div id="qe-math" class="math step-math"></div></div><p id="result-explanation" class="field-hint"></p><div id="approximations" class="approximations"></div><textarea id="copy-source" readonly hidden data-i18n-aria-label="Result LaTeX source" aria-label="Result LaTeX source"></textarea></div>
-          <div class="step-toolbar"><span><span data-i18n="Solution steps">Solution steps</span> <b id="step-count">0 / 4</b></span><button id="show-all" type="button">Show all steps</button></div><ol id="steps" class="steps"></ol><button id="next-step" class="next-button" type="button" data-i18n="Next step">Next step</button>
+        <div id="empty-state" class="empty-state"><h3 id="empty-title" data-i18n="Not calculated yet">Not calculated yet</h3><p><span data-i18n="Enter a formula and select Check and solve.">Enter a formula and select Check and solve.</span><br><span data-i18n="Conditions, solution steps, and results appear here.">Conditions, solution steps, and results appear here.</span></p><div class="empty-flow"><span data-i18n="Extract polynomials">Extract polynomials</span> · <span data-i18n="Construct cell decomposition">Construct cell decomposition</span> · <span data-i18n="Determine truth values">Determine truth values</span> · <span data-i18n="Eliminate quantifiers">Eliminate quantifiers</span></div></div>
+        <div id="solution" hidden><div id="result-card" class="result-card"><div class="result-top"><span data-i18n="Result">Result</span><button id="copy-result" type="button" data-i18n-title="Copy the result as LaTeX" title="Copy the result as LaTeX">Copy LaTeX</button></div><div id="result-math" class="math result-math"></div><details id="qe-result" class="result-equivalence" hidden><summary data-i18n="Equivalent quantifier-free formula">Equivalent quantifier-free formula</summary><div class="equivalence-tools"><button id="copy-qe" type="button" data-i18n-title="Copy the equivalent formula as LaTeX" title="Copy the equivalent formula as LaTeX">Copy LaTeX</button></div><div id="qe-math" class="math step-math"></div><textarea id="copy-qe-source" readonly hidden data-i18n-aria-label="Equivalent formula LaTeX source" aria-label="Equivalent formula LaTeX source"></textarea></details><p id="result-explanation" class="field-hint"></p><div id="approximations" class="approximations"></div><textarea id="copy-source" readonly hidden data-i18n-aria-label="Result LaTeX source" aria-label="Result LaTeX source"></textarea></div>
+          <div class="step-toolbar"><span><span data-i18n="Solution steps">Solution steps</span> <b id="step-count">0 / 4</b></span><button id="show-all" type="button">Show all steps</button></div><ol id="steps" class="steps"></ol><button id="next-step" class="next-button" type="button" data-i18n="Reveal next step">Reveal next step</button>
         </div>
       </div>
     </section>

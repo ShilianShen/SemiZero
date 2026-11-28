@@ -17,7 +17,8 @@ const examples = {
 let lastPreview = null;
 let previewTimer, previewRequest, solveRequest, revision = 0, lastResult = null, visibleSteps = 0;
 let previewKey = 'Parsing', previewError = null, solveError = null;
-let statusKey = 'Awaiting input', statusState = '', copyKey = 'Copy LaTeX';
+let statusKey = 'Awaiting input', statusState = '', copyKey = 'Copy LaTeX', copyQeKey = 'Copy LaTeX';
+let phaseKey = 'Starting calculation', emptyKey = 'Not calculated yet', qeRenderedResult = null;
 let stepResult = null, stepLocale = null, stepNodes = [], stepTranslations = [];
 const payload = () => Object.fromEntries(new FormData(form));
 
@@ -32,7 +33,7 @@ function errorText(error) {
 }
 function math(element, latex) {
   if (window.katex) {
-    window.katex.render(latex, element, { displayMode: true, throwOnError: false, trust: false, strict: 'ignore' });
+    window.katex.render(window.SemiZeroMath.layout(latex), element, { displayMode: true, throwOnError: false, trust: false, strict: 'ignore' });
   } else element.textContent = latex;
 }
 const workerClient = new window.SemiZeroWorkerClient({
@@ -42,8 +43,30 @@ const workerClient = new window.SemiZeroWorkerClient({
   },
   error: calculationError,
 });
-const request = (path, data, signal) => workerClient.request(path.endsWith('preview'), data, signal);
+const request = (path, data, signal, progress) => workerClient.request(path.endsWith('preview'), data, signal, progress);
 window.addEventListener('pagehide', () => workerClient.dispose());
+function resizeInputs(foldParameters = false) {
+  const parameterSection = $('#parameter-section');
+  if (foldParameters) parameterSection.open = !!form.elements.parameters.value.trim();
+  for (const [element, min, max] of [[form.elements.formula,110,360],[form.elements.parameters,70,200]]) {
+    element.style.height = 'auto';
+    element.style.height = `${Math.max(min,Math.min(max,element.scrollHeight))}px`;
+    element.style.overflowY = element.scrollHeight > max ? 'auto' : 'hidden';
+  }
+}
+function busy(value) {
+  $('#solve-button').disabled = value;
+  $('#solve-button span').textContent = t(value ? 'Checking and solving...' : 'Check and solve');
+  $('#stop-button').hidden = !value;
+  $('#calculation-progress').hidden = !value;
+}
+function phase(key) {
+  phaseKey = key; $('#calculation-phase').textContent = t(key);
+}
+function showEmpty(key = 'Not calculated yet') {
+  emptyKey = key; $('#empty-title').textContent = t(key);
+  $('#empty-state').hidden = false;
+}
 function status(key, state = '') {
   statusKey = key; statusState = state;
   $('#result-status').textContent = t(key);
@@ -67,7 +90,7 @@ function resetSteps() {
   stepResult = null; stepLocale = null; stepNodes = []; stepTranslations = [];
   $('#steps').replaceChildren();
 }
-function appendStepDetails(parent, details = []) {
+function appendDetailRows(parent, details = []) {
   for (const detail of details) {
     if (detail.text) {
       const description = document.createElement('p'); description.className = 'cell-description';
@@ -79,6 +102,21 @@ function appendStepDetails(parent, details = []) {
     }
   }
 }
+function appendStepDetails(parent, details = [], text = '', latex = '') {
+  if (!details.length && !text && !latex) return;
+  const disclosure = document.createElement('details'); disclosure.className = 'step-details';
+  const summary = stepText(document.createElement('summary'), 'Details');
+  const body = document.createElement('div'); body.className = 'step-details-body';
+  let rendered = false;
+  disclosure.addEventListener('toggle', () => {
+    if (!disclosure.open || rendered) return;
+    rendered = true;
+    if (text) { const description = stepText(document.createElement('p'), text); body.append(description); }
+    if (latex) { const row = document.createElement('div'); row.className = 'math step-math'; math(row, latex); body.append(row); }
+    appendDetailRows(body, details);
+  });
+  disclosure.append(summary, body); parent.append(disclosure);
+}
 function renderDecompositionTree(nodes) {
   const list = document.createElement('ol'); list.className = 'decomposition-tree';
   for (const node of nodes) {
@@ -88,9 +126,8 @@ function renderDecompositionTree(nodes) {
     const state = document.createElement('span'); state.className = 'step-state'; state.dataset.state = node.state;
     stepText(state, {done:'Completed',skipped:'Not required',blocked:'Blocked',pending:'Not reached'}[node.state]);
     title.append(state); item.append(title);
-    if (node.text) { const text = document.createElement('p'); stepText(text, node.text); item.append(text); }
     if (node.latex) { const formula = document.createElement('div'); formula.className = 'math step-math'; math(formula, node.latex); item.append(formula); }
-    appendStepDetails(item, node.details);
+    appendStepDetails(item, node.details, node.text);
     if (node.children?.length) item.append(renderDecompositionTree(node.children));
     list.append(item);
   }
@@ -114,14 +151,16 @@ function renderSteps() {
     const title = document.createElement('h3');
     title.append(stepText(document.createElement('span'), step.title));
     const text = stepText(document.createElement('p'), step.text);
-    const formula = document.createElement('div'); formula.className = 'math step-math';
-    math(formula, step.latex);
     const state = document.createElement('span');
     state.className = 'step-state'; state.dataset.state = step.state;
     stepText(state, {done:'Completed',skipped:'Not required',blocked:'Blocked',pending:'Not reached'}[step.state]);
     title.append(state);
-    li.append(title, text, formula);
-    appendStepDetails(li, step.details);
+    li.append(title, text);
+    if (step.latex && step.latex.length < 100) {
+      const formula = document.createElement('div'); formula.className = 'math step-math';
+      math(formula, step.latex); li.append(formula);
+    }
+    appendStepDetails(li, step.details, '', step.latex?.length >= 100 ? step.latex : '');
     if (step.tree?.length) li.append(renderDecompositionTree(step.tree));
     stepNodes[index] = li;
     list.append(li);
@@ -148,11 +187,17 @@ function applyLocale(next, persist = true) {
   previewStatus(previewKey);
   $('#solve-button span').textContent = t($('#solve-button').disabled ? 'Checking and solving...' : 'Check and solve');
   $('#copy-result').textContent = t(copyKey);
+  $('#copy-qe').textContent = t(copyQeKey);
+  $('#empty-title').textContent = t(emptyKey);
+  phase(phaseKey);
   $('#show-all').textContent = t('Show all steps');
   if (previewError) $('#formula-preview').textContent = errorText(previewError);
   if (solveError) $('#error-box').textContent = errorText(solveError);
   renderVariableSummary();
-  if (lastResult) { renderSteps(); renderApproximations(); $('#result-explanation').textContent = lastResult.reason ? t(lastResult.reason) : ''; }
+  if (lastResult) {
+    renderSteps(); renderApproximations(); $('#result-explanation').textContent = lastResult.reason ? t(lastResult.reason) : '';
+    if (!lastResult.computed) $('#error-box').textContent = t(lastResult.reason);
+  }
 }
 function renderVariableSummary() {
   $('#variable-summary').textContent = !lastPreview ? '' : lastPreview.freeVariables.length ? t('Free variables: {variables}', {variables:lastPreview.freeVariables.join(', ')}) : t('Closed sentence (no free variables)');
@@ -188,17 +233,16 @@ function invalidate() {
   revision++;
   solveRequest?.abort(); previewRequest?.abort();
   lastPreview = null; renderVariableSummary();
-  lastResult = null; solveError = null; copyKey = 'Copy LaTeX';
+  lastResult = null; solveError = null; copyKey = copyQeKey = 'Copy LaTeX';
   resetSteps();
   if (previewError) $('#formula-preview').textContent = '';
   previewError = null;
   previewStatus('Parsing');
   $('#solution').hidden = true;
-  $('#empty-state').hidden = false;
+  showEmpty(); resizeInputs();
   $('#error-box').hidden = true;
   $('#copy-source').hidden = true;
-  $('#solve-button').disabled = false;
-  $('#solve-button span').textContent = t('Check and solve');
+  busy(false);
   status('Ready to solve');
   clearTimeout(previewTimer);
   previewTimer = setTimeout(preview, 400);
@@ -213,25 +257,31 @@ form.addEventListener('submit', async event => {
   if (!lastPreview) preview();
   lastResult = null; solveError = null;
   resetSteps();
-  $('#solve-button').disabled = true;
-  $('#solve-button span').textContent = t('Checking and solving...');
+  busy(true); phase('Starting calculation');
   $('#error-box').hidden = true;
   $('#solution').hidden = true;
   $('#empty-state').hidden = true;
   status('Computing');
   try {
-    const result = await request('/api/solve', payload(), solveRequest.signal);
+    const signal = solveRequest.signal;
+    const result = await request('/api/solve', payload(), signal, key => {
+      if (currentRevision === revision && !signal.aborted) phase(key);
+    });
     if (currentRevision !== revision) return;
-    lastResult = result; visibleSteps = 1; copyKey = 'Copy LaTeX';
-    math($('#result-math'), `${result.resultLabel} = ${result.result}`);
+    lastResult = result; visibleSteps = 1; copyKey = copyQeKey = 'Copy LaTeX';
+    $('#result-card').hidden = !result.computed;
+    if (result.computed) math($('#result-math'), `${result.resultLabel} = ${result.result}`);
+    else { $('#error-box').hidden = false; $('#error-box').textContent = t(result.reason); }
     $('#qe-result').hidden = !result.computed || !result.quantifierFree;
-    if (!$('#qe-result').hidden) math($('#qe-math'), `${result.signature}\\iff ${result.quantifierFree}`);
+    $('#qe-result').open = false; qeRenderedResult = null; $('#qe-math').textContent = '';
     renderApproximations();
     $('#copy-result').textContent = t(copyKey);
+    $('#copy-qe').textContent = t(copyQeKey);
     $('#copy-source').hidden = true;
+    $('#copy-qe-source').hidden = true;
     $('#solution').hidden = false;
     $('#result-explanation').textContent = result.reason ? t(result.reason) : '';
-    status(!result.computed ? 'Not computed' : result.truth === true ? 'True' : result.truth === false ? 'False' : result.empty ? 'Empty set' : 'Computed', result.computed ? 'done' : '');
+    status(!result.computed ? 'Not computed' : result.truth === true ? 'True' : result.truth === false ? 'False' : result.empty ? 'Empty set' : 'Computed', result.computed ? 'done' : 'blocked');
     renderSteps();
   } catch (error) {
     if (error.name === 'AbortError' || currentRevision !== revision) return;
@@ -239,35 +289,52 @@ form.addEventListener('submit', async event => {
     $('#error-box').hidden = false;
     $('#error-box').textContent = errorText(error);
     status('Unable to solve', 'error');
-    $('#empty-state').hidden = false;
+    $('#empty-state').hidden = true;
   } finally {
     if (currentRevision === revision) {
-      $('#solve-button').disabled = false;
-      $('#solve-button span').textContent = t('Check and solve');
+      busy(false);
     }
   }
 });
 document.querySelectorAll('[data-example]').forEach(button => button.addEventListener('click', () => {
   Object.entries(examples[button.dataset.example]).forEach(([name, value]) => { form.elements[name].value = value; });
+  resizeInputs(true); form.elements.formula.scrollTop = 0;
   invalidate(); form.elements.formula.focus();
 }));
 $('#next-step').addEventListener('click', () => { if (lastResult) { visibleSteps++; renderSteps(); } });
 $('#show-all').addEventListener('click', () => { if (lastResult) { visibleSteps = visibleSteps === lastResult.steps.length ? 1 : lastResult.steps.length; renderSteps(); } });
-$('#copy-result').addEventListener('click', async () => {
+async function copyLatex(equivalent = false) {
   if (!lastResult) return;
-  const captured = lastResult, text = `${captured.resultLabel} = ${captured.result}`;
+  const captured = lastResult, text = equivalent ? `${captured.signature}\\iff ${captured.quantifierFree}` : `${captured.resultLabel} = ${captured.result}`;
+  let key;
   try {
     await navigator.clipboard.writeText(text);
     if (lastResult !== captured) return;
-    copyKey = 'Copied';
+    key = 'Copied';
   } catch {
     if (lastResult !== captured) return;
-    const source = $('#copy-source');
+    const source = $(equivalent ? '#copy-qe-source' : '#copy-source');
     source.hidden = false; source.value = text;
     source.focus(); source.select();
-    copyKey = 'Copy the selected source below';
+    key = 'Copy the selected source below';
   }
-  $('#copy-result').textContent = t(copyKey);
+  if (equivalent) copyQeKey = key; else copyKey = key;
+  $(equivalent ? '#copy-qe' : '#copy-result').textContent = t(key);
+}
+$('#copy-result').addEventListener('click', () => copyLatex());
+$('#copy-qe').addEventListener('click', () => copyLatex(true));
+$('#qe-result').addEventListener('toggle', () => {
+  if (!$('#qe-result').open || $('#qe-result').hidden || !lastResult || qeRenderedResult === lastResult) return;
+  math($('#qe-math'), `${lastResult.signature}\\iff ${lastResult.quantifierFree}`);
+  qeRenderedResult = lastResult;
+});
+$('#parameter-section').addEventListener('toggle', () => resizeInputs());
+window.addEventListener('resize', () => resizeInputs());
+$('#stop-button').addEventListener('click', () => {
+  if (!$('#solve-button').disabled) return;
+  solveRequest?.abort(); busy(false);
+  status('Calculation stopped'); showEmpty('Calculation stopped');
+  $('#solve-button').focus();
 });
 $('#language').addEventListener('change', event => applyLocale(event.target.value));
 document.querySelectorAll('a[href="#definitions"]').forEach(link => link.addEventListener('click', () => {
@@ -275,4 +342,5 @@ document.querySelectorAll('a[href="#definitions"]').forEach(link => link.addEven
 }));
 document.querySelectorAll('[data-definition-math]').forEach(element => math(element, element.dataset.definitionMath));
 applyLocale(locale, false);
+resizeInputs(true);
 preview();

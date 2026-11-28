@@ -14,7 +14,9 @@ Repeated identical inputs can reuse successful results from a session-local LRU 
 
 English (`en-US`) and Simplified Chinese (`zh-CN`) are supported. The initial language follows the browser preference; manual selection is saved when local storage is available. Changing language preserves inputs, results, and expanded steps.
 
-Step expansion renders only newly revealed content. Collapsing and re-expanding reuses existing formula nodes; changing language updates step text without rendering the mathematics again.
+The input editor grows with multiline formulas up to a height limit. An empty parameter editor is collapsed when an example is selected. The main result stays visible while its equivalent quantifier-free formula is available in a separate disclosure with its own LaTeX copy action. Long formulas allow line breaks at mathematical operators while preserving their symbols and grouping; horizontal scrolling remains available for indivisible expressions.
+
+Step expansion renders only newly revealed content. The recursive projection and lifting structure remains visible, while polynomial lists, sample data, and long formulas are rendered on demand inside details. Collapsing and re-expanding reuses existing formula nodes; changing language updates step text without rendering the mathematics again. During a calculation, actual engine phases are shown and **Stop calculation** terminates the active worker. An incomplete run shows its reason and partial steps without presenting an unevaluated set as a computed result.
 
 ## Input and examples
 
@@ -136,9 +138,10 @@ node tests/test_cad.cjs
 node tests/test_worker_client.cjs
 node tests/test_simplify.cjs
 node tests/test_steps.cjs
+node tests/test_math.cjs
 ```
 
-`test_standalone.cjs` checks the parser, compact formatter, formulas, translations, packaging, lightweight preview, and an isolated CAD worker. `test_cad.cjs` exercises the actual shipped WebAssembly engine, with network access disabled, including coupled comparisons, alternating quantifiers, higher degrees, algebraic constants, degeneracy, recursive trace order, resource failure, and equivalence checks on emitted formulas and simplifications. `test_worker_client.cjs` checks worker reuse, preview isolation, cancellation, timeout, failure recovery, bounded result caching, cleanup, and offline integration with the shipped engine. `test_simplify.cjs` checks sign merging against exhaustive sign assignments, zero boundaries, batch budgets, dependent constraint removal, and rejection or budget fallback behavior. `test_steps.cjs` checks incremental rendering, node reuse, locale updates, and invalidation through the app's actual event handlers using a minimal DOM.
+`test_standalone.cjs` checks the parser, compact formatter, formulas, translations, packaging, lightweight preview, and an isolated CAD worker. `test_cad.cjs` exercises the actual shipped WebAssembly engine, with network access disabled, including coupled comparisons, alternating quantifiers, higher degrees, algebraic constants, degeneracy, recursive trace order, resource failure, and equivalence checks on emitted formulas and simplifications. `test_worker_client.cjs` checks worker reuse, preview isolation, cancellation, timeout, failure recovery, bounded result caching, real progress messages, cleanup, and offline integration with the shipped engine. `test_simplify.cjs` checks sign merging against exhaustive sign assignments, zero boundaries, batch budgets, dependent constraint removal, and rejection or budget fallback behavior. `test_steps.cjs` checks lazy rendering, node reuse, locale updates, copy actions, multiline input, progress, stop, and incomplete-result states through the app's actual event handlers using a minimal DOM. `test_math.cjs` verifies that breakable formulas preserve mathematical symbols and grouping with the bundled KaTeX renderer.
 
 - `web/solver.js`: bounded input parser, exact constant preprocessing, safe CAD serialization, and optional compact interval formatting.
 - `web/cad.red`: Redlog CAD entry point, bounded trace export, and derivative-factor augmentation.
@@ -146,6 +149,7 @@ node tests/test_steps.cjs
 - `web/simplify.js`: bounded simplification candidates with exact CAD certification.
 - `web/worker.js`: computation-thread entry point.
 - `web/preview-worker.js`, `web/worker-client.js`: lightweight preview entry point and reusable worker management.
+- `web/math.js`: breakable formula display without changing copied LaTeX or computation.
 - `web/app.js`, `web/style.css`, `web/index.html`, `web/i18n.js`: interface, styling, and Unicode-escaped translation resources.
 - `web/vendor/`: pinned CAD runtime and binary, KaTeX, Algebrite, license notices, and provenance.
 - `index.html`: standalone offline application.

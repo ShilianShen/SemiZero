@@ -185,7 +185,23 @@ globalThis.SemiZeroI18n = (() => {
   "Construct an equivalent quantifier-free formula from the truth-invariant CAD. No remaining quantified variables or additional assumptions are accepted as a solved result.": "\u4ece\u771f\u503c\u4e0d\u53d8\u7684 CAD \u6784\u9020\u7b49\u4ef7\u65e0\u91cf\u8bcd\u516c\u5f0f\u3002\u4ecd\u542b\u91cf\u8bcd\u53d8\u91cf\u6216\u9644\u5e26\u989d\u5916\u5047\u8bbe\u7684\u7ed3\u679c\u4e0d\u4f1a\u6807\u4e3a\u6c42\u89e3\u5b8c\u6210\u3002",
   "Each row describes an exact sample point and its isolating interval, rather than the full bounds of a cell.": "\u6bcf\u884c\u63cf\u8ff0\u4e00\u4e2a\u7cbe\u786e\u6837\u672c\u70b9\u53ca\u5176\u9694\u79bb\u533a\u95f4\uff0c\u4e0d\u8868\u793a\u8be5\u80de\u8154\u7684\u5b8c\u6574\u8fb9\u754c\u3002",
   "Equivalent quantifier-free formula": "\u7b49\u4ef7\u65e0\u91cf\u8bcd\u516c\u5f0f",
-  "Formula terms support integer powers from -32 to 32. Negative powers require constant bases.": "\u516c\u5f0f\u9879\u652f\u6301 -32 \u81f3 32 \u7684\u6574\u6570\u6b21\u5e42\uff1b\u8d1f\u6b21\u5e42\u7684\u5e95\u6570\u987b\u4e3a\u5e38\u6570\u3002"
+  "Formula terms support integer powers from -32 to 32. Negative powers require constant bases.": "\u516c\u5f0f\u9879\u652f\u6301 -32 \u81f3 32 \u7684\u6574\u6570\u6b21\u5e42\uff1b\u8d1f\u6b21\u5e42\u7684\u5e95\u6570\u987b\u4e3a\u5e38\u6570\u3002",
+  "Not calculated yet": "\u5c1a\u672a\u8ba1\u7b97",
+  "Starting calculation": "\u51c6\u5907\u8ba1\u7b97",
+  "Stop calculation": "\u505c\u6b62\u8ba1\u7b97",
+  "Calculation stopped": "\u8ba1\u7b97\u5df2\u505c\u6b62",
+  "Details": "\u8be6\u60c5",
+  "Reveal next step": "\u5c55\u5f00\u4e0b\u4e00\u6b65",
+  "Copy the equivalent formula as LaTeX": "\u590d\u5236\u7b49\u4ef7\u516c\u5f0f\u7684 LaTeX",
+  "Equivalent formula LaTeX source": "\u7b49\u4ef7\u516c\u5f0f\u7684 LaTeX \u6e90\u7801",
+  "Loading exact engine": "\u52a0\u8f7d\u7cbe\u786e\u8ba1\u7b97\u5f15\u64ce",
+  "Initializing exact engine": "\u521d\u59cb\u5316\u7cbe\u786e\u8ba1\u7b97\u5f15\u64ce",
+  "Projecting polynomials": "\u6295\u5f71\u591a\u9879\u5f0f",
+  "Isolating roots and lifting": "\u9694\u79bb\u5b9e\u6839\u5e76\u63d0\u5347",
+  "Constructing the result": "\u6784\u9020\u7ed3\u679c\u516c\u5f0f",
+  "Simplifying the result": "\u9a8c\u8bc1\u5e76\u7b80\u5316\u7ed3\u679c",
+  "Formatting the result": "\u6574\u7406\u7ed3\u679c\u8868\u793a",
+  "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u4f7f\u7528 and\u3001or\u3001not\u3001-> \u6216 =>\u3001<->\uff1b\u91cf\u8bcd\u5199\u4f5c exists y: (...) \u6216 forall y: (...)\u3002"
 };
   const locales = Object.freeze(['en-US', 'zh-CN']);
   function normalize(locale) {

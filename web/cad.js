@@ -78,6 +78,8 @@ globalThis.SemiZeroCAD = (() => {
           else {phase='ready';resolve();}
         }
         if(!active) return;
+        const progress={'SZ_PROGRESS_PROJECTION':'Projecting polynomials','SZ_PROGRESS_LIFTING':'Isolating roots and lifting','SZ_PROGRESS_FORMULA':'Constructing the result'}[line];
+        if(progress) {active.progress(progress);return;}
         if(line==='SZ_PAYLOAD_BEGIN') {active.collecting=true;active.payload='';return;}
         if(line==='SZ_PAYLOAD_END') {
           const request=active;active=null;
@@ -106,20 +108,21 @@ globalThis.SemiZeroCAD = (() => {
     });
     return ready;
   }
-  function execute(code) {
+  function execute(code,progress=()=>{}) {
     if(active) throw error('The CAD engine is already computing.');
     return new Promise((resolve,reject)=>{
-      active={resolve,reject,collecting:false,payload:'',diagnostic:''};
+      active={resolve,reject,collecting:false,payload:'',diagnostic:'',progress};
       runtime.input(code);
     });
   }
-  async function calculate(prepared) {
+  async function calculate(prepared,progress) {
+    progress('Initializing exact engine');
     await initialize();
     const free=Object.keys(prepared.mapping).filter(name=>prepared.mapping[name].kind==='free');
     const order=free.length?`(${free.join(' ')})`:'nil';
-    return execute(`lisp << sz_cell_count := 0; sz_saved_order := kord!*; sz_status := errorset(list('sz_run,mkquote '${prepared.input},mkquote '${order}),t,t); setkorder sz_saved_order; if atom sz_status then prin2t "SZ_CAD_FAILURE" >>$`);
+    return execute(`lisp << sz_cell_count := 0; sz_saved_order := kord!*; sz_status := errorset(list('sz_run,mkquote '${prepared.input},mkquote '${order}),t,t); setkorder sz_saved_order; if atom sz_status then prin2t "SZ_CAD_FAILURE" >>$`,progress);
   }
-  async function makeResult(prepared,packet) {
+  async function makeResult(prepared,packet,progress) {
     if(!Array.isArray(packet)||packet[0]!=='semizero') throw error('CAD returned an invalid exact result.');
     const [,rawVars,rawFactors,rawCells,qe,theory,quantifiers]=packet;
     if(theory!=='nil' && (!Array.isArray(theory)||theory.length)) throw error('CAD returned a conditional result instead of unconditional quantifier elimination.');
@@ -131,6 +134,7 @@ globalThis.SemiZeroCAD = (() => {
     if(Array.from(qeSymbols).some(name=>mapping[name]?.kind!=='free')) throw error('CAD did not eliminate every quantifier.',JSON.stringify(qe));
     let displayFormula=qe,simplificationChecks=0;
     if(prepared.boundVariables.length && prepared.freeVariables.length>1 && prepared.freeVariables.length<=3) {
+      progress('Simplifying the result');
       const prefix=value=>Array.isArray(value)?`(${value.map(prefix).join(' ')})`:value;
       const simplified=await SemiZeroSimplify.simplify(qe,{
         verify:async proposition=>(await execute(`lisp sz_check('${prefix(proposition)})$`))==='true',
@@ -186,6 +190,7 @@ globalThis.SemiZeroCAD = (() => {
     let result=closed?quantifierFree:qe==='false'?'\\varnothing':qe==='true'?space:`\\left\\{${tuple}\\in${space}: ${quantifierFree}\\right\\}`;
     let finite=qe==='false'?true:qe==='true'&&free.length?false:null,approximations=[];
     if(free.length===1) {
+      progress('Formatting the result');
       try {
         const formatted=SemiZero.formatSeparable({formula:`(${source}) and ${free[0]}=${free[0]}`});
         if(formatted.computed) {result=formatted.result;finite=formatted.finite;approximations=formatted.approximations;}
@@ -195,9 +200,10 @@ globalThis.SemiZeroCAD = (() => {
       cad:{variables:vars,factors,quantifiers:list(quantifiers),cells:allCells,visitedCounts:levels.map(c=>c.length),projection:'Hong',partial:true,simplificationChecks},
       simplifiedSource:asciiFormula(displayFormula,mapping)};
   }
-  async function solve(data) {
+  async function solve(data,progress=()=>{}) {
+    progress('Extract polynomials');
     const prepared=SemiZero.cadInput(data);
-    try {return await makeResult(prepared,await calculate(prepared));}
+    try {return await makeResult(prepared,await calculate(prepared,progress),progress);}
     catch(e) {
       const reason=e.key||'CAD could not certify a quantifier-free result.';
       const tuple=prepared.freeVariables.join(','),n=prepared.freeVariables.length;

@@ -12,12 +12,14 @@ async function prepareCadResources() {
 }
 // END_SOURCE_ASSETS
 self.onmessage = async event => {
+  const progress = event.data.progress ? key => self.postMessage({progress:key}) : () => {};
   try {
     let result;
     if (event.data.preview) result = SemiZero.preview(event.data.data);
     else {
+      progress('Loading exact engine');
       await prepareCadResources();
-      result = await SemiZeroCAD.solve(event.data.data);
+      result = await SemiZeroCAD.solve(event.data.data, progress);
     }
     self.postMessage({result});
   } catch (error) {
