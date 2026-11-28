@@ -7,10 +7,11 @@ try { savedLocale = localStorage.getItem(storageKey); } catch { /* Storage may b
 let locale = i18n.detect(savedLocale, navigator.languages || [navigator.language]);
 const t = (key, params) => i18n.t(key, locale, params);
 const examples = {
-  algebraic: { expression: 'x^2 - a', variable: 'x', parameters: 'a = sqrt(2)', domain: 'x >= 0' },
-  rational: { expression: '(x^2 - 1)/(x - 1)', variable: 'x', parameters: '', domain: 'R' },
-  empty: { expression: 'x^2 + 1', variable: 'x', parameters: '', domain: 'R' },
-  identity: { expression: '(x - 1)/(x - 1) - 1', variable: 'x', parameters: '', domain: 'R' },
+  algebraic: {formula:'y = x^2 - a and x >= 0',parameters:'a = sqrt(2)'},
+  rational: {formula:'(x-1)*y = x^2-1 and x != 1',parameters:''},
+  empty: {formula:'y = x^2 + 1',parameters:''},
+  identity: {formula:'y = 0 and -1 <= x <= 1',parameters:''},
+  piecewise: {formula:'(y=x and x>=0) or (y=-x and x<0)',parameters:''},
 };
 let previewTimer, previewRequest, solveRequest, revision = 0, lastResult = null, visibleSteps = 0;
 let previewKey = 'Parsing', previewError = null, solveError = null;
@@ -74,7 +75,7 @@ function previewStatus(key) {
 }
 function renderApproximations() {
   $('#approximations').textContent = lastResult.approximations.map((r, i) =>
-    `${form.elements.variable.value}${lastResult.approximations.length > 1 ? i + 1 : ''} ≈ ${t(r.decimal)}`
+    `x${lastResult.approximations.length > 1 ? i + 1 : ''} ≈ ${t(r.decimal)}`
   ).join('    /    ');
 }
 function renderSteps() {
@@ -125,9 +126,9 @@ async function preview() {
   try {
     const result = await request('/api/preview', payload(), previewRequest.signal);
     if (currentRevision !== revision) return;
-    math($('#formula-preview'), `F(${form.elements.variable.value}) = ${result.formula}`);
+    math($('#formula-preview'), `\\Phi(x,y)\\;:\\;${result.formula}`);
     const params = result.parameters.map(p => `${p.name} = ${p.latex}`);
-    math($('#parameter-preview'), [...params, `\\Omega_0 = ${result.domain}`].join(',\\quad '));
+    math($('#parameter-preview'), params.join(',\\quad '));
     previewStatus('Syntax parsed');
   } catch (error) {
     if (error.name === 'AbortError' || currentRevision !== revision) return;
@@ -181,7 +182,7 @@ form.addEventListener('submit', async event => {
     $('#copy-result').textContent = t(copyKey);
     $('#copy-source').hidden = true;
     $('#solution').hidden = false;
-    status(result.empty ? 'No real roots' : 'Solved', 'done');
+    status(result.empty ? 'No real roots' : 'Computed', 'done');
     renderSteps();
   } catch (error) {
     if (error.name === 'AbortError' || currentRevision !== revision) return;
@@ -199,7 +200,7 @@ form.addEventListener('submit', async event => {
 });
 document.querySelectorAll('[data-example]').forEach(button => button.addEventListener('click', () => {
   Object.entries(examples[button.dataset.example]).forEach(([name, value]) => { form.elements[name].value = value; });
-  invalidate(); form.elements.expression.focus();
+  invalidate(); form.elements.formula.focus();
 }));
 $('#next-step').addEventListener('click', () => { if (lastResult) { visibleSteps++; renderSteps(); } });
 $('#show-all').addEventListener('click', () => { if (lastResult) { visibleSteps = visibleSteps === lastResult.steps.length ? 1 : lastResult.steps.length; renderSteps(); } });

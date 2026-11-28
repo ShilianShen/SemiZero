@@ -56,61 +56,90 @@ const solve = data => {
   if (context.reply.error) throw new Error(context.reply.error);
   const result = context.reply.result;
   for (const step of result.steps) { checkTranslation(step.title); checkTranslation(step.text); }
-  for (const formula of [result.formula,result.domain,result.result,...result.steps.map(s=>s.latex)]) {
+  for (const formula of [result.formula,result.projected,result.result,...result.steps.map(s=>s.latex)]) {
     context.katex.renderToString(formula, {throwOnError:true}); formulas++;
   }
   cases++;
   return result;
 };
-const roots = (expression, expected, options={}) => {
-  const actual = solve({expression,...options});
-  assert.deepEqual(Array.from(actual.approximations, r=>r.exact), expected.map(s=>context.Algebrite.run(`printlatex(simplify(${s}))`)), expression);
+const finite = (formula, expected, options={}) => {
+  const actual=solve({formula,...options});
+  assert.equal(actual.finite,true,formula);
+  assert.deepEqual(Array.from(actual.approximations,r=>r.exact),expected.map(s=>context.Algebrite.run(`printlatex(simplify(${s}))`)),formula);
+  assert.equal(actual.graph_certified,false);
   return actual;
 };
-roots('x^2-a',['sqrt(4*sqrt(2))/2'],{parameters:'a=sqrt(2)',domain:'x>=0'});
-const canceled=roots('(x^2-1)/(x-1)',['-1']);
-assert.match(canceled.effective_domain,/setminus.*1/);
-assert.equal(solve({expression:'(x-1)/(x-1)-1'}).result,'\\mathbb{R}\\setminus \\left\\{1\\right\\}');
-for (const expression of ['x^2+1','2','1/(1/x)','(1/x)^(-1)','0*(1/x)+x']) assert.equal(solve({expression}).empty,true,expression);
-assert.equal(solve({expression:'0'}).result,'\\mathbb{R}');
-roots('(x-2)^2',['2']);
-roots('-x^2+1',['-1','1']);
-roots('0.1*x-0.3',['3']);
-roots('t-b',['1+sqrt(2)'],{variable:'t',parameters:'a=sqrt(2)\nb=a+1'});
-roots('x^2-2*sqrt(2)*x+2',['sqrt(2)']);
-roots('x^2-1',['-1','1'],{domain:'x>=-1 and x<=1'});
-roots('x^2-1',[],{domain:'x>-1 and x<1'});
-roots('x^2-2',['-sqrt(2)','sqrt(2)'],{domain:'x<=sqrt(2)'});
-roots('x-sqrt(2)',[],{domain:'x>sqrt(2)'});
-assert.equal(solve({expression:'0',domain:'x>2 and x<1'}).empty,true);
-assert.equal(solve({expression:'0/x',domain:'x=0'}).empty,true);
-assert.equal(solve({expression:'(sqrt(8)-2*sqrt(2))*x'}).result,'\\mathbb{R}');
-// Close, distinct roots and boundaries must not merge through a float epsilon.
-roots('(x-1/100000000000)/(x-2/100000000000)',['1/100000000000']);
-roots('x^2+1/100000000000*x',['-1/100000000000','0']);
-roots('x-1/100000000000',['1/100000000000'],{domain:'x>0'});
-roots('x-sqrt(2)',[],{domain:'x<sqrt(2)-1/100000000000'});
-for (const expression of ['x^3-1','sqrt(x)','sqrt(x)^2','sin(x)','2x','x+','(x+1','1/0','x^0.5',"__import__('os')"]) {
-  assert.throws(()=>solve({expression}),undefined,expression); cases++;
+const region = (formula, expected) => assert.equal(solve({formula}).result,expected,formula);
+const ray = (lo,hi,lc=false,hc=false) => `\\left${lc?'[':'('}${lo},\\;${hi}\\right${hc?']':')'}`;
+const join = (...sets) => sets.join('\\,\\cup\\,');
+finite('y=x^2-a and x>=0',['sqrt(4*sqrt(2))/2'],{parameters:'a=sqrt(2)'});
+finite('(x-1)*y=x^2-1 and x!=1',['-1']);
+finite('y=x^2+1',[]);
+finite('y=2',[]);
+finite('y=(x-2)^2',['2']);
+finite('y=-x^2+1',['-1','1']);
+finite('y=0.1*x-0.3',['3']);
+finite('y=x-b',['1+sqrt(2)'],{parameters:'a=sqrt(2)\nb=a+1'});
+finite('y=x^2-2*sqrt(2)*x+2',['sqrt(2)']);
+finite('y=x^2-1 and -1<=x<=1',['-1','1']);
+finite('y=x^2-1 and -1<x<1',[]);
+finite('y=x^2-2 and x<=sqrt(2)',['-sqrt(2)','sqrt(2)']);
+finite('y=x-sqrt(2) and x>sqrt(2)',[]);
+finite('y^2=x and y>=0',['0']);
+finite('y^2=x+1 and y>=0',['-1']);
+finite('(y=x and x>=0) or (y=-x and x<0)',['0']);
+finite('y=x or y=-x',['0']);
+finite('not(y!=x)',['0']);
+finite('x*y=1',[]);
+finite('y=x^2+1/100000000000*x',['-1/100000000000','0']);
+finite('y=x-1/100000000000 and x>0',['1/100000000000']);
+finite('y=x-sqrt(2) and x<sqrt(2)-1/100000000000',[]);
+finite('y=x^2-a and x≥0',['sqrt(4*sqrt(2))/2'],{parameters:'a=sqrt(2)'});
+region('y=0','\\mathbb{R}');
+region('y=0 and -1<=x<=1',ray('-1','1',true,true));
+region('y=0 and x>2 and x<1','\\varnothing');
+region('y=0 and x!=0',join(ray('-\\infty','0'),ray('0','\\infty')));
+region('y=0 and not(x^2<=1)',join(ray('-\\infty','-1'),ray('1','\\infty')));
+region('y=0 and (x<0 or x>1)',join(ray('-\\infty','0'),ray('1','\\infty')));
+region('y=0 and (x<=0 or x>=0)','\\mathbb{R}');
+region('y=0 and (x<0 or x>0)',join(ray('-\\infty','0'),ray('0','\\infty')));
+region('y=1 and x<0 or y=0 and x>=2',ray('2','\\infty',true));
+region('not(y=x or x<0)',ray('0','\\infty'));
+region('y=0 and (x<0 or x=0)',ray('-\\infty','0',false,true));
+region('y=0 and (x>0 or x=0)',ray('0','\\infty',true));
+region('y=0 and x^2<=2',ray('-\\sqrt{2}','\\sqrt{2}',true,true));
+region('y=0 and x/(-2)<1',ray('-2','\\infty'));
+region('y*x^3=0','\\mathbb{R}');
+region('y=0 and (x=0 or x=1)','\\left\\{0,\\;1\\right\\}');
+region('true','\\mathbb{R}');
+region('false','\\varnothing');
+region('not false','\\mathbb{R}');
+region('not true','\\varnothing');
+region('y=0 && !(x<0 || x>1)',ray('0','1',true,true));
+region('y=0 ∧ ¬(x<0 ∨ x>1)',ray('0','1',true,true));
+for (const formula of ['y=x^3-1','y=sqrt(x)','sqrt(y)=x','y=x/(x-1)','y=(y-x)/y','y^-1=x','y=sin(x)','y=2x','y=x+','(y=x','y=1/0','y=x^0.5','y=x and','x^2-1',"__import__('os')=0",'y=t']) {
+  assert.throws(()=>solve({formula}),undefined,formula);cases++;
 }
-for (const parameters of ['a=sqrt(-1)','a=x','a=2\na=3','a=b\nb=2']) {
-  assert.throws(()=>solve({expression:'x-a',parameters})); cases++;
+for (const parameters of ['a=sqrt(-1)','a=x','a=y','a=2\na=3','a=b\nb=2','x=1','y=0','and=1']) {
+  assert.throws(()=>solve({formula:'y=x-a',parameters}));cases++;
 }
-context.self.onmessage({data:{data:{expression:'x^2-a',parameters:'a=sqrt(2)'},preview:true}});
-assert.ok(context.reply.result.formula.includes('sqrt'));
+context.self.onmessage({data:{data:{formula:'y=x^2-a and x>=0',parameters:'a=sqrt(2)'},preview:true}});
+assert.ok(context.reply.result.formula.includes('y'));
+assert.ok(context.reply.result.projected.includes('0'));
 assert.equal(context.reply.result.steps,undefined);
+assert.ok(!/<(?:input|textarea)\b[^>]*name="(?:variable|domain)"/.test(html),'No variable or domain declaration fields');
+assert.ok(/<textarea\b[^>]*name="formula"/.test(html),'Graph formula input is present');
 for (const data of [
-  {expression:'x+missing'},
-  {expression:'2x'},
-  {expression:'x',parameters:'a=2\na=3'},
-  {expression:'t',variable:'t',domain:'0<t'},
+  {formula:'y=x+missing'},
+  {formula:'y=2x'},
+  {formula:'y=x',parameters:'a=2\na=3'},
 ]) {
   context.self.onmessage({data:{data,preview:false}});
   const error=context.reply;
   checkTranslation(error.errorKey);
   const chinese=i18n.t(error.errorKey,'zh-CN',error.errorParams);
   assert.match(chinese,/[\u3400-\u9fff]/);
-  assert.ok(!/\{\w+\}/.test(chinese),'Error parameters must be interpolated');
+  assert.ok(!/\{\w+\}/.test(chinese));
   for (const value of Object.values(error.errorParams)) assert.ok(chinese.includes(value));
   assert.equal(i18n.t(error.errorKey,'en-US',error.errorParams),error.error);
 }
@@ -139,4 +168,4 @@ worker.once('message',message=>{
   console.log(`${cases} solver cases passed; ${formulas} formulas rendered; ${i18n.keys.length} bilingual messages, standalone resources, and isolated worker verified.`);
 });
 worker.once('error',error=>{clearTimeout(timer);throw error;});
-worker.postMessage({data:{expression:'(x^2-1)/(x-1)'},preview:false});
+worker.postMessage({data:{formula:'(x-1)*y=x^2-1 and x!=1'},preview:false});

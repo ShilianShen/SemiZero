@@ -145,7 +145,7 @@ globalThis.SemiZero = (() => {
   };
 
   class Parser {
-    constructor(source,symbols) {
+    constructor(source,symbols,polynomialOnly=false) {
       if (typeof source!=='string' || source.length>600) fail('The expression must be text with at most 600 characters.');
       source=source.trim(); this.tokens=[];
       while (source) {
@@ -154,7 +154,7 @@ globalThis.SemiZero = (() => {
         this.tokens.push(m[1]); source=source.slice(m[0].length);
       }
       if (!this.tokens.length || this.tokens.length>120) fail('The expression is empty or too complex (at most 120 tokens).');
-      this.i=0; this.symbols=symbols; this.exclusions=[];
+      this.i=0; this.symbols=symbols; this.exclusions=[]; this.polynomialOnly=polynomialOnly;
     }
     peek() { return this.tokens[this.i]; }
     pop() { if (this.i>=this.tokens.length) fail('The expression is incomplete. Check parentheses and operators.'); return this.tokens[this.i++]; }
@@ -163,7 +163,8 @@ globalThis.SemiZero = (() => {
     mul() {
       let r=this.unary();
       while (['*','/'].includes(this.peek())) {
-        const kind=this.pop(), b=this.unary();
+        const kind=this.pop(), start=this.i, b=this.unary();
+        if (this.polynomialOnly && kind==='/' && this.tokens.slice(start,this.i).some(t=>['x','y'].includes(t))) fail('Formula comparisons allow division only by constants. Rewrite variable denominators as polynomial relations with nonzero conditions.');
         if (kind==='/') { const n=reduce(b).n; if (zero(n)) fail('The expression contains division by zero.'); this.exclusions.push(n); }
         r=ratOp(kind,r,b);
       }
@@ -174,11 +175,14 @@ globalThis.SemiZero = (() => {
       return this.power();
     }
     power() {
+      const start=this.i;
       let r=this.atom();
       if (['^','**'].includes(this.peek())) {
+        const variableBase=this.tokens.slice(start,this.i).some(t=>['x','y'].includes(t));
         this.pop(); const c=scalarValue(this.unary());
         if (!/^-?\d+$/.test(c.s) || Math.abs(Number(c.s))>8) fail('This version supports integer powers from -8 to 8. Use sqrt(...) for square roots.');
         let exponent=Number(c.s);
+        if (this.polynomialOnly && variableBase && exponent<0) fail('Formula comparisons require nonnegative integer powers of variables.');
         if (exponent<0) { const n=reduce(r).n; if (zero(n)) fail('Zero cannot be raised to a negative integer power.'); this.exclusions.push(n); r={n:r.d,d:r.n}; exponent=-exponent; }
         let result=scalar(ONE);
         for (let i=0;i<exponent;i++) result=ratOp('*',result,r);
@@ -191,7 +195,10 @@ globalThis.SemiZero = (() => {
       if (token==='(') { const r=this.add(); if (this.pop()!==')') fail('Parentheses do not match.'); return r; }
       if (token==='sqrt') {
         if (this.pop()!=='(') fail('Write square roots as sqrt(...).');
-        const arg=this.add(); if (this.pop()!==')') fail('Parentheses in sqrt do not match.');
+        const start=this.i;
+        const arg=this.add();
+        if (this.polynomialOnly && this.tokens.slice(start,this.i).some(t=>['x','y'].includes(t))) fail('Use polynomial relations for variable radicals, for example y^2 = x and y >= 0.');
+        if (this.pop()!==')') fail('Parentheses in sqrt do not match.');
         return scalar(sqrt(scalarValue(arg)));
       }
       if (/^\d+(?:\.\d+)?$/.test(token)) {
@@ -204,50 +211,7 @@ globalThis.SemiZero = (() => {
       fail('Unknown symbol {token}. Define parameters first; sqrt is the only supported named operation.', {token});
     }
   }
-  const parse = (source,symbols) => { const p=new Parser(source,symbols); return {value:p.parse(),exclusions:p.exclusions}; };
-  const reserved = new Set(['sqrt','R','inf','and']);
-  function inputs(data) {
-    const x=(data.variable??'x').trim();
-    if (!/^[A-Za-z]{1,12}$/.test(x) || reserved.has(x)) fail('The variable must contain 1 to 12 English letters and cannot be a reserved word.');
-    const constants=new Map(), parameters=[];
-    const source=data.parameters??'';
-    if (source.length>1200) fail('Parameter definitions are too long.');
-    const lines=source.split('\n').map(s=>s.trim()).filter(Boolean);
-    if (lines.length>6) fail('This version supports at most 6 parameters.');
-    for (const line of lines) {
-      const m=/^([A-Za-z]{1,12})\s*=\s*(.+)$/.exec(line);
-      if (!m) fail('Define one parameter per line, such as a = sqrt(2).');
-      const [,name,value]=m;
-      if (name===x || constants.has(name) || reserved.has(name)) fail('Parameter name {name} is duplicated or reserved.', {name});
-      const c=scalarValue(parse(value,constants).value);
-      constants.set(name,scalar(c)); parameters.push({name,latex:c.tex});
-    }
-    const symbols=new Map(constants); symbols.set(x,{n:[ZERO,ONE],d:[ONE]});
-    const {value:f,exclusions}=parse(data.expression??'',symbols);
-    const domain={lo:null,hi:null,lc:false,hc:false,empty:false};
-    const domainText=(data.domain??'R').trim();
-    if (domainText.length>600) fail('The domain condition is too long.');
-    if (!['','R','ℝ'].includes(domainText)) {
-      for (const clause of domainText.split(/\s*(?:\band\b|&&|∧)\s*/)) {
-        const m=new RegExp(`^${x}\\s*(<=|>=|<|>|==|=)\\s*(.+)$`).exec(clause.replaceAll('≥','>=').replaceAll('≤','<='));
-        if (!m) fail('Write the domain as {variable} >= 0 and {variable} < 3, or R.', {variable:x});
-        const [,kind,rhs]=m, bound=scalarValue(parse(rhs,constants).value);
-        const lower=['>','>=','=','=='].includes(kind), upper=['<','<=','=','=='].includes(kind), closed=kind.includes('=');
-        if (lower) {
-          const cmp=domain.lo===null?1:compare(bound,domain.lo);
-          if (cmp>0) { domain.lo=bound; domain.lc=closed; } else if (!cmp) domain.lc=domain.lc&&closed;
-        }
-        if (upper) {
-          const cmp=domain.hi===null?-1:compare(bound,domain.hi);
-          if (cmp<0) { domain.hi=bound; domain.hc=closed; } else if (!cmp) domain.hc=domain.hc&&closed;
-        }
-      }
-      if (domain.lo!==null && domain.hi!==null) {
-        const cmp=compare(domain.lo,domain.hi); domain.empty=cmp>0 || (!cmp && !(domain.lc&&domain.hc));
-      }
-    }
-    return {x,f,exclusions,domain,parameters};
-  }
+  const parse = (source,symbols,polynomialOnly=false) => { const p=new Parser(source,symbols,polynomialOnly); return {value:p.parse(),exclusions:p.exclusions}; };
   function polyTex(p,x) {
     let text='';
     p.forEach((c,i)=>{
@@ -258,11 +222,6 @@ globalThis.SemiZero = (() => {
     return text||'0';
   }
   const ratTex = (f,x) => f.d.length===1 && f.d[0].s==='1' ? polyTex(f.n,x) : `\\frac{${polyTex(f.n,x)}}{${polyTex(f.d,x)}}`;
-  function contains(d,c) {
-    if (d.empty) return false;
-    const lo=d.lo===null?1:compare(c,d.lo), hi=d.hi===null?-1:compare(c,d.hi);
-    return (lo>0 || (!lo&&d.lc)) && (hi<0 || (!hi&&d.hc));
-  }
   function domainTex(d) {
     if (d.empty) return '\\varnothing';
     if (d.lo===null && d.hi===null) return '\\mathbb{R}';
@@ -281,31 +240,229 @@ globalThis.SemiZero = (() => {
     const divisor=op('*',number('2'),a), radical=sqrt(delta);
     return unique([op('/',op('-',neg(b),radical),divisor),op('/',op('+',neg(b),radical),divisor)]);
   }
+  const ALL = [{lo:null,hi:null,lc:false,hc:false}];
+  function validInterval(d) {
+    if (d.lo===null || d.hi===null) return true;
+    const cmp=compare(d.lo,d.hi);
+    return cmp<0 || (cmp===0 && d.lc && d.hc);
+  }
+  function union(...sets) {
+    const intervals=sets.flat().filter(validInterval).map(d=>({...d})).sort((a,b)=>{
+      if (a.lo===null) return b.lo===null?0:-1;
+      if (b.lo===null) return 1;
+      return compare(a.lo,b.lo) || Number(b.lc)-Number(a.lc);
+    });
+    const out=[];
+    for (const next of intervals) {
+      const last=out.at(-1);
+      if (!last) {out.push(next);continue;}
+      const cmp=last.hi===null || next.lo===null ? 1 : compare(last.hi,next.lo);
+      if (cmp<0 || (cmp===0 && !(last.hc||next.lc))) {out.push(next);continue;}
+      if (last.hi===null) continue;
+      const end=next.hi===null?1:compare(next.hi,last.hi);
+      if (end>0) {last.hi=next.hi;last.hc=next.hc;}
+      else if (end===0) last.hc=last.hc||next.hc;
+    }
+    return out;
+  }
+  function intersect(a,b) {
+    const out=[];
+    for (const left of a) for (const right of b) {
+      const d={...left};
+      if (d.lo===null) {d.lo=right.lo;d.lc=right.lc;}
+      else if (right.lo!==null) {
+        const cmp=compare(right.lo,d.lo);
+        if (cmp>0) {d.lo=right.lo;d.lc=right.lc;} else if (!cmp) d.lc=d.lc&&right.lc;
+      }
+      if (d.hi===null) {d.hi=right.hi;d.hc=right.hc;}
+      else if (right.hi!==null) {
+        const cmp=compare(right.hi,d.hi);
+        if (cmp<0) {d.hi=right.hi;d.hc=right.hc;} else if (!cmp) d.hc=d.hc&&right.hc;
+      }
+      if (validInterval(d)) out.push(d);
+    }
+    return union(out);
+  }
+  function complement(set) {
+    const out=[];
+    let lo=null,lc=false;
+    for (const interval of set) {
+      if (interval.lo!==null) out.push({lo,lc,hi:interval.lo,hc:!interval.lc});
+      if (interval.hi===null) return union(out);
+      lo=interval.hi;lc=!interval.hc;
+    }
+    out.push({lo,lc,hi:null,hc:false});
+    return union(out);
+  }
+  function regionTex(set) {
+    if (!set.length) return '\\varnothing';
+    if (set.every(d=>d.lo!==null && d.hi!==null && compare(d.lo,d.hi)===0)) return setTex(set.map(d=>d.lo));
+    return set.map(domainTex).join('\\,\\cup\\,');
+  }
+  function evaluatePolynomial(p,x) {
+    let value=ZERO;
+    for (let i=p.length-1;i>=0;i--) value=op('+',op('*',value,x),p[i]);
+    return value;
+  }
+  const accepts=(comparison,value)=>({
+    '=':value===0,'==':value===0,'!=':value!==0,'<':value<0,'<=':value<=0,'>':value>0,'>=':value>=0,
+  })[comparison];
+  function relationSet(p,comparison) {
+    const points=roots(p);
+    if (points===null) return accepts(comparison,0)?ALL:[];
+    const cells=[];
+    for (let i=0;i<=points.length;i++) {
+      const lo=points[i-1]??null,hi=points[i]??null;
+      const sample=lo===null?(hi===null?ZERO:op('-',hi,ONE)):(hi===null?op('+',lo,ONE):op('/',op('+',lo,hi),number('2')));
+      if (accepts(comparison,sign(evaluatePolynomial(p,sample)))) cells.push({lo,hi,lc:false,hc:false});
+      if (i<points.length && accepts(comparison,0)) cells.push({lo:hi,hi,lc:true,hc:true});
+    }
+    return union(cells);
+  }
+  function parametersInput(data) {
+    const symbols=new Map(),parameters=[];
+    const source=data.parameters??'';
+    if (typeof source!=='string' || source.length>1200) fail('Parameter definitions are too long.');
+    const lines=source.split('\n').map(s=>s.trim()).filter(Boolean);
+    if (lines.length>6) fail('This version supports at most 6 parameters.');
+    for (const line of lines) {
+      const match=/^([A-Za-z]{1,12})\s*=\s*(.+)$/.exec(line);
+      if (!match) fail('Define one parameter per line, such as a = sqrt(2).');
+      const [,name,value]=match;
+      if (symbols.has(name) || ['x','y','sqrt','and','or','not','true','false'].includes(name)) fail('Parameter name {name} is duplicated or reserved.',{name});
+      const c=scalarValue(parse(value,symbols).value);
+      symbols.set(name,scalar(c));parameters.push({name,latex:c.tex});
+    }
+    symbols.set('x',{n:[ZERO,ONE],d:[ONE]});
+    symbols.set('y',scalar(ZERO));
+    return {symbols,parameters};
+  }
+  class LogicParser {
+    constructor(source,symbols,polynomialOnly=false) {
+      if (typeof source!=='string' || !source.trim() || source.length>2400) fail('Enter a graph formula with at most 2400 characters.');
+      source=source.replaceAll('≥','>=').replaceAll('≤','<=').replaceAll('≠','!=').replaceAll('∧',' and ').replaceAll('∨',' or ').replaceAll('¬',' not ').trim();
+      this.tokens=[];
+      while (source) {
+        const match=/^\s*(\d+(?:\.\d+)?|[A-Za-z]+|<=|>=|!=|==|&&|\|\||\*\*|[=<>!+*/^()\-])/.exec(source);
+        if (!match) fail('Invalid formula syntax. Use polynomial comparisons with and, or, and not.');
+        this.tokens.push(match[1]);source=source.slice(match[0].length);
+      }
+      if (this.tokens.length>400) fail('The formula is too complex (at most 400 tokens).');
+      this.i=0;this.symbols=symbols;this.atoms=[];
+    }
+    peek() {return this.tokens[this.i];}
+    parse() {
+      const node=this.or();
+      if (this.i!==this.tokens.length) fail('Invalid formula syntax. Use polynomial comparisons with and, or, and not.');
+      return node;
+    }
+    or() {
+      let node=this.and();
+      while (['or','||'].includes(this.peek())) {this.i++;node={kind:'or',a:node,b:this.and()};}
+      return node;
+    }
+    and() {
+      let node=this.not();
+      while (['and','&&'].includes(this.peek())) {this.i++;node={kind:'and',a:node,b:this.not()};}
+      return node;
+    }
+    not() {
+      if (['not','!'].includes(this.peek())) {this.i++;return {kind:'not',a:this.not()};}
+      return this.primary();
+    }
+    primary() {
+      if (['true','false'].includes(this.peek())) return {kind:this.tokens[this.i++]};
+      if (this.peek()==='(') {
+        const saved=this.i,count=this.atoms.length;
+        try {
+          this.i++;const node=this.or();
+          if (this.peek()!==')') throw new Error('Not a Boolean group');
+          this.i++;return node;
+        } catch {this.i=saved;this.atoms.length=count;}
+      }
+      let left=this.arithmetic(),node=null;
+      if (!['=','==','!=','<','<=','>','>='].includes(this.peek())) fail('Each condition must compare two expressions, for example y = x^2 - a.');
+      while (['=','==','!=','<','<=','>','>='].includes(this.peek())) {
+        const comparison=this.tokens[this.i++],right=this.arithmetic();
+        const atom=this.atom(left,comparison,right);
+        node=node?{kind:'and',a:node,b:atom}:atom;
+        left=right;
+      }
+      return node;
+    }
+    arithmetic() {
+      const start=this.i;let depth=0;
+      while (this.i<this.tokens.length) {
+        const token=this.peek();
+        if (token==='(') depth++;
+        if (token===')') {if (!depth) break;depth--;}
+        if (!depth && ['=','==','!=','<','<=','>','>=','and','or','&&','||'].includes(token)) break;
+        this.i++;
+      }
+      if (start===this.i || depth) fail('Invalid formula syntax. Use polynomial comparisons with and, or, and not.');
+      return this.tokens.slice(start,this.i);
+    }
+    atom(left,comparison,right) {
+      if (this.atoms.length>=32) fail('The formula contains too many comparisons (at most 32).');
+      const lhs=parse(left.join(' '),this.symbols,true).value,rhs=parse(right.join(' '),this.symbols,true).value;
+      const p=reduce(ratOp('-',lhs,rhs)).n;
+      const node={kind:'atom',comparison,left,right,lhs,rhs,p,symbols:this.symbols};
+      this.atoms.push(node);return node;
+    }
+  }
+  function arithmeticTex(tokens,symbols) {
+    const pieces=[];
+    for (let i=0;i<tokens.length;i++) {
+      const token=tokens[i];
+      if (token==='sqrt') {
+        let end=i+2,depth=1;
+        while (end<tokens.length && depth) {if (tokens[end]==='(') depth++;if (tokens[end]===')') depth--;end++;}
+        const c=scalarValue(parse(tokens.slice(i,end).join(' '),symbols,true).value);
+        pieces.push(`(${c.s})`);i=end-1;
+      } else if (/^\d+(?:\.\d+)?$/.test(token)) {
+        const parts=token.split('.');pieces.push(parts.length===1?token:`(${parts.join('')}/${10n**BigInt(parts[1].length)})`);
+      } else if (symbols.has(token) && !['x','y'].includes(token)) pieces.push(`(${scalarValue(symbols.get(token)).s})`);
+      else pieces.push(token==='**'?'^':token);
+    }
+    return Algebrite.run(`printlatex(${pieces.join(' ')})`);
+  }
+  function logicTex(node,projected=false) {
+    if (node.kind==='true') return '\\top';
+    if (node.kind==='false') return '\\bot';
+    if (node.kind==='not') return `\\neg\\left(${logicTex(node.a,projected)}\\right)`;
+    if (node.kind==='and' || node.kind==='or') return `\\left(${logicTex(node.a,projected)}\\right)${node.kind==='and'?'\\land':'\\lor'}\\left(${logicTex(node.b,projected)}\\right)`;
+    const comparison={'=':'=','==':'=','!=':'\\ne','<':'<','<=':'\\le','>':'>','>=':'\\ge'}[node.comparison];
+    const left=projected?ratTex(node.lhs,'x'):arithmeticTex(node.left,node.symbols);
+    const right=projected?ratTex(node.rhs,'x'):arithmeticTex(node.right,node.symbols);
+    return `${left} ${comparison} ${right}`;
+  }
+  function solveLogic(node) {
+    if (node.kind==='true') return ALL;
+    if (node.kind==='false') return [];
+    if (node.kind==='not') return complement(solveLogic(node.a));
+    if (node.kind==='and') return intersect(solveLogic(node.a),solveLogic(node.b));
+    if (node.kind==='or') return union(solveLogic(node.a),solveLogic(node.b));
+    return node.set??(node.set=relationSet(node.p,node.comparison));
+  }
   function solve(data,preview=false) {
-    const {x,f,exclusions,domain,parameters}=inputs(data);
-    const base={formula:ratTex(f,x),domain:domainTex(domain),parameters};
+    const {symbols,parameters}=parametersInput(data);
+    const parser=new LogicParser(data.formula,symbols),node=parser.parse();
+    const formula=logicTex(node),projected=logicTex(node,true);
+    const base={formula,projected,parameters};
     if (preview) return base;
-    // Validate both final polynomials, including constant or zero numerators.
-    const candidates=roots(f.n); roots(f.d);
-    const holes=unique([...exclusions,f.d].flatMap(p=>roots(p)??[])).filter(r=>contains(domain,r));
-    const singleton=domain.lo!==null&&domain.hi!==null&&compare(domain.lo,domain.hi)===0;
-    const effectiveEmpty=domain.empty || (singleton&&holes.length>0);
-    const effective=effectiveEmpty?'\\varnothing':domainTex(domain)+(holes.length?`\\setminus ${setTex(holes)}`:'');
-    const result=candidates===null?null:candidates.filter(r=>contains(domain,r)&&!holes.some(h=>compare(r,h)===0));
-    const empty=effectiveEmpty || (result!==null && !result.length);
-    const resultTex=empty?'\\varnothing':result===null?effective:setTex(result);
+    for (const atom of parser.atoms) atom.set=relationSet(atom.p,atom.comparison);
+    const critical=unique(parser.atoms.flatMap(atom=>roots(atom.p)??[]));
+    const set=solveLogic(node),result=regionTex(set);
     const steps=[
-      {title:'Parse the expression and parameters',text:'Parse explicit arithmetic syntax. Treat decimals as exact rational numbers and retain radicals in parameters.',latex:`F(${x})=${base.formula}`},
-      {title:'Check algorithm applicability',text:'Coefficients are real algebraic numbers. The reduced numerator, denominator, and original divisor numerators have degree at most two.',latex:`N(${x})=${polyTex(f.n,x)},\\quad D(${x})=${polyTex(f.d,x)}`},
-      {title:'Determine the effective domain',text:'Intersect with the specified interval and exclude every original denominator zero. Cancellation does not restore undefined points.',latex:`\\Omega=${effective}`},
-      {title:'Reduce to numerator roots',text:'The denominator is nonzero on the effective domain, so solve for the zeros of the numerator.',latex:`${polyTex(f.n,x)}=0`},
+      {title:'Parse the graph formula',text:'The input is a relation in x and y with fixed real algebraic parameters. Logical connectives retain their stated precedence.',latex:`\\Phi(x,y)\\;:\\;${formula}`},
+      {title:'Check the supported formula class',text:'Comparisons use polynomials with constant divisors. After y = 0, each comparison has degree at most two in x. Single-valuedness of the graph is not certified.',latex:'x\\in\\mathbb{R},\\qquad y\\in\\mathbb{R}'},
+      {title:'Set the output to zero',text:'Substitute y = 0 throughout the formula. Input restrictions remain part of the logical formula.',latex:`\\Phi(x,0)\\;\\equiv\\;${projected}`},
+      {title:'Compute critical points',text:'Compute the exact real zeros of the comparison polynomials. These points partition the real line into points and open intervals.',latex:`B=${setTex(critical)}`},
+      {title:'Combine comparison solution sets',text:'Polynomial signs determine each comparison set. AND is intersection, OR is union, and NOT is complement in the real line.',latex:parser.atoms.length?`\\begin{aligned}${parser.atoms.map((atom,i)=>`S_{${i+1}}&=${regionTex(atom.set)}`).join('\\\\')}\\end{aligned}`:logicTex(node,true)},
+      {title:'Return the zero fiber',text:'The result contains exactly the real x satisfying the graph formula at y = 0. If the relation defines a mapping, this is its zero set.',latex:`Z=\\{x\\in\\mathbb{R}:\\Phi(x,0)\\}=${result}`},
     ];
-    if (f.n.length===3) {
-      const [c,b,a]=f.n, delta=op('-',op('*',b,b),op('*',number('4'),op('*',a,c)));
-      steps.push({title:'Compute the discriminant and real roots',text:'Apply the quadratic formula. A negative discriminant gives no real roots; retain a repeated root only once.',latex:`\\Delta=${delta.tex},\\qquad C=${setTex(candidates)}`});
-    } else steps.push({title:'Find real candidate solutions',text:'Solve linear equations directly. An identically zero mapping admits all real candidates; a nonzero constant has no zeros.',latex:`C=${candidates===null?'\\mathbb{R}':setTex(candidates)}`});
-    steps.push({title:'Filter candidates and return the solution set',text:'Compare candidates using exact symbolic simplification and rational interval bounds. Retain roots in the effective domain.',latex:`Z=C\\cap\\Omega=${resultTex}`});
-    return {...base,steps,result:resultTex,empty,effective_domain:effective,approximations:(result??[]).map(r=>({exact:r.tex,decimal:approximate(r)}))};
+    const finite=set.every(d=>d.lo!==null && d.hi!==null && compare(d.lo,d.hi)===0);
+    return {...base,steps,result,empty:!set.length,finite,graph_certified:false,approximations:finite?set.map(d=>({exact:d.lo.tex,decimal:approximate(d.lo)})):[]};
   }
   function approximate(r) {
     try {
