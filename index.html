@@ -1269,14 +1269,13 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 .empty-state{padding:28px 22px;min-height:180px}.empty-state h3{font-size:16px;margin:0 0 10px;font-weight:500}.empty-state p{font-size:13px;color:var(--muted);margin:0;line-height:1.8}.empty-flow{display:flex;flex-wrap:wrap;gap:7px;color:var(--muted);margin-top:20px;font-size:11px}
 .error-box{border-left:3px solid var(--red);background:#302020;color:#ffc0b9;padding:14px 16px;margin:18px 20px;font-size:13px;overflow-wrap:anywhere}
 #solution{padding:18px 20px 22px}.result-card{padding:14px 16px;border:1px solid var(--line);border-top:2px solid var(--red);background:#202124}.result-top{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px}.result-top button,.equivalence-tools button{border:1px solid #55565c;padding:3px 8px;background:transparent;color:var(--white);font-size:11px}.result-top button:hover,.equivalence-tools button:hover{border-color:var(--white)}.result-math{font-size:21px;padding:12px 0}.approximations{font:12px var(--mono);color:var(--muted);overflow-wrap:anywhere}.approximations:empty{display:none}.result-equivalence{border-top:1px solid var(--line);padding-top:10px;margin-top:8px}.result-equivalence>summary{font-size:12px;color:var(--muted)}.equivalence-tools{display:flex;justify-content:flex-end;margin-top:10px}.result-card textarea{font-size:12px;min-height:75px;margin-top:12px}
-.step-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 18px;font-size:12px;color:var(--muted)}.step-toolbar b{font:11px var(--mono);margin-left:7px}.step-toolbar button{border:0;background:none;color:var(--white);font-size:12px;padding:4px 0}
-.steps{list-style:none;margin:0;padding:0;counter-reset:step}.steps>li{position:relative;padding:0 0 22px 33px;border-left:1px solid #414249;margin-left:12px;counter-increment:step}.steps>li:last-child{border-left-color:transparent;padding-bottom:6px}.steps>li:before{content:counter(step,decimal-leading-zero);position:absolute;left:-13px;top:0;width:25px;height:25px;background:var(--panel);border:1px solid #55565c;display:grid;place-items:center;font:10px var(--mono);color:var(--muted)}.steps>li.active:before{background:#302321;border-color:var(--red);color:var(--white)}
+.steps{margin:0;padding:0}.steps>article{min-width:0}
 .steps h3,.decomposition-node h4{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;font-size:14px;margin:0 0 6px;line-height:25px}.steps p{font-size:12px;line-height:1.8;color:var(--muted);margin:0}.step-state{font-size:11px;font-weight:400;color:var(--muted);white-space:nowrap}.step-state[data-state=blocked]{color:#ff9d95}.step-state[data-state=done]{color:#b9c9b5}.step-math{font-size:14px;padding:8px 0}.step-detail{padding-left:10px;border-left:1px solid var(--line);margin:8px 0}
-.step-details{margin:10px 0}.step-details>summary{font-size:12px;color:var(--muted)}.step-details>summary:hover{color:var(--white)}.step-details-body{padding:8px 0 2px}.step-details-body>p{margin:6px 0}.next-button{background:transparent;border:1px solid #55565c;width:100%;padding:9px 14px;color:var(--white);font-size:13px;margin-top:16px}.next-button:hover{border-color:var(--red)}
+.step-details{margin:10px 0}.step-details>summary{font-size:12px;color:var(--muted)}.step-details>summary:hover{color:var(--white)}.step-details-body{padding:8px 0 2px}.step-details-body>p{margin:6px 0}
 .decomposition-tree{list-style:decimal;padding-inline-start:32px;margin:14px 0;min-width:0}.decomposition-node{padding:0;margin:14px 0;min-width:0}.decomposition-node::marker{color:var(--muted);font:12px var(--mono)}.decomposition-tree .decomposition-tree{border-inline-start:1px solid var(--line);margin:12px 0}.decomposition-node>p{margin:6px 0}
 .scope{padding:30px 0;display:grid;grid-template-columns:.6fr 1.4fr;gap:24px}.scope h2{font-size:19px;margin:8px 0}.scope-body{border-left:1px solid var(--line);padding-left:22px}.scope-body p{font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.8}.scope-body p:last-child{margin:0}code{font-family:var(--mono)}footer{margin:0 28px;padding:18px 0;border-top:1px solid var(--line);font-size:11px;letter-spacing:1px;color:var(--muted)}
 @media(max-width:960px){.workspace{grid-template-columns:minmax(0,1fr)}.input-panel{border-right:0;border-bottom:1px solid var(--line)}.example-list{grid-template-columns:repeat(2,minmax(0,1fr))}.scope{grid-template-columns:1fr;gap:12px}.scope-body{border-left:0;padding:0}}
-@media(max-width:650px){.masthead{height:58px;padding:0 16px;gap:12px}.brand{font-size:16px;gap:7px}.header-actions{gap:10px}.header-actions a[href="#scope"]{display:none}.header-link{font-size:12px}.language-control select{font-size:12px;padding:6px}.brand-version{display:none}main{padding:0 14px}.intro{padding:20px 0}.intro .eyebrow{font-size:10px;letter-spacing:0}h1{font-size:28px}.intro p{font-size:12px}.definitions-heading{display:grid;gap:2px}.definitions>summary{padding:10px 12px}.definition-grid{grid-template-columns:1fr}.definition-card{padding:16px}.definitions-footer{padding:14px 16px}.panel-head{padding:12px 14px}.panel-head h2{font-size:15px}form{padding:16px 14px}.parameter-section>summary .label-hint{font-size:11px}.preview-math{font-size:15px}.examples{padding:14px}.example-list{grid-template-columns:1fr}.result-math{font-size:18px}#solution{padding:14px}.result-card{padding:12px}.steps>li{padding-left:26px}.decomposition-node h4{font-size:13px}.error-box,.calculation-progress{margin:14px}.scope{padding:24px 0}footer{margin:0 14px}.solve-actions{flex-wrap:wrap}.stop-button{flex-grow:1}}
+@media(max-width:650px){.masthead{height:58px;padding:0 16px;gap:12px}.brand{font-size:16px;gap:7px}.header-actions{gap:10px}.header-actions a[href="#scope"]{display:none}.header-link{font-size:12px}.language-control select{font-size:12px;padding:6px}.brand-version{display:none}main{padding:0 14px}.intro{padding:20px 0}.intro .eyebrow{font-size:10px;letter-spacing:0}h1{font-size:28px}.intro p{font-size:12px}.definitions-heading{display:grid;gap:2px}.definitions>summary{padding:10px 12px}.definition-grid{grid-template-columns:1fr}.definition-card{padding:16px}.definitions-footer{padding:14px 16px}.panel-head{padding:12px 14px}.panel-head h2{font-size:15px}form{padding:16px 14px}.parameter-section>summary .label-hint{font-size:11px}.preview-math{font-size:15px}.examples{padding:14px}.example-list{grid-template-columns:1fr}.result-math{font-size:18px}#solution{padding:14px}.result-card{padding:12px}.decomposition-node h4{font-size:13px}.error-box,.calculation-progress{margin:14px}.scope{padding:24px 0}footer{margin:0 14px}.solve-actions{flex-wrap:wrap}.stop-button{flex-grow:1}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 
 /* Numerical views are subordinate to the exact solution formula. */
@@ -1289,6 +1288,10 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 .steps .visualization,.steps .cad-map{margin:16px 0 0}.steps .visualization-note{font-size:11px;margin:10px 0;line-height:1.8}.steps .plot-view-hint{font-size:11px;margin:0}.steps .plot-cursor{font:11px var(--mono);color:#edc881;margin:6px 0;min-height:18px}.steps .cad-map-row>p:first-child{font:11px var(--mono);margin:10px 0}.steps .cad-map-row .visualization-note{margin:6px 0 0}.steps #plot-status{font-size:11px;margin-top:10px}
 
 .plot-inspection{margin-top:16px;padding:12px;border:1px solid var(--line);background:#15171b}.plot-inspection>summary{font-size:13px}.plot-inspection label{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;margin-top:12px}.plot-inspection output{font:11px var(--mono);color:#a4c9e9}.plot-inspection input{padding:0;min-height:28px;accent-color:#a4c9e9;border:0;background:transparent}.plot-inspect-line{stroke:#a4c9e9;stroke-width:1;stroke-dasharray:3 4}.steps .plot-inspect-point{font:11px/1.8 var(--mono);color:#a4c9e9;margin:8px 0;overflow-wrap:anywhere}.steps #plot-inspect-status{font-size:11px;margin:10px 0}.inspection-table-wrap{max-height:340px;overflow:auto;margin-top:12px}.inspection-table{width:100%;border-collapse:collapse;font-size:11px;line-height:1.7}.inspection-table th{text-align:left;font-weight:400;color:var(--muted);padding:6px;border-bottom:1px solid var(--line)}.inspection-table td{padding:7px 6px;border-bottom:1px solid #292c32;vertical-align:top}.inspection-source{font-family:var(--mono);overflow-wrap:anywhere;min-width:110px}.inspection-negative{color:#a4c9e9}.inspection-positive{color:#edc881}.inspection-true{color:#8ab49d}.inspection-false{color:#ed9787}.inspection-unknown{color:var(--muted)}.inspection-tree{max-height:340px;overflow:auto;margin-top:14px;font:11px/1.9 var(--mono)}.inspection-tree ul{list-style:none;padding-left:18px;margin:4px 0}.inspection-tree>ul{padding-left:0}.inspection-tree ul ul{border-left:1px solid var(--line)}.inspection-tree li>span{display:inline-block;border:1px solid var(--line);padding:2px 8px;background:#1a1d22}
+
+/* One selected stage fills the workspace; navigation stays horizontal. */
+.workspace{display:block}.workflow-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px}.workflow-heading h2{font-size:15px;margin:0}.step-navigation{display:flex;overflow-x:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);scrollbar-width:thin}.workflow-tab{flex:1 0 150px;display:flex;align-items:center;gap:10px;text-align:left;border:0;border-right:1px solid var(--line);border-bottom:2px solid transparent;background:#151619;color:var(--muted);padding:16px 14px;font-size:12px;line-height:1.5}.workflow-tab:last-child{border-right:0}.workflow-tab.active{border-bottom-color:var(--red);background:#242023;color:var(--white)}.workflow-tab:disabled{cursor:default;opacity:.5}.workflow-tab:not(:disabled):hover{background:#24252b}.workflow-number{display:grid;place-items:center;flex-shrink:0;width:26px;height:26px;border:1px solid #55565c;font:11px var(--mono)}.workflow-tab[data-state=done] .workflow-number{color:#b9c9b5}.workflow-tab[data-state=blocked] .workflow-number{border-color:#dc877b;color:#ffb5ad}.workflow-tab.active .workflow-number{background:var(--red);border-color:var(--red);color:var(--bg)}.input-panel{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);border:0}.input-panel>.panel-head{grid-column:1/-1}.input-panel>.examples{border-top:0;border-left:1px solid var(--line);padding-top:20px}.workflow-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 20px;border-top:1px solid var(--line)}.workflow-button{border:1px solid var(--line);background:#202124;color:var(--white);font-size:12px;padding:8px 16px}.workflow-button:hover:not(:disabled){border-color:var(--red)}.workflow-button:disabled{cursor:default;opacity:.4}#step-count{font:11px var(--mono);color:var(--muted)}.steps .result-card{margin-top:16px}
+@media(max-width:800px){.input-panel{grid-template-columns:1fr}.input-panel>.examples{border-left:0;border-top:1px solid var(--line)}.workflow-tab{flex-basis:145px}.workflow-heading,.workflow-footer{padding:12px 14px}}
 </style>
 </head>
 <body>
@@ -1322,7 +1325,11 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
     </details>
 
     <section class="workspace" data-i18n-aria-label="First-order formula workspace" aria-label="First-order formula workspace">
-      <div class="input-panel">
+      <div class="workflow-heading"><h2 data-i18n="Computation steps">Computation steps</h2><span class="status-tag" id="result-status" aria-live="polite">Awaiting input</span></div>
+      <div id="step-navigation" class="step-navigation" role="tablist" aria-label="Computation steps" data-i18n-aria-label="Computation steps"></div>
+      <div id="calculation-progress" class="calculation-progress" role="status" hidden><span class="activity-indicator" aria-hidden="true"></span><span id="calculation-phase"></span></div>
+      <div id="error-box" class="error-box" role="alert" hidden></div>
+      <div id="input-step" class="input-panel" role="tabpanel" aria-labelledby="workflow-tab-0">
         <div class="panel-head"><h2 data-i18n="Problem">Problem</h2><span class="meta" data-i18n="INPUT">INPUT</span></div>
         <form id="problem-form" novalidate>
           <label for="formula" data-i18n="First-order formula with real algebraic parameters">First-order formula with real algebraic parameters</label>
@@ -1352,13 +1359,11 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
         </div></div>
       </div>
 
-      <div class="output-panel">
-        <div class="panel-head"><h2 data-i18n="Computation results">Computation results</h2><span class="status-tag" id="result-status" aria-live="polite">Awaiting input</span></div>
-        <div id="calculation-progress" class="calculation-progress" role="status" hidden><span class="activity-indicator" aria-hidden="true"></span><span id="calculation-phase"></span></div>
-        <div id="error-box" class="error-box" role="alert" hidden></div>
+      <div id="computation-step" class="output-panel" role="tabpanel" tabindex="0" hidden>
         <div id="empty-state" class="empty-state"><h3 id="empty-title" data-i18n="Not calculated yet">Not calculated yet</h3><p><span data-i18n="Enter a formula and select Compute.">Enter a formula and select Compute.</span><br><span data-i18n="Input validation, computation steps, and results are displayed here.">Input validation, computation steps, and results are displayed here.</span></p><div class="empty-flow"><span data-i18n="Polynomial extraction">Polynomial extraction</span> · <span data-i18n="Cylindrical algebraic decomposition">Cylindrical algebraic decomposition</span> · <span data-i18n="Truth evaluation">Truth evaluation</span> · <span data-i18n="Quantifier elimination">Quantifier elimination</span></div></div>
-        <div id="solution" hidden><div id="result-card" class="result-card"><div class="result-top"><span data-i18n="Result">Result</span><button id="copy-result" type="button" data-i18n-title="Copy the result as LaTeX" title="Copy the result as LaTeX">Copy LaTeX</button></div><div id="result-math" class="math result-math"></div><details id="qe-result" class="result-equivalence" hidden><summary data-i18n="Equivalent quantifier-free formula">Equivalent quantifier-free formula</summary><div class="equivalence-tools"><button id="copy-qe" type="button" data-i18n-title="Copy the equivalent formula as LaTeX" title="Copy the equivalent formula as LaTeX">Copy LaTeX</button></div><div id="qe-math" class="math step-math"></div><textarea id="copy-qe-source" readonly hidden data-i18n-aria-label="Equivalent formula LaTeX source" aria-label="Equivalent formula LaTeX source"></textarea></details><p id="result-explanation" class="field-hint"></p><div id="approximations" class="approximations"></div><textarea id="copy-source" readonly hidden data-i18n-aria-label="Result LaTeX source" aria-label="Result LaTeX source"></textarea></div>
+        <div id="solution" hidden>
           <div id="step-visuals" hidden>
+          <div id="result-card" class="result-card"><div class="result-top"><span data-i18n="Result">Result</span><button id="copy-result" type="button" data-i18n-title="Copy the result as LaTeX" title="Copy the result as LaTeX">Copy LaTeX</button></div><div id="result-math" class="math result-math"></div><details id="qe-result" class="result-equivalence" hidden><summary data-i18n="Equivalent quantifier-free formula">Equivalent quantifier-free formula</summary><div class="equivalence-tools"><button id="copy-qe" type="button" data-i18n-title="Copy the equivalent formula as LaTeX" title="Copy the equivalent formula as LaTeX">Copy LaTeX</button></div><div id="qe-math" class="math step-math"></div><textarea id="copy-qe-source" readonly hidden data-i18n-aria-label="Equivalent formula LaTeX source" aria-label="Equivalent formula LaTeX source"></textarea></details><p id="result-explanation" class="field-hint"></p><div id="approximations" class="approximations"></div><textarea id="copy-source" readonly hidden data-i18n-aria-label="Result LaTeX source" aria-label="Result LaTeX source"></textarea></div>
           <section id="visualization" class="visualization" hidden aria-labelledby="visualization-title">
             <div class="visualization-heading"><h3 id="visualization-title" data-i18n="Solution geometry">Solution geometry</h3><span class="meta" data-i18n="NUMERICAL VIEW">NUMERICAL VIEW</span></div>
             <p class="visualization-note" data-i18n="Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.">Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.</p>
@@ -1402,9 +1407,10 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
             <div id="cad-map-body"></div>
           </details>
           </div>
-          <div class="step-toolbar"><span><span data-i18n="Computation steps">Computation steps</span> <b id="step-count">0 / 4</b></span><button id="show-all" type="button">Show all steps</button></div><ol id="steps" class="steps"></ol><button id="next-step" class="next-button" type="button" data-i18n="Reveal next step">Reveal next step</button>
+          <div id="steps" class="steps"></div>
         </div>
       </div>
+      <div class="workflow-footer"><button id="previous-step" class="workflow-button" type="button" data-i18n="Previous step">Previous step</button><span id="step-count" aria-live="polite">1 / 5</span><button id="next-step" class="workflow-button" type="button" data-i18n="Next step">Next step</button></div>
     </section>
 
     <section id="scope" class="scope"><div><div class="eyebrow" data-i18n="CURRENT SCOPE">CURRENT SCOPE</div><h2 data-i18n="Algorithm scope">Algorithm scope</h2></div><div class="scope-body"><p><span data-i18n="Input accepts multiple variables, polynomial relations, Boolean connectives, and nested real quantifiers, for example ">Input accepts multiple variables, polynomial relations, Boolean connectives, and nested real quantifiers, for example </span><code>exists y: (y^2 = x)</code><span data-i18n=".">.</span></p><p data-i18n="The solver uses cylindrical algebraic decomposition (CAD) with Hong projection. Coupled and higher-degree polynomials are supported within the resource limits. Lifting uses real-root isolation over algebraic sample points.">The solver uses cylindrical algebraic decomposition (CAD) with Hong projection. Coupled and higher-degree polynomials are supported within the resource limits. Lifting uses real-root isolation over algebraic sample points.</p><p data-i18n="Rational arithmetic and real square-root parameters use exact representations. Resource limits are 16 CAD coordinates including auxiliary variables, 256 projection factors, 4096 visited cells, and 30 seconds. Runs that exceed these limits or leave quantifiers unresolved are reported as incomplete.">Rational arithmetic and real square-root parameters use exact representations. Resource limits are 16 CAD coordinates including auxiliary variables, 256 projection factors, 4096 visited cells, and 30 seconds. Runs that exceed these limits or leave quantifiers unresolved are reported as incomplete.</p></div></section>
@@ -1415,6 +1421,8 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 globalThis.SemiZeroI18n = (() => {
   'use strict';
   const chinese = {
+  "User input": "\u7528\u6237\u8f93\u5165",
+  "Previous step": "\u4e0a\u4e00\u6b65",
   "Signs and logical structure": "\u7b26\u53f7\u4e0e\u903b\u8f91\u7ed3\u6784",
   "Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.": "\u5728\u9009\u5b9a\u70b9\u67e5\u770b\u5df2\u8ba1\u7b97\u7684\u65e0\u91cf\u8bcd\u516c\u5f0f\u3002\u8fd9\u662f\u6570\u503c\u89c6\u56fe\uff0c\u4e0d\u6784\u6210\u7cbe\u786e\u7684\u96c6\u5408\u6210\u5458\u5224\u5b9a\u3002\u63a5\u8fd1\u96f6\u7684\u6570\u503c\u4fdd\u6301\u4e3a\u672a\u786e\u5b9a\u3002",
   "Inspection coordinate": "\u68c0\u67e5\u5750\u6807",
@@ -1666,6 +1674,8 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u4f7f\u7528 and\u3001or\u3001not\u3001-> \u6216 =>\u3001<->\uff1b\u91cf\u8bcd\u5199\u4f5c exists y: (...) \u6216 forall y: (...)\u3002"
 };
   const german = {
+  "User input": "Benutzereingabe",
+  "Previous step": "Vorheriger Schritt",
   "Signs and logical structure": "Vorzeichen und logische Struktur",
   "Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.": "Untersuchen Sie die berechnete quantorenfreie Formel an einem gew\u00e4hlten Punkt. Diese numerische Ansicht beweist keine Mengenzugeh\u00f6rigkeit. Werte nahe null bleiben unbestimmt.",
   "Inspection coordinate": "Untersuchungskoordinate",
@@ -39096,13 +39106,14 @@ const examples = {
   stress: {formula:'exists y1: exists y2: exists y3:\n    (y1 = 2*x^2-1) and\n    (y2 = 2*y1^2-1) and\n    (y3 = 2*y2^2-1) and\n    (y3 = 0)',parameters:''},
 };
 let lastPreview = null;
-let previewTimer, previewRequest, solveRequest, revision = 0, lastResult = null, visibleSteps = 0;
+let previewTimer, previewRequest, solveRequest, revision = 0, lastResult = null, activeStep = 0;
 let previewKey = 'Parsing', previewError = null, solveError = null;
 let statusKey = 'Awaiting input', statusState = '', copyKey = 'Copy LaTeX', copyQeKey = 'Copy LaTeX';
 let phaseKey = 'Starting calculation', emptyKey = 'Not calculated yet', qeRenderedResult = null;
-let stepResult = null, stepLocale = null, stepNodes = [], stepTranslations = [];
+let stepResult = null, stepLocale = null, stepNodes = [], stepTranslations = [], navigationButtons = [];
+const computationTitles = ['Polynomial extraction', 'Cylindrical algebraic decomposition', 'Truth evaluation', 'Quantifier elimination'];
 const payload = () => Object.fromEntries(new FormData(form));
-const stepVisuals = {geometry:$('#visualization'), cad:$('#cad-map')};
+const stepVisuals = {geometry:$('#visualization'), cad:$('#cad-map'), result:$('#result-card')};
 function parkStepVisuals() {
   // Keep the live controls in the document when their step is not displayed.
   $('#step-visuals').append(...Object.values(stepVisuals));
@@ -39220,53 +39231,83 @@ function renderDecompositionTree(nodes) {
   }
   return list;
 }
+function selectStep(index, focus = false) {
+  const total = lastResult ? lastResult.steps.length : 0;
+  activeStep = Math.max(0, Math.min(index, total));
+  renderSteps();
+  if (focus) navigationButtons[activeStep].focus();
+  if (activeStep === 0) resizeInputs();
+}
+function renderNavigation() {
+  const stages = [{title:'User input', state:'done'}, ...(lastResult?.steps || computationTitles.map(title => ({title,state:'pending'})))];
+  if (navigationButtons.length !== stages.length) {
+    $('#step-navigation').replaceChildren(); navigationButtons = [];
+    stages.forEach((stage, index) => {
+      const button = document.createElement('button');button.type = 'button';button.id = `workflow-tab-${index}`;
+      button.setAttribute('role', 'tab');
+      button.addEventListener('click', () => selectStep(index));
+      button.addEventListener('keydown', event => {
+        const last = lastResult ? lastResult.steps.length : 0;
+        const next = {ArrowRight:Math.min(index+1,last),ArrowLeft:Math.max(index-1,0),Home:0,End:last}[event.key];
+        if (next === undefined) return;
+        event.preventDefault();selectStep(next, true);
+      });
+      navigationButtons.push(button);$('#step-navigation').append(button);
+    });
+  }
+  stages.forEach((stage, index) => {
+    const button = navigationButtons[index], selected = index === activeStep;
+    button.replaceChildren();
+    const number = document.createElement('span');number.className = 'workflow-number';number.textContent = String(index+1).padStart(2,'0');
+    const title = document.createElement('span');title.textContent = t(stage.title);
+    button.append(number,title);button.disabled = index > 0 && !lastResult;
+    button.className = selected ? 'workflow-tab active' : 'workflow-tab';button.dataset.state = stage.state;
+    button.setAttribute('aria-selected', String(selected));button.tabIndex = selected ? 0 : -1;
+    button.setAttribute('aria-controls', index === 0 ? 'input-step' : 'computation-step');
+    const state = index === 0 ? '' : t({done:'Completed',skipped:'Not required',blocked:'Blocked',pending:'Not reached'}[stage.state]);
+    button.setAttribute('aria-label', `${index+1}. ${t(stage.title)}${state ? ` · ${state}` : ''}`);
+  });
+  $('#input-step').hidden = activeStep !== 0;
+  $('#computation-step').hidden = activeStep === 0;
+  $('#computation-step').setAttribute('aria-labelledby', `workflow-tab-${activeStep}`);
+  $('#previous-step').disabled = activeStep === 0;
+  $('#next-step').disabled = !lastResult || activeStep === stages.length-1;
+  $('#step-count').textContent = `${activeStep+1} / ${stages.length}`;
+}
 function renderSteps() {
   const list = $('#steps');
   if (stepResult !== lastResult) {
-    resetSteps(); stepResult = lastResult; stepLocale = locale;
+    resetSteps();stepResult = lastResult;stepLocale = locale;
   } else if (stepLocale !== locale) {
     for (const {element, key, params} of stepTranslations) element.textContent = t(key, params);
     stepLocale = locale;
   }
-  parkStepVisuals();
-  while (list.children.length > visibleSteps) list.lastElementChild.remove();
-  lastResult.steps.slice(0, visibleSteps).forEach((step, index) => {
-    if (stepNodes[index]) {
-      if (index >= list.children.length) list.append(stepNodes[index]);
-      return;
-    }
-    const li = document.createElement('li');
-    const title = document.createElement('h3');
-    title.append(stepText(document.createElement('span'), step.title));
+  parkStepVisuals();list.replaceChildren();renderNavigation();
+  if (!lastResult || activeStep === 0) return;
+  const index = activeStep-1, step = lastResult.steps[index];
+  if (!stepNodes[index]) {
+    const article = document.createElement('article');
+    const title = document.createElement('h3');title.append(stepText(document.createElement('span'), step.title));
     const text = stepText(document.createElement('p'), step.text);
-    const state = document.createElement('span');
-    state.className = 'step-state'; state.dataset.state = step.state;
+    const state = document.createElement('span');state.className = 'step-state';state.dataset.state = step.state;
     stepText(state, {done:'Completed',skipped:'Not required',blocked:'Blocked',pending:'Not reached'}[step.state]);
-    title.append(state);
-    li.append(title, text);
+    title.append(state);article.append(title,text);
     if (step.latex && step.latex.length < 100) {
-      const formula = document.createElement('div'); formula.className = 'math step-math';
-      math(formula, step.latex); li.append(formula);
+      const formula = document.createElement('div');formula.className = 'math step-math';math(formula,step.latex);article.append(formula);
     }
-    appendStepDetails(li, step.details, '', step.latex?.length >= 100 ? step.latex : '');
-    if (step.tree?.length) li.append(renderDecompositionTree(step.tree));
-    stepNodes[index] = li;
-    list.append(li);
-  });
+    appendStepDetails(article, step.details, '', step.latex?.length >= 100 ? step.latex : '');
+    if (step.tree?.length) article.append(renderDecompositionTree(step.tree));
+    stepNodes[index] = article;
+  }
+  list.append(stepNodes[index]);
   if (lastResult.computed) {
     const placements = [
-      [stepVisuals.cad, 'Cylindrical algebraic decomposition'],
-      [stepVisuals.geometry, lastResult.freeVariables.length ? 'Quantifier elimination' : 'Truth evaluation'],
+      [stepVisuals.cad,'Cylindrical algebraic decomposition'],
+      [stepVisuals.result,'Quantifier elimination'],
+      [stepVisuals.geometry,lastResult.freeVariables.length ? 'Quantifier elimination' : 'Truth evaluation'],
     ];
-    for (const [element, title] of placements) {
-      const index = lastResult.steps.findIndex(step => step.title === title && step.state === 'done');
-      if (index >= 0 && index < visibleSteps) stepNodes[index].append(element);
-    }
+    for (const [element, title] of placements) if (step.title === title && step.state === 'done') stepNodes[index].append(element);
   }
-  stepNodes.forEach((node, index) => node.classList.toggle('active', index === visibleSteps - 1));
-  $('#step-count').textContent = `${visibleSteps} / ${lastResult.steps.length}`;
-  $('#next-step').hidden = visibleSteps === lastResult.steps.length;
-  $('#show-all').textContent = t(visibleSteps === lastResult.steps.length ? 'Collapse steps' : 'Show all steps');
 }
 function applyLocale(next, persist = true) {
   locale = i18n.normalize(next) || 'en-US';
@@ -39289,14 +39330,14 @@ function applyLocale(next, persist = true) {
   $('#copy-qe').textContent = t(copyQeKey);
   $('#empty-title').textContent = t(emptyKey);
   phase(phaseKey);
-  $('#show-all').textContent = t('Show all steps');
   if (previewError) $('#formula-preview').textContent = errorText(previewError);
   if (solveError) $('#error-box').textContent = errorText(solveError);
   renderVariableSummary();
   if (lastResult) {
-    renderSteps(); renderApproximations(); $('#result-explanation').textContent = lastResult.reason ? t(lastResult.reason) : '';
+    renderApproximations(); $('#result-explanation').textContent = lastResult.reason ? t(lastResult.reason) : '';
     if (!lastResult.computed) $('#error-box').textContent = t(lastResult.reason);
   }
+  renderSteps();
 }
 function renderVariableSummary() {
   $('#variable-summary').textContent = !lastPreview ? '' : lastPreview.freeVariables.length ? t('Free variables: {variables}', {variables:lastPreview.freeVariables.join(', ')}) : t('Closed formula (no free variables)');
@@ -39334,7 +39375,7 @@ function invalidate() {
   lastPreview = null; renderVariableSummary();
   window.SemiZeroVisuals?.show(null);
   lastResult = null; solveError = null; copyKey = copyQeKey = 'Copy LaTeX';
-  resetSteps();
+  resetSteps();activeStep = 0;renderSteps();
   if (previewError) $('#formula-preview').textContent = '';
   previewError = null;
   previewStatus('Parsing');
@@ -39357,7 +39398,7 @@ form.addEventListener('submit', async event => {
   if (!lastPreview) preview();
   window.SemiZeroVisuals?.show(null);
   lastResult = null; solveError = null;
-  resetSteps();
+  resetSteps();activeStep = 0;renderSteps();
   busy(true); phase('Starting calculation');
   $('#error-box').hidden = true;
   $('#solution').hidden = true;
@@ -39370,7 +39411,7 @@ form.addEventListener('submit', async event => {
     });
     if (currentRevision !== revision) return;
     window.SemiZeroVisuals?.show(result);
-    lastResult = result; visibleSteps = 1; copyKey = copyQeKey = 'Copy LaTeX';
+    lastResult = result; activeStep = 1; copyKey = copyQeKey = 'Copy LaTeX';
     $('#result-card').hidden = !result.computed;
     if (result.computed) math($('#result-math'), `${result.resultLabel} = ${result.result}`);
     else { $('#error-box').hidden = false; $('#error-box').textContent = t(result.reason); }
@@ -39403,8 +39444,8 @@ document.querySelectorAll('[data-example]').forEach(button => button.addEventLis
   resizeInputs(true); form.elements.formula.scrollTop = 0;
   invalidate(); form.elements.formula.focus();
 }));
-$('#next-step').addEventListener('click', () => { if (lastResult) { visibleSteps++; renderSteps(); } });
-$('#show-all').addEventListener('click', () => { if (lastResult) { visibleSteps = visibleSteps === lastResult.steps.length ? 1 : lastResult.steps.length; renderSteps(); } });
+$('#next-step').addEventListener('click', () => { if (lastResult) selectStep(activeStep+1); });
+$('#previous-step').addEventListener('click', () => selectStep(activeStep-1));
 async function copyLatex(equivalent = false) {
   if (!lastResult) return;
   const captured = lastResult, text = equivalent ? `${captured.signature}\\iff ${captured.quantifierFree}` : `${captured.resultLabel} = ${captured.result}`;

@@ -2,6 +2,8 @@
 globalThis.SemiZeroI18n = (() => {
   'use strict';
   const chinese = {
+  "User input": "\u7528\u6237\u8f93\u5165",
+  "Previous step": "\u4e0a\u4e00\u6b65",
   "Signs and logical structure": "\u7b26\u53f7\u4e0e\u903b\u8f91\u7ed3\u6784",
   "Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.": "\u5728\u9009\u5b9a\u70b9\u67e5\u770b\u5df2\u8ba1\u7b97\u7684\u65e0\u91cf\u8bcd\u516c\u5f0f\u3002\u8fd9\u662f\u6570\u503c\u89c6\u56fe\uff0c\u4e0d\u6784\u6210\u7cbe\u786e\u7684\u96c6\u5408\u6210\u5458\u5224\u5b9a\u3002\u63a5\u8fd1\u96f6\u7684\u6570\u503c\u4fdd\u6301\u4e3a\u672a\u786e\u5b9a\u3002",
   "Inspection coordinate": "\u68c0\u67e5\u5750\u6807",
@@ -253,6 +255,8 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u4f7f\u7528 and\u3001or\u3001not\u3001-> \u6216 =>\u3001<->\uff1b\u91cf\u8bcd\u5199\u4f5c exists y: (...) \u6216 forall y: (...)\u3002"
 };
   const german = {
+  "User input": "Benutzereingabe",
+  "Previous step": "Vorheriger Schritt",
   "Signs and logical structure": "Vorzeichen und logische Struktur",
   "Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.": "Untersuchen Sie die berechnete quantorenfreie Formel an einem gew\u00e4hlten Punkt. Diese numerische Ansicht beweist keine Mengenzugeh\u00f6rigkeit. Werte nahe null bleiben unbestimmt.",
   "Inspection coordinate": "Untersuchungskoordinate",

@@ -46,7 +46,11 @@
     </details>
 
     <section class="workspace" data-i18n-aria-label="First-order formula workspace" aria-label="First-order formula workspace">
-      <div class="input-panel">
+      <div class="workflow-heading"><h2 data-i18n="Computation steps">Computation steps</h2><span class="status-tag" id="result-status" aria-live="polite">Awaiting input</span></div>
+      <div id="step-navigation" class="step-navigation" role="tablist" aria-label="Computation steps" data-i18n-aria-label="Computation steps"></div>
+      <div id="calculation-progress" class="calculation-progress" role="status" hidden><span class="activity-indicator" aria-hidden="true"></span><span id="calculation-phase"></span></div>
+      <div id="error-box" class="error-box" role="alert" hidden></div>
+      <div id="input-step" class="input-panel" role="tabpanel" aria-labelledby="workflow-tab-0">
         <div class="panel-head"><h2 data-i18n="Problem">Problem</h2><span class="meta" data-i18n="INPUT">INPUT</span></div>
         <form id="problem-form" novalidate>
           <label for="formula" data-i18n="First-order formula with real algebraic parameters">First-order formula with real algebraic parameters</label>
@@ -76,13 +80,11 @@
         </div></div>
       </div>
 
-      <div class="output-panel">
-        <div class="panel-head"><h2 data-i18n="Computation results">Computation results</h2><span class="status-tag" id="result-status" aria-live="polite">Awaiting input</span></div>
-        <div id="calculation-progress" class="calculation-progress" role="status" hidden><span class="activity-indicator" aria-hidden="true"></span><span id="calculation-phase"></span></div>
-        <div id="error-box" class="error-box" role="alert" hidden></div>
+      <div id="computation-step" class="output-panel" role="tabpanel" tabindex="0" hidden>
         <div id="empty-state" class="empty-state"><h3 id="empty-title" data-i18n="Not calculated yet">Not calculated yet</h3><p><span data-i18n="Enter a formula and select Compute.">Enter a formula and select Compute.</span><br><span data-i18n="Input validation, computation steps, and results are displayed here.">Input validation, computation steps, and results are displayed here.</span></p><div class="empty-flow"><span data-i18n="Polynomial extraction">Polynomial extraction</span> · <span data-i18n="Cylindrical algebraic decomposition">Cylindrical algebraic decomposition</span> · <span data-i18n="Truth evaluation">Truth evaluation</span> · <span data-i18n="Quantifier elimination">Quantifier elimination</span></div></div>
-        <div id="solution" hidden><div id="result-card" class="result-card"><div class="result-top"><span data-i18n="Result">Result</span><button id="copy-result" type="button" data-i18n-title="Copy the result as LaTeX" title="Copy the result as LaTeX">Copy LaTeX</button></div><div id="result-math" class="math result-math"></div><details id="qe-result" class="result-equivalence" hidden><summary data-i18n="Equivalent quantifier-free formula">Equivalent quantifier-free formula</summary><div class="equivalence-tools"><button id="copy-qe" type="button" data-i18n-title="Copy the equivalent formula as LaTeX" title="Copy the equivalent formula as LaTeX">Copy LaTeX</button></div><div id="qe-math" class="math step-math"></div><textarea id="copy-qe-source" readonly hidden data-i18n-aria-label="Equivalent formula LaTeX source" aria-label="Equivalent formula LaTeX source"></textarea></details><p id="result-explanation" class="field-hint"></p><div id="approximations" class="approximations"></div><textarea id="copy-source" readonly hidden data-i18n-aria-label="Result LaTeX source" aria-label="Result LaTeX source"></textarea></div>
+        <div id="solution" hidden>
           <div id="step-visuals" hidden>
+          <div id="result-card" class="result-card"><div class="result-top"><span data-i18n="Result">Result</span><button id="copy-result" type="button" data-i18n-title="Copy the result as LaTeX" title="Copy the result as LaTeX">Copy LaTeX</button></div><div id="result-math" class="math result-math"></div><details id="qe-result" class="result-equivalence" hidden><summary data-i18n="Equivalent quantifier-free formula">Equivalent quantifier-free formula</summary><div class="equivalence-tools"><button id="copy-qe" type="button" data-i18n-title="Copy the equivalent formula as LaTeX" title="Copy the equivalent formula as LaTeX">Copy LaTeX</button></div><div id="qe-math" class="math step-math"></div><textarea id="copy-qe-source" readonly hidden data-i18n-aria-label="Equivalent formula LaTeX source" aria-label="Equivalent formula LaTeX source"></textarea></details><p id="result-explanation" class="field-hint"></p><div id="approximations" class="approximations"></div><textarea id="copy-source" readonly hidden data-i18n-aria-label="Result LaTeX source" aria-label="Result LaTeX source"></textarea></div>
           <section id="visualization" class="visualization" hidden aria-labelledby="visualization-title">
             <div class="visualization-heading"><h3 id="visualization-title" data-i18n="Solution geometry">Solution geometry</h3><span class="meta" data-i18n="NUMERICAL VIEW">NUMERICAL VIEW</span></div>
             <p class="visualization-note" data-i18n="Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.">Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.</p>
@@ -126,9 +128,10 @@
             <div id="cad-map-body"></div>
           </details>
           </div>
-          <div class="step-toolbar"><span><span data-i18n="Computation steps">Computation steps</span> <b id="step-count">0 / 4</b></span><button id="show-all" type="button">Show all steps</button></div><ol id="steps" class="steps"></ol><button id="next-step" class="next-button" type="button" data-i18n="Reveal next step">Reveal next step</button>
+          <div id="steps" class="steps"></div>
         </div>
       </div>
+      <div class="workflow-footer"><button id="previous-step" class="workflow-button" type="button" data-i18n="Previous step">Previous step</button><span id="step-count" aria-live="polite">1 / 5</span><button id="next-step" class="workflow-button" type="button" data-i18n="Next step">Next step</button></div>
     </section>
 
     <section id="scope" class="scope"><div><div class="eyebrow" data-i18n="CURRENT SCOPE">CURRENT SCOPE</div><h2 data-i18n="Algorithm scope">Algorithm scope</h2></div><div class="scope-body"><p><span data-i18n="Input accepts multiple variables, polynomial relations, Boolean connectives, and nested real quantifiers, for example ">Input accepts multiple variables, polynomial relations, Boolean connectives, and nested real quantifiers, for example </span><code>exists y: (y^2 = x)</code><span data-i18n=".">.</span></p><p data-i18n="The solver uses cylindrical algebraic decomposition (CAD) with Hong projection. Coupled and higher-degree polynomials are supported within the resource limits. Lifting uses real-root isolation over algebraic sample points.">The solver uses cylindrical algebraic decomposition (CAD) with Hong projection. Coupled and higher-degree polynomials are supported within the resource limits. Lifting uses real-root isolation over algebraic sample points.</p><p data-i18n="Rational arithmetic and real square-root parameters use exact representations. Resource limits are 16 CAD coordinates including auxiliary variables, 256 projection factors, 4096 visited cells, and 30 seconds. Runs that exceed these limits or leave quantifiers unresolved are reported as incomplete.">Rational arithmetic and real square-root parameters use exact representations. Resource limits are 16 CAD coordinates including auxiliary variables, 256 projection factors, 4096 visited cells, and 30 seconds. Runs that exceed these limits or leave quantifiers unresolved are reported as incomplete.</p></div></section>

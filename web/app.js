@@ -15,13 +15,14 @@ const examples = {
   stress: {formula:'exists y1: exists y2: exists y3:\n    (y1 = 2*x^2-1) and\n    (y2 = 2*y1^2-1) and\n    (y3 = 2*y2^2-1) and\n    (y3 = 0)',parameters:''},
 };
 let lastPreview = null;
-let previewTimer, previewRequest, solveRequest, revision = 0, lastResult = null, visibleSteps = 0;
+let previewTimer, previewRequest, solveRequest, revision = 0, lastResult = null, activeStep = 0;
 let previewKey = 'Parsing', previewError = null, solveError = null;
 let statusKey = 'Awaiting input', statusState = '', copyKey = 'Copy LaTeX', copyQeKey = 'Copy LaTeX';
 let phaseKey = 'Starting calculation', emptyKey = 'Not calculated yet', qeRenderedResult = null;
-let stepResult = null, stepLocale = null, stepNodes = [], stepTranslations = [];
+let stepResult = null, stepLocale = null, stepNodes = [], stepTranslations = [], navigationButtons = [];
+const computationTitles = ['Polynomial extraction', 'Cylindrical algebraic decomposition', 'Truth evaluation', 'Quantifier elimination'];
 const payload = () => Object.fromEntries(new FormData(form));
-const stepVisuals = {geometry:$('#visualization'), cad:$('#cad-map')};
+const stepVisuals = {geometry:$('#visualization'), cad:$('#cad-map'), result:$('#result-card')};
 function parkStepVisuals() {
   // Keep the live controls in the document when their step is not displayed.
   $('#step-visuals').append(...Object.values(stepVisuals));
@@ -139,53 +140,83 @@ function renderDecompositionTree(nodes) {
   }
   return list;
 }
+function selectStep(index, focus = false) {
+  const total = lastResult ? lastResult.steps.length : 0;
+  activeStep = Math.max(0, Math.min(index, total));
+  renderSteps();
+  if (focus) navigationButtons[activeStep].focus();
+  if (activeStep === 0) resizeInputs();
+}
+function renderNavigation() {
+  const stages = [{title:'User input', state:'done'}, ...(lastResult?.steps || computationTitles.map(title => ({title,state:'pending'})))];
+  if (navigationButtons.length !== stages.length) {
+    $('#step-navigation').replaceChildren(); navigationButtons = [];
+    stages.forEach((stage, index) => {
+      const button = document.createElement('button');button.type = 'button';button.id = `workflow-tab-${index}`;
+      button.setAttribute('role', 'tab');
+      button.addEventListener('click', () => selectStep(index));
+      button.addEventListener('keydown', event => {
+        const last = lastResult ? lastResult.steps.length : 0;
+        const next = {ArrowRight:Math.min(index+1,last),ArrowLeft:Math.max(index-1,0),Home:0,End:last}[event.key];
+        if (next === undefined) return;
+        event.preventDefault();selectStep(next, true);
+      });
+      navigationButtons.push(button);$('#step-navigation').append(button);
+    });
+  }
+  stages.forEach((stage, index) => {
+    const button = navigationButtons[index], selected = index === activeStep;
+    button.replaceChildren();
+    const number = document.createElement('span');number.className = 'workflow-number';number.textContent = String(index+1).padStart(2,'0');
+    const title = document.createElement('span');title.textContent = t(stage.title);
+    button.append(number,title);button.disabled = index > 0 && !lastResult;
+    button.className = selected ? 'workflow-tab active' : 'workflow-tab';button.dataset.state = stage.state;
+    button.setAttribute('aria-selected', String(selected));button.tabIndex = selected ? 0 : -1;
+    button.setAttribute('aria-controls', index === 0 ? 'input-step' : 'computation-step');
+    const state = index === 0 ? '' : t({done:'Completed',skipped:'Not required',blocked:'Blocked',pending:'Not reached'}[stage.state]);
+    button.setAttribute('aria-label', `${index+1}. ${t(stage.title)}${state ? ` · ${state}` : ''}`);
+  });
+  $('#input-step').hidden = activeStep !== 0;
+  $('#computation-step').hidden = activeStep === 0;
+  $('#computation-step').setAttribute('aria-labelledby', `workflow-tab-${activeStep}`);
+  $('#previous-step').disabled = activeStep === 0;
+  $('#next-step').disabled = !lastResult || activeStep === stages.length-1;
+  $('#step-count').textContent = `${activeStep+1} / ${stages.length}`;
+}
 function renderSteps() {
   const list = $('#steps');
   if (stepResult !== lastResult) {
-    resetSteps(); stepResult = lastResult; stepLocale = locale;
+    resetSteps();stepResult = lastResult;stepLocale = locale;
   } else if (stepLocale !== locale) {
     for (const {element, key, params} of stepTranslations) element.textContent = t(key, params);
     stepLocale = locale;
   }
-  parkStepVisuals();
-  while (list.children.length > visibleSteps) list.lastElementChild.remove();
-  lastResult.steps.slice(0, visibleSteps).forEach((step, index) => {
-    if (stepNodes[index]) {
-      if (index >= list.children.length) list.append(stepNodes[index]);
-      return;
-    }
-    const li = document.createElement('li');
-    const title = document.createElement('h3');
-    title.append(stepText(document.createElement('span'), step.title));
+  parkStepVisuals();list.replaceChildren();renderNavigation();
+  if (!lastResult || activeStep === 0) return;
+  const index = activeStep-1, step = lastResult.steps[index];
+  if (!stepNodes[index]) {
+    const article = document.createElement('article');
+    const title = document.createElement('h3');title.append(stepText(document.createElement('span'), step.title));
     const text = stepText(document.createElement('p'), step.text);
-    const state = document.createElement('span');
-    state.className = 'step-state'; state.dataset.state = step.state;
+    const state = document.createElement('span');state.className = 'step-state';state.dataset.state = step.state;
     stepText(state, {done:'Completed',skipped:'Not required',blocked:'Blocked',pending:'Not reached'}[step.state]);
-    title.append(state);
-    li.append(title, text);
+    title.append(state);article.append(title,text);
     if (step.latex && step.latex.length < 100) {
-      const formula = document.createElement('div'); formula.className = 'math step-math';
-      math(formula, step.latex); li.append(formula);
+      const formula = document.createElement('div');formula.className = 'math step-math';math(formula,step.latex);article.append(formula);
     }
-    appendStepDetails(li, step.details, '', step.latex?.length >= 100 ? step.latex : '');
-    if (step.tree?.length) li.append(renderDecompositionTree(step.tree));
-    stepNodes[index] = li;
-    list.append(li);
-  });
+    appendStepDetails(article, step.details, '', step.latex?.length >= 100 ? step.latex : '');
+    if (step.tree?.length) article.append(renderDecompositionTree(step.tree));
+    stepNodes[index] = article;
+  }
+  list.append(stepNodes[index]);
   if (lastResult.computed) {
     const placements = [
-      [stepVisuals.cad, 'Cylindrical algebraic decomposition'],
-      [stepVisuals.geometry, lastResult.freeVariables.length ? 'Quantifier elimination' : 'Truth evaluation'],
+      [stepVisuals.cad,'Cylindrical algebraic decomposition'],
+      [stepVisuals.result,'Quantifier elimination'],
+      [stepVisuals.geometry,lastResult.freeVariables.length ? 'Quantifier elimination' : 'Truth evaluation'],
     ];
-    for (const [element, title] of placements) {
-      const index = lastResult.steps.findIndex(step => step.title === title && step.state === 'done');
-      if (index >= 0 && index < visibleSteps) stepNodes[index].append(element);
-    }
+    for (const [element, title] of placements) if (step.title === title && step.state === 'done') stepNodes[index].append(element);
   }
-  stepNodes.forEach((node, index) => node.classList.toggle('active', index === visibleSteps - 1));
-  $('#step-count').textContent = `${visibleSteps} / ${lastResult.steps.length}`;
-  $('#next-step').hidden = visibleSteps === lastResult.steps.length;
-  $('#show-all').textContent = t(visibleSteps === lastResult.steps.length ? 'Collapse steps' : 'Show all steps');
 }
 function applyLocale(next, persist = true) {
   locale = i18n.normalize(next) || 'en-US';
@@ -208,14 +239,14 @@ function applyLocale(next, persist = true) {
   $('#copy-qe').textContent = t(copyQeKey);
   $('#empty-title').textContent = t(emptyKey);
   phase(phaseKey);
-  $('#show-all').textContent = t('Show all steps');
   if (previewError) $('#formula-preview').textContent = errorText(previewError);
   if (solveError) $('#error-box').textContent = errorText(solveError);
   renderVariableSummary();
   if (lastResult) {
-    renderSteps(); renderApproximations(); $('#result-explanation').textContent = lastResult.reason ? t(lastResult.reason) : '';
+    renderApproximations(); $('#result-explanation').textContent = lastResult.reason ? t(lastResult.reason) : '';
     if (!lastResult.computed) $('#error-box').textContent = t(lastResult.reason);
   }
+  renderSteps();
 }
 function renderVariableSummary() {
   $('#variable-summary').textContent = !lastPreview ? '' : lastPreview.freeVariables.length ? t('Free variables: {variables}', {variables:lastPreview.freeVariables.join(', ')}) : t('Closed formula (no free variables)');
@@ -253,7 +284,7 @@ function invalidate() {
   lastPreview = null; renderVariableSummary();
   window.SemiZeroVisuals?.show(null);
   lastResult = null; solveError = null; copyKey = copyQeKey = 'Copy LaTeX';
-  resetSteps();
+  resetSteps();activeStep = 0;renderSteps();
   if (previewError) $('#formula-preview').textContent = '';
   previewError = null;
   previewStatus('Parsing');
@@ -276,7 +307,7 @@ form.addEventListener('submit', async event => {
   if (!lastPreview) preview();
   window.SemiZeroVisuals?.show(null);
   lastResult = null; solveError = null;
-  resetSteps();
+  resetSteps();activeStep = 0;renderSteps();
   busy(true); phase('Starting calculation');
   $('#error-box').hidden = true;
   $('#solution').hidden = true;
@@ -289,7 +320,7 @@ form.addEventListener('submit', async event => {
     });
     if (currentRevision !== revision) return;
     window.SemiZeroVisuals?.show(result);
-    lastResult = result; visibleSteps = 1; copyKey = copyQeKey = 'Copy LaTeX';
+    lastResult = result; activeStep = 1; copyKey = copyQeKey = 'Copy LaTeX';
     $('#result-card').hidden = !result.computed;
     if (result.computed) math($('#result-math'), `${result.resultLabel} = ${result.result}`);
     else { $('#error-box').hidden = false; $('#error-box').textContent = t(result.reason); }
@@ -322,8 +353,8 @@ document.querySelectorAll('[data-example]').forEach(button => button.addEventLis
   resizeInputs(true); form.elements.formula.scrollTop = 0;
   invalidate(); form.elements.formula.focus();
 }));
-$('#next-step').addEventListener('click', () => { if (lastResult) { visibleSteps++; renderSteps(); } });
-$('#show-all').addEventListener('click', () => { if (lastResult) { visibleSteps = visibleSteps === lastResult.steps.length ? 1 : lastResult.steps.length; renderSteps(); } });
+$('#next-step').addEventListener('click', () => { if (lastResult) selectStep(activeStep+1); });
+$('#previous-step').addEventListener('click', () => selectStep(activeStep-1));
 async function copyLatex(equivalent = false) {
   if (!lastResult) return;
   const captured = lastResult, text = equivalent ? `${captured.signature}\\iff ${captured.quantifierFree}` : `${captured.resultLabel} = ${captured.result}`;
