@@ -1,6 +1,6 @@
 # SemiZero
 
-Explore exact real roots of functions with real algebraic parameters. The dark constructivist interface provides live formula previews, algorithm applicability checks, reasoning steps, and exact solution sets.
+A standalone browser application for real root computation with real algebraic parameters. Includes formula previews, applicability checks, solution steps, and exact solution sets.
 
 ## Open the application
 
