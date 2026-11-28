@@ -7,11 +7,11 @@ try { savedLocale = localStorage.getItem(storageKey); } catch { /* Storage may b
 let locale = i18n.detect(savedLocale, navigator.languages || [navigator.language]);
 const t = (key, params) => i18n.t(key, locale, params);
 const examples = {
-  algebraic: {formula:'y = x^2 - a and x >= 0',parameters:'a = sqrt(2)'},
-  rational: {formula:'(x-1)*y = x^2-1 and x != 1',parameters:''},
-  empty: {formula:'y = x^2 + 1',parameters:''},
-  identity: {formula:'y = 0 and -1 <= x <= 1',parameters:''},
-  piecewise: {formula:'(y=x and x>=0) or (y=-x and x<0)',parameters:''},
+  algebraic: {formula:'x^2 - a = 0 and x >= 0',parameters:'a = sqrt(2)'},
+  rational: {formula:'x^2 - 1 = 0 and x != 1',parameters:''},
+  empty: {formula:'x^2 + 1 = 0',parameters:''},
+  identity: {formula:'-1 <= x <= 1',parameters:''},
+  piecewise: {formula:'x < 0 or x > 1',parameters:''},
 };
 let previewTimer, previewRequest, solveRequest, revision = 0, lastResult = null, visibleSteps = 0;
 let previewKey = 'Parsing', previewError = null, solveError = null;
@@ -126,7 +126,7 @@ async function preview() {
   try {
     const result = await request('/api/preview', payload(), previewRequest.signal);
     if (currentRevision !== revision) return;
-    math($('#formula-preview'), `\\Phi(x,y)\\;:\\;${result.formula}`);
+    math($('#formula-preview'), `\\Psi(x)\\;:\\;${result.formula}`);
     const params = result.parameters.map(p => `${p.name} = ${p.latex}`);
     math($('#parameter-preview'), params.join(',\\quad '));
     previewStatus('Syntax parsed');
@@ -177,7 +177,7 @@ form.addEventListener('submit', async event => {
     const result = await request('/api/solve', payload(), solveRequest.signal);
     if (currentRevision !== revision) return;
     lastResult = result; visibleSteps = 1; copyKey = 'Copy LaTeX';
-    math($('#result-math'), `Z = ${result.result}`);
+    math($('#result-math'), `S = ${result.result}`);
     renderApproximations();
     $('#copy-result').textContent = t(copyKey);
     $('#copy-source').hidden = true;
@@ -206,7 +206,7 @@ $('#next-step').addEventListener('click', () => { if (lastResult) { visibleSteps
 $('#show-all').addEventListener('click', () => { if (lastResult) { visibleSteps = visibleSteps === lastResult.steps.length ? 1 : lastResult.steps.length; renderSteps(); } });
 $('#copy-result').addEventListener('click', async () => {
   if (!lastResult) return;
-  const captured = lastResult, text = `Z = ${captured.result}`;
+  const captured = lastResult, text = `S = ${captured.result}`;
   try {
     await navigator.clipboard.writeText(text);
     if (lastResult !== captured) return;

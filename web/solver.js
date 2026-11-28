@@ -1,4 +1,4 @@
-/* Exact arithmetic grammar, quadratic solver and certified real comparisons.
+/* Univariate quantifier-free semialgebraic solver with certified real comparisons.
  * Algebrite supplies symbolic simplification; BigInt interval bounds certify
  * signs. An inconclusive comparison is reported instead of guessed numerically.
  */
@@ -164,7 +164,7 @@ globalThis.SemiZero = (() => {
       let r=this.unary();
       while (['*','/'].includes(this.peek())) {
         const kind=this.pop(), start=this.i, b=this.unary();
-        if (this.polynomialOnly && kind==='/' && this.tokens.slice(start,this.i).some(t=>['x','y'].includes(t))) fail('Formula comparisons allow division only by constants. Rewrite variable denominators as polynomial relations with nonzero conditions.');
+        if (this.polynomialOnly && kind==='/' && this.tokens.slice(start,this.i).some(t=>t==='x')) fail('Only constant divisors are supported. Use an equivalent polynomial formula in x for variable denominators.');
         if (kind==='/') { const n=reduce(b).n; if (zero(n)) fail('The expression contains division by zero.'); this.exclusions.push(n); }
         r=ratOp(kind,r,b);
       }
@@ -178,7 +178,7 @@ globalThis.SemiZero = (() => {
       const start=this.i;
       let r=this.atom();
       if (['^','**'].includes(this.peek())) {
-        const variableBase=this.tokens.slice(start,this.i).some(t=>['x','y'].includes(t));
+        const variableBase=this.tokens.slice(start,this.i).some(t=>t==='x');
         this.pop(); const c=scalarValue(this.unary());
         if (!/^-?\d+$/.test(c.s) || Math.abs(Number(c.s))>8) fail('This version supports integer powers from -8 to 8. Use sqrt(...) for square roots.');
         let exponent=Number(c.s);
@@ -197,7 +197,7 @@ globalThis.SemiZero = (() => {
         if (this.pop()!=='(') fail('Write square roots as sqrt(...).');
         const start=this.i;
         const arg=this.add();
-        if (this.polynomialOnly && this.tokens.slice(start,this.i).some(t=>['x','y'].includes(t))) fail('Use polynomial relations for variable radicals, for example y^2 = x and y >= 0.');
+        if (this.polynomialOnly && this.tokens.slice(start,this.i).some(t=>t==='x')) fail('Variable radicals are not supported. Use an equivalent polynomial formula in x.');
         if (this.pop()!==')') fail('Parentheses in sqrt do not match.');
         return scalar(sqrt(scalarValue(arg)));
       }
@@ -231,7 +231,7 @@ globalThis.SemiZero = (() => {
   const setTex = roots => roots.length ? `\\left\\{${roots.map(r=>r.tex).join(',\\;')}\\right\\}` : '\\varnothing';
   function unique(roots) { return roots.sort(compare).filter((r,i,a)=>!i || compare(r,a[i-1])!==0); }
   function roots(p) {
-    if (p.length>3) fail('The numerator, denominator, and original denominator restrictions must have degree at most two.');
+    if (p.length>3) fail('Each comparison polynomial must have degree at most two.');
     if (zero(p)) return null; // All real numbers.
     if (p.length===1) return [];
     if (p.length===2) return [op('/',neg(p[0]),p[1])];
@@ -329,17 +329,17 @@ globalThis.SemiZero = (() => {
       const match=/^([A-Za-z]{1,12})\s*=\s*(.+)$/.exec(line);
       if (!match) fail('Define one parameter per line, such as a = sqrt(2).');
       const [,name,value]=match;
-      if (symbols.has(name) || ['x','y','sqrt','and','or','not','true','false'].includes(name)) fail('Parameter name {name} is duplicated or reserved.',{name});
+      if (symbols.has(name) || ['x','sqrt','and','or','not','true','false','exists','forall'].includes(name)) fail('Parameter name {name} is duplicated or reserved.',{name});
       const c=scalarValue(parse(value,symbols).value);
       symbols.set(name,scalar(c));parameters.push({name,latex:c.tex});
     }
     symbols.set('x',{n:[ZERO,ONE],d:[ONE]});
-    symbols.set('y',scalar(ZERO));
     return {symbols,parameters};
   }
   class LogicParser {
-    constructor(source,symbols,polynomialOnly=false) {
-      if (typeof source!=='string' || !source.trim() || source.length>2400) fail('Enter a graph formula with at most 2400 characters.');
+    constructor(source,symbols) {
+      if (typeof source!=='string' || !source.trim() || source.length>2400) fail('Enter a univariate formula with at most 2400 characters.');
+      if (/\b(?:exists|forall)\b|[∀∃]/.test(source)) fail('Quantifiers are not supported. Use a formula in x without exists or forall.');
       source=source.replaceAll('≥','>=').replaceAll('≤','<=').replaceAll('≠','!=').replaceAll('∧',' and ').replaceAll('∨',' or ').replaceAll('¬',' not ').trim();
       this.tokens=[];
       while (source) {
@@ -381,7 +381,7 @@ globalThis.SemiZero = (() => {
         } catch {this.i=saved;this.atoms.length=count;}
       }
       let left=this.arithmetic(),node=null;
-      if (!['=','==','!=','<','<=','>','>='].includes(this.peek())) fail('Each condition must compare two expressions, for example y = x^2 - a.');
+      if (!['=','==','!=','<','<=','>','>='].includes(this.peek())) fail('Each condition must compare two expressions, for example x^2 - a = 0.');
       while (['=','==','!=','<','<=','>','>='].includes(this.peek())) {
         const comparison=this.tokens[this.i++],right=this.arithmetic();
         const atom=this.atom(left,comparison,right);
@@ -406,7 +406,7 @@ globalThis.SemiZero = (() => {
       if (this.atoms.length>=32) fail('The formula contains too many comparisons (at most 32).');
       const lhs=parse(left.join(' '),this.symbols,true).value,rhs=parse(right.join(' '),this.symbols,true).value;
       const p=reduce(ratOp('-',lhs,rhs)).n;
-      const node={kind:'atom',comparison,left,right,lhs,rhs,p,symbols:this.symbols};
+      const node={kind:'atom',comparison,left,right,p,symbols:this.symbols};
       this.atoms.push(node);return node;
     }
   }
@@ -421,19 +421,19 @@ globalThis.SemiZero = (() => {
         pieces.push(`(${c.s})`);i=end-1;
       } else if (/^\d+(?:\.\d+)?$/.test(token)) {
         const parts=token.split('.');pieces.push(parts.length===1?token:`(${parts.join('')}/${10n**BigInt(parts[1].length)})`);
-      } else if (symbols.has(token) && !['x','y'].includes(token)) pieces.push(`(${scalarValue(symbols.get(token)).s})`);
+      } else if (symbols.has(token) && token!=='x') pieces.push(`(${scalarValue(symbols.get(token)).s})`);
       else pieces.push(token==='**'?'^':token);
     }
     return Algebrite.run(`printlatex(${pieces.join(' ')})`);
   }
-  function logicTex(node,projected=false) {
+  function logicTex(node,normalized=false) {
     if (node.kind==='true') return '\\top';
     if (node.kind==='false') return '\\bot';
-    if (node.kind==='not') return `\\neg\\left(${logicTex(node.a,projected)}\\right)`;
-    if (node.kind==='and' || node.kind==='or') return `\\left(${logicTex(node.a,projected)}\\right)${node.kind==='and'?'\\land':'\\lor'}\\left(${logicTex(node.b,projected)}\\right)`;
+    if (node.kind==='not') return `\\neg\\left(${logicTex(node.a,normalized)}\\right)`;
+    if (node.kind==='and' || node.kind==='or') return `\\left(${logicTex(node.a,normalized)}\\right)${node.kind==='and'?'\\land':'\\lor'}\\left(${logicTex(node.b,normalized)}\\right)`;
     const comparison={'=':'=','==':'=','!=':'\\ne','<':'<','<=':'\\le','>':'>','>=':'\\ge'}[node.comparison];
-    const left=projected?ratTex(node.lhs,'x'):arithmeticTex(node.left,node.symbols);
-    const right=projected?ratTex(node.rhs,'x'):arithmeticTex(node.right,node.symbols);
+    const left=normalized?polyTex(node.p,'x'):arithmeticTex(node.left,node.symbols);
+    const right=normalized?'0':arithmeticTex(node.right,node.symbols);
     return `${left} ${comparison} ${right}`;
   }
   function solveLogic(node) {
@@ -447,22 +447,22 @@ globalThis.SemiZero = (() => {
   function solve(data,preview=false) {
     const {symbols,parameters}=parametersInput(data);
     const parser=new LogicParser(data.formula,symbols),node=parser.parse();
-    const formula=logicTex(node),projected=logicTex(node,true);
-    const base={formula,projected,parameters};
+    const formula=logicTex(node),normalized=logicTex(node,true);
+    const base={formula,normalized,parameters};
     if (preview) return base;
     for (const atom of parser.atoms) atom.set=relationSet(atom.p,atom.comparison);
     const critical=unique(parser.atoms.flatMap(atom=>roots(atom.p)??[]));
     const set=solveLogic(node),result=regionTex(set);
     const steps=[
-      {title:'Parse the graph formula',text:'The input is a relation in x and y with fixed real algebraic parameters. Logical connectives retain their stated precedence.',latex:`\\Phi(x,y)\\;:\\;${formula}`},
-      {title:'Check the supported formula class',text:'Comparisons use polynomials with constant divisors. After y = 0, each comparison has degree at most two in x. Single-valuedness of the graph is not certified.',latex:'x\\in\\mathbb{R},\\qquad y\\in\\mathbb{R}'},
-      {title:'Set the output to zero',text:'Substitute y = 0 throughout the formula. Input restrictions remain part of the logical formula.',latex:`\\Phi(x,0)\\;\\equiv\\;${projected}`},
+      {title:'Parse the univariate formula',text:'The only free variable is x. Substitute declared real algebraic constants and preserve the logical structure.',latex:`\\Psi(x)\\;:\\;${formula}`},
+      {title:'Check the supported formula class',text:'The formula is quantifier-free. Each comparison uses polynomials in x of degree at most two with constant divisors.',latex:'x\\in\\mathbb{R}'},
+      {title:'Normalize the comparisons',text:'Move each right-hand side to the left to obtain a polynomial compared with zero. Preserve strictness, equality, and logical connectives.',latex:`\\Psi(x)\\;\\equiv\\;${normalized}`},
       {title:'Compute critical points',text:'Compute the exact real zeros of the comparison polynomials. These points partition the real line into points and open intervals.',latex:`B=${setTex(critical)}`},
       {title:'Combine comparison solution sets',text:'Polynomial signs determine each comparison set. AND is intersection, OR is union, and NOT is complement in the real line.',latex:parser.atoms.length?`\\begin{aligned}${parser.atoms.map((atom,i)=>`S_{${i+1}}&=${regionTex(atom.set)}`).join('\\\\')}\\end{aligned}`:logicTex(node,true)},
-      {title:'Return the zero fiber',text:'The result contains exactly the real x satisfying the graph formula at y = 0. If the relation defines a mapping, this is its zero set.',latex:`Z=\\{x\\in\\mathbb{R}:\\Phi(x,0)\\}=${result}`},
+      {title:'Return the satisfying set',text:'The result contains exactly the real x for which Psi(x) is true.',latex:`S=\\{x\\in\\mathbb{R}:\\Psi(x)\\}=${result}`},
     ];
     const finite=set.every(d=>d.lo!==null && d.hi!==null && compare(d.lo,d.hi)===0);
-    return {...base,steps,result,empty:!set.length,finite,graph_certified:false,approximations:finite?set.map(d=>({exact:d.lo.tex,decimal:approximate(d.lo)})):[]};
+    return {...base,steps,result,empty:!set.length,finite,approximations:finite?set.map(d=>({exact:d.lo.tex,decimal:approximate(d.lo)})):[]};
   }
   function approximate(r) {
     try {
