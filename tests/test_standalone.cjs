@@ -21,26 +21,41 @@ function decodeAttribute(value) {
   return value.replace(/&(#x[\da-f]+|#\d+|lt|gt|amp|quot|apos);/gi,(_,entity)=>
     entity[0]==='#' ? String.fromCodePoint(entity[1].toLowerCase()==='x'?parseInt(entity.slice(2),16):Number(entity.slice(1))) : entities[entity.toLowerCase()]);
 }
-assert.deepEqual(Array.from(i18n.locales),['en-US','zh-CN']);
+assert.deepEqual(Array.from(i18n.locales),['en-US','zh-CN','de-DE']);
 assert.equal(i18n.detect(null,['zh-CN','en-US']),'zh-CN');
 assert.equal(i18n.detect('en-US',['zh-CN']),'en-US');
 assert.equal(i18n.detect('invalid',['fr-FR','en-GB','zh-CN']),'en-US');
 assert.equal(i18n.detect(null,['fr-FR']),'en-US');
 assert.equal(i18n.detect(null,['zh-Hans-CN']),'zh-CN');
 assert.equal(i18n.normalize('EN_us'),'en-US');
+assert.equal(i18n.normalize(' DE_de '),'de-DE');
+assert.equal(i18n.normalize('de-AT'),'de-DE');
+assert.equal(i18n.detect(null,['fr-FR','de-CH','en-US']),'de-DE');
+assert.equal(i18n.detect('de-DE',['zh-CN','en-US']),'de-DE');
+assert.equal(i18n.detect('zh-CN',['de-DE']),'zh-CN');
+assert.equal(i18n.t('Compute','de-DE'),'\u0042\u0065\u0072\u0065\u0063\u0068\u006e\u0065\u006e');
+const languageOptions=Array.from(html.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g));
+assert.deepEqual(languageOptions.map(option=>option[1]).sort(),Array.from(i18n.locales).sort());
+assert.equal(decodeAttribute(languageOptions.find(option=>option[1]==='de-DE')[2]),'\u0044\u0065\u0075\u0074\u0073\u0063\u0068');
 const translated=new Set(i18n.keys);
 function checkTranslation(key) {
   assert.ok(translated.has(key),`Missing translation: ${key}`);
   assert.equal(i18n.t(key,'en-US'),key);
-  const chinese=i18n.t(key,'zh-CN');
-  assert.notEqual(chinese,key,`Untranslated Chinese message: ${key}`);
   const parameters=s=>Array.from(new Set(Array.from(s.matchAll(/\{(\w+)\}/g),m=>m[1]))).sort();
-  assert.deepEqual(parameters(chinese),parameters(key),`Mismatched placeholders: ${key}`);
+  for(const locale of i18n.locales.filter(locale=>locale!=='en-US')) {
+    const localized=i18n.t(key,locale);
+    assert.ok(localized.length,`Empty ${locale} message: ${key}`);
+    // These German spellings are identical to the English message keys.
+    if(locale!=='de-DE' || !['.','Variable'].includes(key)) assert.notEqual(localized,key,`Untranslated ${locale} message: ${key}`);
+    assert.deepEqual(parameters(localized),parameters(key),`Mismatched ${locale} placeholders: ${key}`);
+  }
 }
 for (const key of i18n.keys) checkTranslation(key);
 for (const match of html.matchAll(/data-i18n(?:-(?:aria-label|title|content))?="([^"]*)"/g)) checkTranslation(decodeAttribute(match[1]));
 for (const match of fs.readFileSync(path.join(root,'web/solver.js'),'utf8').matchAll(/\bfail\('([^']*)'/g)) checkTranslation(match[1]);
 assert.equal(i18n.t('1.189207115','zh-CN'),'1.189207115');
+assert.equal(i18n.t('1.189207115','de-DE'),'1.189207115');
+assert.equal(i18n.t('Unknown message','de-DE'),'Unknown message');
 let cases=0, formulas=0;
 const definitionFormulas=Array.from(html.matchAll(/data-definition-math="([^"]*)"/g),match=>decodeAttribute(match[1]));
 assert.equal(definitionFormulas.length,6);
@@ -341,8 +356,11 @@ for (const data of [
   checkTranslation(error.errorKey);
   const chinese=i18n.t(error.errorKey,'zh-CN',error.errorParams);
   assert.match(chinese,/[\u3400-\u9fff]/);
-  assert.ok(!/\{\w+\}/.test(chinese));
-  for (const value of Object.values(error.errorParams)) assert.ok(chinese.includes(value));
+  for(const locale of ['zh-CN','de-DE']) {
+    const localized=i18n.t(error.errorKey,locale,error.errorParams);
+    assert.ok(!/\{\w+\}/.test(localized));
+    for(const value of Object.values(error.errorParams)) assert.ok(localized.includes(value));
+  }
   assert.equal(i18n.t(error.errorKey,'en-US',error.errorParams),error.error);
 }
 assert.ok(!/<(?:script|link)[^>]+(?:src|href)=/i.test(html),'No external script/style resources');
@@ -387,7 +405,7 @@ worker.once('message',message=>{
   assert.equal(message.result.computed,true,message.result.reason+' '+message.result.diagnostic);
   assert.equal(message.result.algorithm,'CAD');
   assert.equal(message.result.truth,true);
-  console.log(`${cases} solver cases passed; ${formulas} formulas rendered; ${i18n.keys.length} bilingual messages, standalone resources, and isolated worker verified.`);
+  console.log(`${cases} solver cases passed; ${formulas} formulas rendered; ${i18n.keys.length} messages in ${i18n.locales.length} locales, standalone resources, and isolated worker verified.`);
 });
 worker.once('error',error=>{clearTimeout(timer);throw error;});
 worker.postMessage({data:{formula:'forall x: exists y: ((x=0) <-> (y=0))'},preview:false});

@@ -109,13 +109,19 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/app.js'),'utf8'),context);
   assert.equal(list.children[1],second);
   assert.equal(renders.length,0,'Re-expanding reuses all rendered formulas');
   await select('#show-all').fire('click');
-  select('#language').value='zh-CN';await select('#language').fire('change');
-  await select('#show-all').fire('click');
-  assert.equal(renders.length,0,'Language changes translate text without rendering math again');
-  assert.equal(second.children[0].children[0].textContent,context.SemiZeroI18n.t('Cylindrical algebraic decomposition','zh-CN'));
-  assert.equal(second.children[0].children[1].textContent,context.SemiZeroI18n.t('Completed','zh-CN'),'Status spans survive translation');
-  assert.ok(second.textContent.includes(context.SemiZeroI18n.t('Projection with respect to {variable}','zh-CN',{variable:'y'})));
-  assert.ok(second.textContent.includes(context.SemiZeroI18n.t('Section cell {cell}','zh-CN',{cell:'1'})));
+  for(const locale of ['de-DE','zh-CN']) {
+    select('#language').value=locale;await select('#language').fire('change');
+    await select('#show-all').fire('click');
+    assert.equal(document.documentElement.lang,locale);
+    assert.equal(form.elements.formula.value,'x=0','Language changes preserve formula input');
+    assert.equal(renders.length,0,'Language changes translate text without rendering math again');
+    assert.equal(list.children[1],second,'Language changes preserve expanded step nodes');
+    assert.equal(second.children[0].children[0].textContent,context.SemiZeroI18n.t('Cylindrical algebraic decomposition',locale));
+    assert.equal(second.children[0].children[1].textContent,context.SemiZeroI18n.t('Completed',locale),'Status spans survive translation');
+    assert.ok(second.textContent.includes(context.SemiZeroI18n.t('Projection with respect to {variable}',locale,{variable:'y'})));
+    assert.ok(second.textContent.includes(context.SemiZeroI18n.t('Section cell {cell}',locale,{cell:'1'})));
+    if(locale==='de-DE') await select('#show-all').fire('click');
+  }
   await form.fire('input');
   assert.equal(list.children.length,0,'Invalidating input releases old step nodes');
   form.elements.formula.value=Array(7).fill('x=0').join('\n');
