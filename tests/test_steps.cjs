@@ -36,14 +36,14 @@ class Element {
   focus() {}
   select() {}
 }
-const step=(title,latex)=>({title,latex,text:'Each row describes an exact sample point and its isolating interval, rather than the full bounds of a cell.',state:'done',details:[]});
+const step=(title,latex)=>({title,latex,text:'Each row records the defining polynomial and isolating interval of a sample coordinate. These data specify a sample point within the cell.',state:'done',details:[]});
 const result={computed:true,truth:null,empty:false,freeVariables:['x','y'],approximations:[],signature:'F',resultLabel:'S',result:'R',quantifierFree:'Q',steps:[
-  step('Extract polynomials','P'),
-  {...step('Construct cell decomposition','D'),tree:[{
-    title:'Projection: eliminate {variable}',params:{variable:'y'},state:'done',details:[{latex:'A'}],
-    children:[{title:'Isolation: obtain cells in ({coordinates})',params:{coordinates:'x'},state:'done',latex:'B',details:[{text:'Section cell {cell}',params:{cell:'1'},latex:'C'}]}],
+  step('Polynomial extraction','P'),
+  {...step('Cylindrical algebraic decomposition','D'),tree:[{
+    title:'Projection with respect to {variable}',params:{variable:'y'},state:'done',details:[{latex:'A'}],
+    children:[{title:'Root isolation and cell construction: ({coordinates})',params:{coordinates:'x'},state:'done',latex:'B',details:[{text:'Section cell {cell}',params:{cell:'1'},latex:'C'}]}],
   }]},
-  step('Determine truth values','T'),step('Eliminate quantifiers','Q'),
+  step('Truth evaluation','T'),step('Quantifier elimination','Q'),
 ]};
 const nodes=new Map(),renders=[];
 const select=selector=>{if(!nodes.has(selector))nodes.set(selector,new Element());return nodes.get(selector);};
@@ -98,7 +98,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/app.js'),'utf8'),context);
   const disclosures=descendants(second).filter(element=>element.className==='step-details');
   assert.equal(disclosures.length,2);
   for(const disclosure of disclosures) {disclosure.open=true;await disclosure.fire('toggle');}
-  assert.deepEqual(renders,['D','B','A','C'],'Details render only when explicitly opened');
+  assert.deepEqual(renders,['D','B','A','C'],'Computation details render only when explicitly opened');
   await select('#next-step').fire('click');await select('#next-step').fire('click');
   assert.equal(list.children.length,4);
   assert.equal(list.children[3].className,'active');assert.equal(first.className,'');
@@ -112,9 +112,9 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/app.js'),'utf8'),context);
   select('#language').value='zh-CN';await select('#language').fire('change');
   await select('#show-all').fire('click');
   assert.equal(renders.length,0,'Language changes translate text without rendering math again');
-  assert.equal(second.children[0].children[0].textContent,context.SemiZeroI18n.t('Construct cell decomposition','zh-CN'));
+  assert.equal(second.children[0].children[0].textContent,context.SemiZeroI18n.t('Cylindrical algebraic decomposition','zh-CN'));
   assert.equal(second.children[0].children[1].textContent,context.SemiZeroI18n.t('Completed','zh-CN'),'Status spans survive translation');
-  assert.ok(second.textContent.includes(context.SemiZeroI18n.t('Projection: eliminate {variable}','zh-CN',{variable:'y'})));
+  assert.ok(second.textContent.includes(context.SemiZeroI18n.t('Projection with respect to {variable}','zh-CN',{variable:'y'})));
   assert.ok(second.textContent.includes(context.SemiZeroI18n.t('Section cell {cell}','zh-CN',{cell:'1'})));
   await form.fire('input');
   assert.equal(list.children.length,0,'Invalidating input releases old step nodes');
@@ -136,6 +136,6 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/app.js'),'utf8'),context);
   mode='blocked';await form.fire('submit');
   assert.equal(select('#result-card').hidden,true,'An incomplete run does not show an unevaluated set as a result');
   assert.equal(select('#error-box').hidden,false);
-  assert.equal(select('#result-status').textContent,context.SemiZeroI18n.t('Not computed','zh-CN'));
+  assert.equal(select('#result-status').textContent,context.SemiZeroI18n.t('Computation incomplete','zh-CN'));
   console.log('Lazy math and details, node reuse, locale updates, copy, multiline input, progress, stop, and incomplete-result states passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

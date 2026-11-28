@@ -167,21 +167,21 @@ globalThis.SemiZeroCAD = (() => {
     function tree(level) {
       if(!level) return [];
       const variable=mapping[vars[level-1]]?.name||vars[level-1],coordinates=vars.slice(0,level).map(v=>mapping[v]?.name||v).join(', ');
-      const cells=levels[level-1],isolate={kind:'isolation',title:'Isolation: obtain cells in ({coordinates})',params:{coordinates},state:'done',text:'Each row describes an exact sample point and its isolating interval, rather than the full bounds of a cell.',latex:`N_{${level}}=${cells.length}`,details:cells.slice(0,64).flatMap(sampleDetails)};
+      const cells=levels[level-1],isolate={kind:'isolation',title:'Root isolation and cell construction: ({coordinates})',params:{coordinates},state:'done',text:'Each row records the defining polynomial and isolating interval of a sample coordinate. These data specify a sample point within the cell.',latex:`N_{${level}}=${cells.length}`,details:cells.slice(0,64).flatMap(sampleDetails)};
       if(cells.length>64) isolate.details.push({text:'Showing {shown} of {total} visited cells.',params:{shown:64,total:cells.length},latex:''});
       if(level===1) return [isolate];
       return [
-        {kind:'projection',title:'Projection: eliminate {variable}',params:{variable},state:'done',details:[{latex:polynomialSet(level)},{latex:polynomialSet(level-1)}],children:tree(level-1)},
-        {kind:'lifting',title:'Lifting: restore {variable}',params:{variable},state:'done',text:'Specialize the projection polynomials at the lower-dimensional algebraic samples and isolate the roots over each visited base cell.',details:[]},
+        {kind:'projection',title:'Projection with respect to {variable}',params:{variable},state:'done',details:[{latex:polynomialSet(level)},{latex:polynomialSet(level-1)}],children:tree(level-1)},
+        {kind:'lifting',title:'Lifting in {variable}',params:{variable},state:'done',text:'Specialize projection polynomials at sample points of the lower-dimensional cells, then isolate their real roots to construct cells above each base cell.',details:[]},
         isolate,
       ];
     }
     const known=allCells.filter(c=>c.truth!==null);
     const steps=[
-      {title:'Extract polynomials',text:'Substitute fixed algebraic parameters and move every comparison to a polynomial compared with zero. Keep the original logical structure and variable bindings.',state:'done',latex:`${prepared.signature}:\\;${prepared.formula}`,details:prepared.polynomials.map((p,i)=>({latex:`p_{${i+1}}=${p}`}))},
-      {title:'Construct cell decomposition',text:'Exact CAD uses Hong projection, algebraic real-root isolation, and lifting over sample points. The recursive tree shows visited cells of the partial CAD; a branch can stop when its quantified truth is decided.',state:vars.length?'done':'skipped',latex:vars.slice().reverse().map(v=>mathTerm(v,mapping)).join('\\;\\to\\;')||'\\mathbb R^0',details:prepared.auxiliary?[{text:'Real algebraic constants use uniquely constrained auxiliary variables.',latex:''}]:[],tree:tree(vars.length)},
-      {title:'Determine truth values',text:'Polynomial signs and quantified truth are evaluated by the exact CAD backend. These are the truth values attached to the visited cells.',state:'done',latex:`N=${allCells.length}`,details:known.slice(0,64).map(c=>({latex:`T(C_{${c.id}})=${c.truth?'\\top':'\\bot'}`}))},
-      {title:'Eliminate quantifiers',text:prepared.boundVariables.length?'Construct an equivalent quantifier-free formula from the truth-invariant CAD. No remaining quantified variables or additional assumptions are accepted as a solved result.':'The input has no quantifiers. Evaluate its Boolean structure and merge the true cells into an equivalent quantifier-free formula and satisfying set.',state:'done',latex:`${prepared.signature}\\iff ${quantifierFree}`,details:[]},
+      {title:'Polynomial extraction',text:'Express fixed algebraic parameters exactly and normalize each atomic relation as a polynomial comparison with zero. Preserve logical connectives and quantifier scope.',state:'done',latex:`${prepared.signature}:\\;${prepared.formula}`,details:prepared.polynomials.map((p,i)=>({latex:`p_{${i+1}}=${p}`}))},
+      {title:'Cylindrical algebraic decomposition',text:'Hong projection reduces the polynomial families by variable. Real-root isolation and lifting construct cells over algebraic sample points. The tree records visited cells of a partial CAD; branches may terminate once the quantified truth value is determined.',state:vars.length?'done':'skipped',latex:vars.slice().reverse().map(v=>mathTerm(v,mapping)).join('\\;\\to\\;')||'\\mathbb R^0',details:prepared.auxiliary?[{text:'Real algebraic constants use uniquely constrained auxiliary variables.',latex:''}]:[],tree:tree(vars.length)},
+      {title:'Truth evaluation',text:'Evaluate polynomial signs and propagate quantified truth values on the visited cells. The listed values are those determined by the partial CAD.',state:'done',latex:`N=${allCells.length}`,details:known.slice(0,64).map(c=>({latex:`T(C_{${c.id}})=${c.truth?'\\top':'\\bot'}`}))},
+      {title:'Quantifier elimination',text:prepared.boundVariables.length?'Construct an equivalent quantifier-free formula from the CAD truth values. Completion requires elimination of all quantifiers without additional assumptions.':'The input is quantifier-free. Evaluate its Boolean structure and combine the satisfying cells into a formula defining the solution set.',state:'done',latex:`${prepared.signature}\\iff ${quantifierFree}`,details:[]},
     ];
     const free=prepared.freeVariables,closed=!free.length;
     if(closed && qe!=='true' && qe!=='false') throw error('CAD did not eliminate every quantifier.');
@@ -201,7 +201,7 @@ globalThis.SemiZeroCAD = (() => {
       simplifiedSource:asciiFormula(displayFormula,mapping)};
   }
   async function solve(data,progress=()=>{}) {
-    progress('Extract polynomials');
+    progress('Polynomial extraction');
     const prepared=SemiZero.cadInput(data);
     try {return await makeResult(prepared,await calculate(prepared,progress),progress);}
     catch(e) {
@@ -210,7 +210,7 @@ globalThis.SemiZeroCAD = (() => {
       const pending=title=>({title,text:'This stage has not been reached.',state:'pending',latex:'\\cdots',details:[]});
       return {...prepared,algorithm:'CAD',computed:false,reason,diagnostic:e.diagnostic||String(e.message||e),resultLabel:n?'S':prepared.signature,
         result:n?`\\left\\{(${tuple})\\in\\mathbb R^{${n}}:${prepared.formula}\\right\\}`:'\\mathord{?}',normalized:prepared.formula,quantifierFree:null,truth:null,empty:null,finite:null,approximations:[],
-        steps:[{title:'Extract polynomials',text:'Substitute fixed algebraic parameters and move every comparison to a polynomial compared with zero. Keep the original logical structure and variable bindings.',state:'done',latex:prepared.formula,details:[]},{title:'Construct cell decomposition',text:reason,state:'blocked',latex:'\\cdots',details:[]},pending('Determine truth values'),pending('Eliminate quantifiers')]};
+        steps:[{title:'Polynomial extraction',text:'Express fixed algebraic parameters exactly and normalize each atomic relation as a polynomial comparison with zero. Preserve logical connectives and quantifier scope.',state:'done',latex:prepared.formula,details:[]},{title:'Cylindrical algebraic decomposition',text:reason,state:'blocked',latex:'\\cdots',details:[]},pending('Truth evaluation'),pending('Quantifier elimination')]};
     }
   }
   return {solve,parsePrefix,mathFormula};

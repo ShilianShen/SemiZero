@@ -572,14 +572,14 @@ globalThis.SemiZero = (() => {
       if(!level) return [];
       const variable=variables[level-1].name;
       const coordinates=variables.slice(0,level).map(v=>v.name).join(', ');
-      const isolate={kind:'isolation',dimension:level,title:'Isolation: obtain cells in ({coordinates})',params:{coordinates},state:'pending',details:[],text:'',latex:''};
+      const isolate={kind:'isolation',dimension:level,title:'Root isolation and cell construction: ({coordinates})',params:{coordinates},state:'pending',details:[],text:'',latex:''};
       const rootDetails=isolation.details.filter(detail=>detail.dimension===level);
       const cellDetails=lifting.details.filter(detail=>detail.dimension===level);
       isolate.details=[...rootDetails,...cellDetails];
       if(level===1) return [isolate];
       return [
-        {kind:'projection',dimension:level,title:'Projection: eliminate {variable}',params:{variable},state:'pending',text:'',latex:'',details:[projectionAt(level),projectionAt(level-1)].filter(Boolean),children:build(level-1)},
-        {kind:'lifting',dimension:level,title:'Lifting: restore {variable}',params:{variable},state:'pending',text:'',latex:`\\mathcal D_{${level}}=\\mathcal D_{${level-1}}\\times\\mathcal C_{${level}}`,details:[]},
+        {kind:'projection',dimension:level,title:'Projection with respect to {variable}',params:{variable},state:'pending',text:'',latex:'',details:[projectionAt(level),projectionAt(level-1)].filter(Boolean),children:build(level-1)},
+        {kind:'lifting',dimension:level,title:'Lifting in {variable}',params:{variable},state:'pending',text:'',latex:`\\mathcal D_{${level}}=\\mathcal D_{${level-1}}\\times\\mathcal C_{${level}}`,details:[]},
         isolate,
       ];
     }
@@ -600,7 +600,7 @@ globalThis.SemiZero = (() => {
     }
     const state=!dimension?'skipped':ordered.some(n=>n.state==='blocked')?'blocked':ordered.every(n=>n.state==='done')?'done':'pending';
     return [extract,{
-      title:'Construct cell decomposition',
+      title:'Cylindrical algebraic decomposition',
       text:dimension?'Projection opens a nested recursive call. After the lowest coordinate is isolated, restore one variable at a time and isolate the resulting cells. This implementation supports separable quadratic comparisons only.':'The formula has no variables. No coordinate decomposition is needed.',
       state,latex:variables.slice().reverse().map(v=>nameTex(v.name)).join('\\;\\to\\;')||'\\mathbb R^0',details:[],tree,
     },truth,elimination];
@@ -614,10 +614,10 @@ globalThis.SemiZero = (() => {
     const definition=free.length?`\\left\\{${tuple}\\in ${space}: ${formula}\\right\\}`:signature;
     const base={formula,normalized:formula,parameters,signature,freeVariables:free.map(v=>v.name),boundVariables:variables.filter(v=>v.bound).map(v=>v.name),resultLabel:free.length?'S':signature};
     if (preview) return base;
-    const titles=['Extract polynomials','Project by variable','Isolate real roots','Lift by variable','Determine truth values','Eliminate quantifiers'];
+    const titles=['Polynomial extraction','Successive projection','Real-root isolation','Successive lifting','Truth evaluation','Quantifier elimination'];
     const steps=titles.map(title=>({title,text:'This stage has not been reached.',state:'pending',latex:'\\cdots',details:[]}));
     const complete=(index,text,latex,details=[],state='done')=>{steps[index]={title:titles[index],text,latex,details,state};};
-    complete(0,'Substitute fixed algebraic parameters and move every comparison to a polynomial compared with zero. Keep the original logical structure and variable bindings.',`${signature}\\;:\\;${formula}`,parser.atoms.map((atom,i)=>({latex:`p_{${i+1}}=${multivariateTex(atom.p,variables)}`})));
+    complete(0,'Express fixed algebraic parameters exactly and normalize each atomic relation as a polynomial comparison with zero. Preserve logical connectives and quantifier scope.',`${signature}\\;:\\;${formula}`,parser.atoms.map((atom,i)=>({latex:`p_{${i+1}}=${multivariateTex(atom.p,variables)}`})));
     const deferred=(index,reason)=>{
       complete(index,reason,free.length?definition:`${signature}\\;:\\;${formula}`,[],'blocked');
       return {...base,computed:false,reason,steps:recursiveWorkflowSteps(steps,variables),result:free.length?definition:'\\mathord{?}',empty:null,finite:null,truth:null,quantifierFree:null,approximations:[]};
@@ -688,7 +688,7 @@ globalThis.SemiZero = (() => {
     if (boxes.length>128) return deferred(5,'The formula is valid. The explicit result exceeds the current display limit of 128 cells.');
     const result=!free.length?(truth?'\\top':'\\bot'):set?regionTex(set):!accepted.length?'\\varnothing':accepted.length===free.reduce((n,v)=>n*cells.get(v.id).length,1)?space:boxes.map(box=>box.map(c=>domainTex(c)).join('\\times')).join('\\,\\cup\\,');
     const quantifierFree=quantifierFreeFormula(boxes,free,truth);
-    complete(5,base.boundVariables.length?'Evaluate Boolean structure and propagate quantified truth from inner scopes outward. EXISTS uses disjunction and FORALL uses conjunction across each stack. Describe the remaining true cells by an equivalent quantifier-free formula.':'The input has no quantifiers. Evaluate its Boolean structure and merge the true cells into an equivalent quantifier-free formula and satisfying set.',`${signature}\\;\\iff\\;${quantifierFree}`,[{latex:`${base.resultLabel}=${result}`}]);
+    complete(5,base.boundVariables.length?'Evaluate Boolean structure and propagate quantified truth from inner scopes outward. EXISTS uses disjunction and FORALL uses conjunction across each stack. Describe the remaining true cells by an equivalent quantifier-free formula.':'The input is quantifier-free. Evaluate its Boolean structure and combine the satisfying cells into a formula defining the solution set.',`${signature}\\;\\iff\\;${quantifierFree}`,[{latex:`${base.resultLabel}=${result}`}]);
     const singleton=d=>d.lo!==null&&d.hi!==null&&compare(d.lo,d.hi)===0;
     const finite=free.length===1?set.every(singleton):free.length>1&&accepted.every(box=>box.every(singleton));
     return {...base,computed:true,steps:recursiveWorkflowSteps(steps,variables),result,quantifierFree,truth,empty:free.length?!accepted.length:null,finite,approximations:finite&&set?set.map(d=>({exact:d.lo.tex,decimal:approximate(d.lo)})):[]};

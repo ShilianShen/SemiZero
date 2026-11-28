@@ -56,7 +56,7 @@ function resizeInputs(foldParameters = false) {
 }
 function busy(value) {
   $('#solve-button').disabled = value;
-  $('#solve-button span').textContent = t(value ? 'Checking and solving...' : 'Check and solve');
+  $('#solve-button span').textContent = t(value ? 'Computing...' : 'Compute');
   $('#stop-button').hidden = !value;
   $('#calculation-progress').hidden = !value;
 }
@@ -105,7 +105,7 @@ function appendDetailRows(parent, details = []) {
 function appendStepDetails(parent, details = [], text = '', latex = '') {
   if (!details.length && !text && !latex) return;
   const disclosure = document.createElement('details'); disclosure.className = 'step-details';
-  const summary = stepText(document.createElement('summary'), 'Details');
+  const summary = stepText(document.createElement('summary'), 'Computation details');
   const body = document.createElement('div'); body.className = 'step-details-body';
   let rendered = false;
   disclosure.addEventListener('toggle', () => {
@@ -185,7 +185,7 @@ function applyLocale(next, persist = true) {
   $('#language').value = locale;
   status(statusKey, statusState);
   previewStatus(previewKey);
-  $('#solve-button span').textContent = t($('#solve-button').disabled ? 'Checking and solving...' : 'Check and solve');
+  $('#solve-button span').textContent = t($('#solve-button').disabled ? 'Computing...' : 'Compute');
   $('#copy-result').textContent = t(copyKey);
   $('#copy-qe').textContent = t(copyQeKey);
   $('#empty-title').textContent = t(emptyKey);
@@ -200,7 +200,7 @@ function applyLocale(next, persist = true) {
   }
 }
 function renderVariableSummary() {
-  $('#variable-summary').textContent = !lastPreview ? '' : lastPreview.freeVariables.length ? t('Free variables: {variables}', {variables:lastPreview.freeVariables.join(', ')}) : t('Closed sentence (no free variables)');
+  $('#variable-summary').textContent = !lastPreview ? '' : lastPreview.freeVariables.length ? t('Free variables: {variables}', {variables:lastPreview.freeVariables.join(', ')}) : t('Closed formula (no free variables)');
 }
 async function preview() {
   previewRequest?.abort();
@@ -243,7 +243,7 @@ function invalidate() {
   $('#error-box').hidden = true;
   $('#copy-source').hidden = true;
   busy(false);
-  status('Ready to solve');
+  status('Awaiting calculation');
   clearTimeout(previewTimer);
   previewTimer = setTimeout(preview, 400);
 }
@@ -281,7 +281,7 @@ form.addEventListener('submit', async event => {
     $('#copy-qe-source').hidden = true;
     $('#solution').hidden = false;
     $('#result-explanation').textContent = result.reason ? t(result.reason) : '';
-    status(!result.computed ? 'Not computed' : result.truth === true ? 'True' : result.truth === false ? 'False' : result.empty ? 'Empty set' : 'Computed', result.computed ? 'done' : 'blocked');
+    status(!result.computed ? 'Computation incomplete' : result.truth === true ? 'True' : result.truth === false ? 'False' : result.empty ? 'Empty set' : 'Computed', result.computed ? 'done' : 'blocked');
     renderSteps();
   } catch (error) {
     if (error.name === 'AbortError' || currentRevision !== revision) return;

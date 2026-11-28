@@ -129,7 +129,7 @@ for (const parameters of ['a=sqrt(-1)','a=x','a=y','a=2\na=3','a=b\nb=2','and=1'
 }
 
 
-const stageTitles=['Extract polynomials','Construct cell decomposition','Determine truth values','Eliminate quantifiers'];
+const stageTitles=['Polynomial extraction','Cylindrical algebraic decomposition','Truth evaluation','Quantifier elimination'];
 const staged=solve({formula:'x^2<=1 and y>=0'});
 assert.deepEqual(Array.from(staged.steps,s=>s.title),stageTitles);
 assert.equal(staged.steps.every(s=>s.state==='done'),true);
