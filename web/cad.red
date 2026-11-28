@@ -46,11 +46,12 @@ procedure sz_run(formula, desired_free);
         rederr "SZ_PROJECTION_LIMIT";
       prin2t "SZ_PROGRESS_LIFTING";
       ofsf_cadextension cd;
-      cells := sz_cell caddata_dd cd;
       prefix := for each item in caddata_qal cd collect {car item,cdr item};
       prin2t "SZ_PROGRESS_FORMULA";
       ofsf_solutionformula cd;
       done := caddata_phiprime cd neq 'undefined;
+      % Serialize only a successful attempt, before restoring the variable order.
+      if done then cells := sz_cell caddata_dd cd;
       if not done then <<
         % A sign-invariant CAD need not be projection definable. Add derivative
         % factors to distinguish cells with the same original sign signature,

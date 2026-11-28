@@ -6,7 +6,7 @@ const {Worker}=require('node:worker_threads');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const source=html.match(/<script id="solver-source" type="text\/plain">([\s\S]*?)<\/script>/)[1];
+const source=html.match(/<script id="parser-source" type="text\/plain">([\s\S]*?)<\/script>/)[1]+'\n;\n'+html.match(/<script id="solver-source" type="text\/plain">([\s\S]*?)<\/script>/)[1];
 const worker=new Worker(`
  const {parentPort}=require('node:worker_threads');
  globalThis.self=globalThis;
@@ -84,6 +84,7 @@ async function sentence(formula,truth,parameters='') {
   const examples=[
    ['exists y: (y^2=x)',[-2,-1,0,1,2],[false,false,true,true,true]],
    ['exists y: forall z: (y^2<=2 and z^2+y>=x)',[-2,0,1,2],[true,true,true,false]],
+   ['exists y: (forall z: (y^2 <= 2 and z^2 + y >= x))',[-2,0,1,2],[true,true,true,false]],
    ['exists y: (x*y^2+y+1=0)',[-1,0,1],[true,true,false]],
    ['exists y: (y^5-y=x)',[-2,0,2],[true,true,true]],
    ['exists y: ((y^2-x)^2=0)',[-1,0,1],[false,true,true]],

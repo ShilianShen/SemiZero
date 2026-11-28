@@ -1,6 +1,7 @@
 """Bundle the browser app, solver, licenses and font files into index.html."""
 
 import base64
+import gzip
 import json
 from pathlib import Path
 import re
@@ -25,18 +26,33 @@ def build():
     html = html.replace('<link rel="stylesheet" href="vendor/katex.min.css">', "<style>" + css + "</style>")
     html = html.replace('<link rel="stylesheet" href="style.css">', "<style>" + (WEB / "style.css").read_text() + "</style>")
     html = re.sub(r'\s*<script defer src="[^"]+"></script>', '', html)
-    worker = "globalThis.window = globalThis;\n" + "\n;\n".join((WEB / name).read_text() for name in ["vendor/algebrite.js", "solver.js", "vendor/reduce-runtime.js", "cad.js"])
+    parser = "globalThis.window = globalThis;\n" + "\n;\n".join((WEB / name).read_text() for name in ["vendor/algebrite.js", "solver.js"])
+    worker = "\n;\n".join((WEB / name).read_text() for name in ["vendor/reduce-runtime.js", "cad.js"])
+    preview_source = re.sub(r"importScripts\([^;]+;", "", (WEB / "preview-worker.js").read_text())
     worker_source = (WEB / "worker.js").read_text()
     worker_source = re.sub(r"importScripts\([^;]+;", "", worker_source)
     worker_source = re.sub(r"// BEGIN_SOURCE_ASSETS[\s\S]*?// END_SOURCE_ASSETS", """async function prepareCadResources() {
-  if (typeof globalThis.SemiZeroCADWasm === 'string')
-    globalThis.SemiZeroCADWasm = Uint8Array.from(atob(globalThis.SemiZeroCADWasm), character => character.charCodeAt(0));
+  if (typeof globalThis.SemiZeroCADWasm === 'string') {
+    const binary = atob(globalThis.SemiZeroCADWasm), bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+    // Safari can fail to read Blob streams inside workers opened from local files.
+    const compressed = new ReadableStream({start(controller) {
+      controller.enqueue(bytes);
+      controller.close();
+    }});
+    const stream = compressed.pipeThrough(new DecompressionStream('gzip'));
+    globalThis.SemiZeroCADWasm = new Uint8Array(await new Response(stream).arrayBuffer());
+  }
 }""", worker_source)
-    worker += "\n globalThis.SemiZeroCADWasm = " + json.dumps(base64.b64encode((WEB / "vendor/reduce.wasm").read_bytes()).decode()) + ";\n"
+    wasm = gzip.compress((WEB / "vendor/reduce.wasm").read_bytes(), compresslevel=9, mtime=0)
+    worker += "\n globalThis.SemiZeroCADWasm = " + json.dumps(base64.b64encode(wasm).decode()) + ";\n"
     worker += "globalThis.SemiZeroCADProgram = " + json.dumps((WEB / "cad.red").read_text()) + ";\n" + worker_source
     scripts = '<script>' + script_safe((WEB / "vendor/katex.min.js").read_text()) + '</script>\n'
     scripts += '<script>' + script_safe((WEB / "i18n.js").read_text()) + '</script>\n'
+    scripts += '<script id="parser-source" type="text/plain">' + script_safe(parser) + '</script>\n'
     scripts += '<script id="solver-source" type="text/plain">' + script_safe(worker) + '</script>\n'
+    scripts += '<script id="preview-source" type="text/plain">' + script_safe(preview_source) + '</script>\n'
+    scripts += '<script>' + script_safe((WEB / "worker-client.js").read_text()) + '</script>\n'
     scripts += '<script>' + script_safe((WEB / "app.js").read_text()) + '</script>\n'
     licenses = "\n\n".join((WEB / "vendor" / name).read_text() for name in ["LICENSE.katex", "LICENSE.algebrite", "LICENSE.reduce", "LICENSE.emscripten", "LICENSE.musl", "LICENSE.crlibm"])
     html = html.replace('</body>', scripts + '</body>')

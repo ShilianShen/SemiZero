@@ -6,9 +6,9 @@ Free variables define a satisfying set in `R^n`. A formula with no free variable
 
 ## Open the application
 
-Open `index.html` directly in a current desktop browser. JavaScript, the CAD WebAssembly engine, formula rendering, fonts, and license notices are embedded. The file is approximately 14 MB. No server, Python installation, or network connection is required. Source-mode assets are in `web/`; that directory requires an HTTP server because workers load local source assets.
+Open `index.html` directly in a current desktop browser with WebAssembly and `DecompressionStream` support. JavaScript, the gzip-compressed CAD WebAssembly engine, formula rendering, fonts, and license notices are embedded. The file is approximately 9 MB. The engine is decompressed locally on its first use. No server, Python installation, or network connection is required. Source-mode assets are in `web/`; that directory requires an HTTP server because workers load local source assets.
 
-Computations run in a Web Worker. Editing an input cancels the previous computation; a computation exceeding 30 seconds is terminated. The WebAssembly build reserves a 1 GiB linear address space, so this version targets desktop browsers. The binary is pinned by checksum in [the source-provenance note](web/vendor/REDUCE-SOURCE.md).
+Computations run in a reusable Web Worker. Successful runs retain the initialized CAD engine for subsequent queries. Input previews use a separate parser worker without loading WebAssembly. Editing an input cancels active computation; a computation exceeding 30 seconds is terminated. Canceled, failed, or inconclusive computations discard their worker, and the next query starts a fresh engine. The WebAssembly build reserves a 1 GiB linear address space, so this version targets desktop browsers. The binary is pinned by checksum in [the source-provenance note](web/vendor/REDUCE-SOURCE.md).
 
 English (`en-US`) and Simplified Chinese (`zh-CN`) are supported. The initial language follows the browser preference; manual selection is saved when local storage is available. Changing language preserves inputs, results, and expanded steps.
 
@@ -110,14 +110,16 @@ Resource limits, initialization failures, or unsuccessful formula construction p
 python3 build_standalone.py
 node tests/test_standalone.cjs
 node tests/test_cad.cjs
+node tests/test_worker_client.cjs
 ```
 
-`test_standalone.cjs` checks the parser, compact formatter, formulas, translations, packaging, and an isolated CAD worker. `test_cad.cjs` exercises the actual shipped WebAssembly engine, with network access disabled, including coupled comparisons, alternating quantifiers, higher degrees, algebraic constants, degeneracy, recursive trace order, resource failure, and equivalence checks on emitted formulas.
+`test_standalone.cjs` checks the parser, compact formatter, formulas, translations, packaging, lightweight preview, and an isolated CAD worker. `test_cad.cjs` exercises the actual shipped WebAssembly engine, with network access disabled, including coupled comparisons, alternating quantifiers, higher degrees, algebraic constants, degeneracy, recursive trace order, resource failure, and equivalence checks on emitted formulas. `test_worker_client.cjs` checks worker reuse, preview isolation, cancellation, timeout, failure recovery, cleanup, and offline integration with the shipped engine.
 
 - `web/solver.js`: bounded input parser, exact constant preprocessing, safe CAD serialization, and optional compact interval formatting.
 - `web/cad.red`: Redlog CAD entry point, bounded trace export, and derivative-factor augmentation.
 - `web/cad.js`: WebAssembly bridge, result validation, exact formula rendering, and recursive trace presentation.
 - `web/worker.js`: computation-thread entry point.
+- `web/preview-worker.js`, `web/worker-client.js`: lightweight preview entry point and reusable worker management.
 - `web/app.js`, `web/style.css`, `web/index.html`, `web/i18n.js`: interface, styling, and Unicode-escaped translation resources.
 - `web/vendor/`: pinned CAD runtime and binary, KaTeX, Algebrite, license notices, and provenance.
 - `index.html`: standalone offline application.

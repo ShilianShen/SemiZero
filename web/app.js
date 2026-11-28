@@ -34,38 +34,15 @@ function math(element, latex) {
     window.katex.render(latex, element, { displayMode: true, throwOnError: false, trust: false, strict: 'ignore' });
   } else element.textContent = latex;
 }
-function request(path, data, signal) {
-  return new Promise((resolve, reject) => {
-    const source = $('#solver-source');
-    let url, worker, timer;
-    const cleanup = () => {
-      clearTimeout(timer); worker?.terminate();
-      if (url) URL.revokeObjectURL(url);
-      signal?.removeEventListener('abort', abort);
-    };
-    const abort = () => { cleanup(); reject(new DOMException('Canceled', 'AbortError')); };
-    if (signal?.aborted) { abort(); return; }
-    try {
-      if (source) url = URL.createObjectURL(new Blob([source.textContent], {type:'text/javascript'}));
-      worker = new Worker(url || 'worker.js');
-      signal?.addEventListener('abort', abort, {once:true});
-      timer = setTimeout(() => {
-        cleanup();
-        reject(calculationError('The calculation exceeded 30 seconds. Simplify the expression or parameters and try again.'));
-      }, 30000);
-      worker.onmessage = event => {
-        cleanup();
-        if (event.data.error) reject(calculationError(event.data.errorKey, event.data.errorParams));
-        else resolve(event.data.result);
-      };
-      worker.onerror = () => {
-        cleanup();
-        reject(calculationError('The browser could not start the solver. Use a current version of Chrome, Edge, Firefox, or Safari.'));
-      };
-      worker.postMessage({data, preview:path.endsWith('preview')});
-    } catch (error) { cleanup(); reject(error); }
-  });
-}
+const workerClient = new window.SemiZeroWorkerClient({
+  source: kind => {
+    const source = $(kind === 'preview' ? '#preview-source' : '#solver-source');
+    return source ? $('#parser-source').textContent + '\n;\n' + source.textContent : null;
+  },
+  error: calculationError,
+});
+const request = (path, data, signal) => workerClient.request(path.endsWith('preview'), data, signal);
+window.addEventListener('pagehide', () => workerClient.dispose());
 function status(key, state = '') {
   statusKey = key; statusState = state;
   $('#result-status').textContent = t(key);
@@ -209,7 +186,7 @@ form.addEventListener('submit', async event => {
   solveRequest = new AbortController();
   const currentRevision = ++revision;
   clearTimeout(previewTimer);
-  preview();
+  if (!lastPreview) preview();
   lastResult = null; solveError = null;
   $('#solve-button').disabled = true;
   $('#solve-button span').textContent = t('Checking and solving...');
