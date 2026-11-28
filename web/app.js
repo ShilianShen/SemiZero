@@ -21,6 +21,11 @@ let statusKey = 'Awaiting input', statusState = '', copyKey = 'Copy LaTeX', copy
 let phaseKey = 'Starting calculation', emptyKey = 'Not calculated yet', qeRenderedResult = null;
 let stepResult = null, stepLocale = null, stepNodes = [], stepTranslations = [];
 const payload = () => Object.fromEntries(new FormData(form));
+const stepVisuals = {geometry:$('#visualization'), cad:$('#cad-map')};
+function parkStepVisuals() {
+  // Keep the live controls in the document when their step is not displayed.
+  $('#step-visuals').append(...Object.values(stepVisuals));
+}
 
 function calculationError(key, params = {}) {
   const error = new Error(key);
@@ -87,6 +92,7 @@ function stepText(element, key, params) {
   return element;
 }
 function resetSteps() {
+  parkStepVisuals();
   stepResult = null; stepLocale = null; stepNodes = []; stepTranslations = [];
   $('#steps').replaceChildren();
 }
@@ -141,6 +147,7 @@ function renderSteps() {
     for (const {element, key, params} of stepTranslations) element.textContent = t(key, params);
     stepLocale = locale;
   }
+  parkStepVisuals();
   while (list.children.length > visibleSteps) list.lastElementChild.remove();
   lastResult.steps.slice(0, visibleSteps).forEach((step, index) => {
     if (stepNodes[index]) {
@@ -165,6 +172,16 @@ function renderSteps() {
     stepNodes[index] = li;
     list.append(li);
   });
+  if (lastResult.computed) {
+    const placements = [
+      [stepVisuals.cad, 'Cylindrical algebraic decomposition'],
+      [stepVisuals.geometry, lastResult.freeVariables.length ? 'Quantifier elimination' : 'Truth evaluation'],
+    ];
+    for (const [element, title] of placements) {
+      const index = lastResult.steps.findIndex(step => step.title === title && step.state === 'done');
+      if (index >= 0 && index < visibleSteps) stepNodes[index].append(element);
+    }
+  }
   stepNodes.forEach((node, index) => node.classList.toggle('active', index === visibleSteps - 1));
   $('#step-count').textContent = `${visibleSteps} / ${lastResult.steps.length}`;
   $('#next-step').hidden = visibleSteps === lastResult.steps.length;

@@ -1284,6 +1284,9 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 @media(max-width:480px){.visualization{margin:12px;padding:12px}.visualization-heading{align-items:start;flex-direction:column}}
 
 .plot-navigation{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.plot-navigation button{border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:11px;padding:5px 9px}.plot-navigation button:hover{border-color:var(--red)}.plot-cursor{font:11px var(--mono);color:#edc881;min-height:18px;margin:6px 0}.plot-probe{margin-top:10px;padding:12px;border:1px solid #4a4130;background:#191915}.plot-probe label{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px;color:#edc881}.plot-probe output{font:11px var(--mono)}.plot-probe input{padding:0;accent-color:#edc881;background:transparent;border:0;min-height:28px;cursor:ew-resize}#plot-cross-section{display:block;width:100%;height:auto}#plot-cross-section text{font:10px var(--mono);fill:var(--muted);text-anchor:middle}.plot-probe-line{stroke:#edc881;stroke-width:1.5;stroke-dasharray:6 4}.cad-map{margin:20px;padding:14px 18px;border:1px solid var(--line)}.cad-map>summary{font-size:13px}.cad-legend{display:flex;gap:16px;font-size:11px;color:var(--muted)}.cad-legend span:before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;background:var(--cell-color)}.cad-yes{--cell-color:#8ab49d}.cad-no{--cell-color:#ed9787}.cad-unknown{--cell-color:#686d7a}.cad-map-row{margin-top:18px}.cad-map-row>p:first-child{font:11px var(--mono);color:var(--muted);overflow-wrap:anywhere}.cad-marks{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:3px}.cad-marks span{height:12px;background:var(--cell-color);border:1px solid transparent}.cad-marks span:focus{outline:2px solid var(--white);outline-offset:1px}.cad-map-row .visualization-note{margin:6px 0 0}@media(max-width:480px){.cad-map{margin:12px;padding:12px}.cad-marks{grid-template-columns:repeat(16,minmax(0,1fr))}}
+
+/* Place visual explanations inside the step that produces their data. */
+.steps .visualization,.steps .cad-map{margin:16px 0 0}.steps .visualization-note{font-size:11px;margin:10px 0;line-height:1.8}.steps .plot-view-hint{font-size:11px;margin:0}.steps .plot-cursor{font:11px var(--mono);color:#edc881;margin:6px 0;min-height:18px}.steps .cad-map-row>p:first-child{font:11px var(--mono);margin:10px 0}.steps .cad-map-row .visualization-note{margin:6px 0 0}.steps #plot-status{font-size:11px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -1353,6 +1356,7 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
         <div id="error-box" class="error-box" role="alert" hidden></div>
         <div id="empty-state" class="empty-state"><h3 id="empty-title" data-i18n="Not calculated yet">Not calculated yet</h3><p><span data-i18n="Enter a formula and select Compute.">Enter a formula and select Compute.</span><br><span data-i18n="Input validation, computation steps, and results are displayed here.">Input validation, computation steps, and results are displayed here.</span></p><div class="empty-flow"><span data-i18n="Polynomial extraction">Polynomial extraction</span> · <span data-i18n="Cylindrical algebraic decomposition">Cylindrical algebraic decomposition</span> · <span data-i18n="Truth evaluation">Truth evaluation</span> · <span data-i18n="Quantifier elimination">Quantifier elimination</span></div></div>
         <div id="solution" hidden><div id="result-card" class="result-card"><div class="result-top"><span data-i18n="Result">Result</span><button id="copy-result" type="button" data-i18n-title="Copy the result as LaTeX" title="Copy the result as LaTeX">Copy LaTeX</button></div><div id="result-math" class="math result-math"></div><details id="qe-result" class="result-equivalence" hidden><summary data-i18n="Equivalent quantifier-free formula">Equivalent quantifier-free formula</summary><div class="equivalence-tools"><button id="copy-qe" type="button" data-i18n-title="Copy the equivalent formula as LaTeX" title="Copy the equivalent formula as LaTeX">Copy LaTeX</button></div><div id="qe-math" class="math step-math"></div><textarea id="copy-qe-source" readonly hidden data-i18n-aria-label="Equivalent formula LaTeX source" aria-label="Equivalent formula LaTeX source"></textarea></details><p id="result-explanation" class="field-hint"></p><div id="approximations" class="approximations"></div><textarea id="copy-source" readonly hidden data-i18n-aria-label="Result LaTeX source" aria-label="Result LaTeX source"></textarea></div>
+          <div id="step-visuals" hidden>
           <section id="visualization" class="visualization" hidden aria-labelledby="visualization-title">
             <div class="visualization-heading"><h3 id="visualization-title" data-i18n="Solution geometry">Solution geometry</h3><span class="meta" data-i18n="NUMERICAL VIEW">NUMERICAL VIEW</span></div>
             <p class="visualization-note" data-i18n="Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.">Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.</p>
@@ -1385,6 +1389,7 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
             <div class="cad-legend"><span class="cad-yes" data-i18n="True">True</span><span class="cad-no" data-i18n="False">False</span><span class="cad-unknown" data-i18n="Undetermined">Undetermined</span></div>
             <div id="cad-map-body"></div>
           </details>
+          </div>
           <div class="step-toolbar"><span><span data-i18n="Computation steps">Computation steps</span> <b id="step-count">0 / 4</b></span><button id="show-all" type="button">Show all steps</button></div><ol id="steps" class="steps"></ol><button id="next-step" class="next-button" type="button" data-i18n="Reveal next step">Reveal next step</button>
         </div>
       </div>
@@ -38982,6 +38987,11 @@ let statusKey = 'Awaiting input', statusState = '', copyKey = 'Copy LaTeX', copy
 let phaseKey = 'Starting calculation', emptyKey = 'Not calculated yet', qeRenderedResult = null;
 let stepResult = null, stepLocale = null, stepNodes = [], stepTranslations = [];
 const payload = () => Object.fromEntries(new FormData(form));
+const stepVisuals = {geometry:$('#visualization'), cad:$('#cad-map')};
+function parkStepVisuals() {
+  // Keep the live controls in the document when their step is not displayed.
+  $('#step-visuals').append(...Object.values(stepVisuals));
+}
 
 function calculationError(key, params = {}) {
   const error = new Error(key);
@@ -39048,6 +39058,7 @@ function stepText(element, key, params) {
   return element;
 }
 function resetSteps() {
+  parkStepVisuals();
   stepResult = null; stepLocale = null; stepNodes = []; stepTranslations = [];
   $('#steps').replaceChildren();
 }
@@ -39102,6 +39113,7 @@ function renderSteps() {
     for (const {element, key, params} of stepTranslations) element.textContent = t(key, params);
     stepLocale = locale;
   }
+  parkStepVisuals();
   while (list.children.length > visibleSteps) list.lastElementChild.remove();
   lastResult.steps.slice(0, visibleSteps).forEach((step, index) => {
     if (stepNodes[index]) {
@@ -39126,6 +39138,16 @@ function renderSteps() {
     stepNodes[index] = li;
     list.append(li);
   });
+  if (lastResult.computed) {
+    const placements = [
+      [stepVisuals.cad, 'Cylindrical algebraic decomposition'],
+      [stepVisuals.geometry, lastResult.freeVariables.length ? 'Quantifier elimination' : 'Truth evaluation'],
+    ];
+    for (const [element, title] of placements) {
+      const index = lastResult.steps.findIndex(step => step.title === title && step.state === 'done');
+      if (index >= 0 && index < visibleSteps) stepNodes[index].append(element);
+    }
+  }
   stepNodes.forEach((node, index) => node.classList.toggle('active', index === visibleSteps - 1));
   $('#step-count').textContent = `${visibleSteps} / ${lastResult.steps.length}`;
   $('#next-step').hidden = visibleSteps === lastResult.steps.length;
