@@ -91,18 +91,18 @@ globalThis.SemiZeroVisuals = (() => {
       return {x,included,boundary:(i>0&&accepted[i-1]!==included)||(i<accepted.length&&accepted[i]!==included)};
     })};
   }
-  let result=null,t=key=>key,generation=0;
+  let result=null,t=key=>key,generation=0,currentView=null;
   const $=id=>document.getElementById(id);
   const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const label=(x,y,value)=>`<text x="${x}" y="${y}">${escape(value)}</text>`;
   const line=(x1,y1,x2,y2,cls)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}"/>`;
   const dot=(x,y,on)=>`<circle cx="${x}" cy="${y}" r="3" class="${on?'plot-included':'plot-excluded'}"/>`;
-  function axes(lo,hi,xname,yname) {
+  function axes(lo,hi,xname,yname,ylo=lo,yhi=hi) {
     let out='';
     for(let i=0;i<=6;i++) {
       const v=lo+(hi-lo)*i/6,x=48+464*i/6,y=294-264*i/6;
       out+=line(x,30,x,294,'plot-grid')+label(x,315,Number(v.toPrecision(4)));
-      if(yname)out+=line(48,y,512,y,'plot-grid')+label(25,y+4,Number(v.toPrecision(4)));
+      if(yname)out+=line(48,y,512,y,'plot-grid')+label(25,y+4,Number((ylo+(yhi-ylo)*i/6).toPrecision(4)));
     }
     return out+label(505,335,xname)+(yname?label(25,17,yname):'');
   }
@@ -119,7 +119,9 @@ globalThis.SemiZeroVisuals = (() => {
     });
   }
   function show(next) {
-    generation++;result=next?.computed?next:null;
+    generation++;currentView=null;result=next?.computed?next:null;
+    $('cad-map').hidden=!result?.cad?.cells?.length;
+    $('cad-map-body').replaceChildren();
     $('visualization').hidden=!result;
     if(!result)return;
     const names=result.freeVariables;
@@ -128,13 +130,18 @@ globalThis.SemiZeroVisuals = (() => {
       names.forEach((name,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=name;select.append(option);});
       select.value=id==='plot-y'&&names.length>1?'1':'0';
     }
-    $('plot-min').value='-3';$('plot-max').value='3';
+    for(const id of ['plot-min','plot-y-min'])$(id).value='-3';
+    for(const id of ['plot-max','plot-y-max'])$(id).value='3';
+    $('plot-probe-slider').value='500';
     $('plot-slices').replaceChildren();sliceControls();render();
   }
   async function render() {
-    const current=++generation;if(!result)return;
+    const current=++generation;currentView=null;if(!result)return;
+    $('plot-cursor').textContent='';$('plot-probe-overlay').innerHTML='';$('plot-probe').hidden=true;
+    renderCadMap();
     const names=result.freeVariables,n=names.length;
-    $('plot-controls').hidden=!n;$('plot-y-control').hidden=n<2;
+    $('plot-controls').hidden=!n;$('plot-navigation').hidden=!n;
+    for(const id of ['plot-y-control','plot-y-min-control','plot-y-max-control','plot-down','plot-up'])$(id).hidden=n<2;
     if(!n) {
       $('plot-drawing').innerHTML=`<circle cx="280" cy="155" r="68" class="${result.truth?'plot-true':'plot-false'}"/>`+label(280,166,t(result.truth?'True':'False'));
       $('plot-status').textContent=t('Computed truth value');return;
@@ -142,30 +149,31 @@ globalThis.SemiZeroVisuals = (() => {
     $('plot-drawing').innerHTML='';
     try {
       if(!result.geometry)throw Error('missing');
-      const lo=Number($('plot-min').value),hi=Number($('plot-max').value);
-      if(!$('plot-min').value||!$('plot-max').value||!Number.isFinite(lo)||!Number.isFinite(hi)||!(hi>lo)||!Number.isFinite(hi-lo)) {
+      let bounds;
+      try {bounds=readBounds(n);} catch {
         $('plot-status').textContent=t('Enter finite view bounds with minimum less than maximum.');return;
       }
+      const {lo,hi,ylo,yhi}=bounds;
       const xi=Number($('plot-x').value),yi=n>1?Number($('plot-y').value):-1;
       const values={};
       for(const input of $('plot-slices').querySelectorAll('input')) {
         if(!input.value || !Number.isFinite(Number(input.value)))throw Error('slice');
         values[result.geometry.coordinates[Number(input.dataset.index)]]=Number(input.value);
       }
-      const X=x=>48+464*(x-lo)/(hi-lo),Y=y=>294-264*(y-lo)/(hi-lo);
-      let svg=axes(lo,hi,names[xi],n>1?names[yi]:null),body='';
+      const X=x=>48+464*(x-lo)/(hi-lo),Y=y=>294-264*(y-ylo)/(yhi-ylo);
+      let svg=axes(lo,hi,names[xi],n>1?names[yi]:null,ylo,yhi),body='';
       const rows=n>1?180:1,budget={left:5000000};
       $('plot-status').textContent=t('Drawing the computed set...');
       // Sweep both directions so axis-parallel equality curves are visible.
       for(let row=0;row<(n>1?rows*2:1);row++) {
         const transpose=row>=rows,offset=row%rows;
-        const fixed=lo+(hi-lo)*(offset+.5)/rows,py=n>1?Y(fixed):162;
+        const fixed=(transpose?lo:ylo)+((transpose?hi:yhi)-(transpose?lo:ylo))*(offset+.5)/rows,py=n>1?Y(fixed):162;
         if(n>1)values[result.geometry.coordinates[transpose?xi:yi]]=fixed;
-        const data=scan(result.geometry,result.geometry.coordinates[transpose?yi:xi],values,lo,hi,budget);
+        const data=scan(result.geometry,result.geometry.coordinates[transpose?yi:xi],values,transpose?ylo:lo,transpose?yhi:hi,budget);
         if(!transpose)for(const [a,b] of data.intervals)body+=`<rect x="${X(a)}" y="${py-(n>1?264/rows/2:4)}" width="${Math.max(0,X(b)-X(a))}" height="${n>1?264/rows+.1:8}" class="plot-region"/>`;
         for(const point of data.points) {
           // Viewport edges are clipping boundaries, not mathematical endpoints.
-          if(point.x===lo||point.x===hi||!point.boundary)continue;
+          if(point.x===(transpose?ylo:lo)||point.x===(transpose?yhi:hi)||!point.boundary)continue;
           if(n===1)body+=dot(X(point.x),py,point.included);
           else {
             const px=transpose?X(fixed):X(point.x),qy=transpose?Y(point.x):py;
@@ -177,15 +185,92 @@ globalThis.SemiZeroVisuals = (() => {
       if(n===1)svg+=line(48,162,512,162,'plot-axis');
       if(current!==generation)return;
       $('plot-drawing').innerHTML=svg+body;
+      currentView={...bounds,xi,yi,values:{...values},X,Y};
+      $('plot-probe').hidden=n<2;drawProbe();
       $('plot-status').textContent=t(n>2?'Numerical slice; other coordinates are fixed. This is not a projection.':'Numerical view; unmarked areas are not certified empty.');
     } catch {
       if(current!==generation)return;
       $('plot-drawing').innerHTML='';$('plot-status').textContent=t('Numerical view unavailable at these settings. The exact result remains valid.');
     }
   }
+  function readBounds(n) {
+    const read=id=>{const raw=$(id).value;if(!raw || !Number.isFinite(Number(raw)))throw Error('bounds');return Number(raw);};
+    const lo=read('plot-min'),hi=read('plot-max'),ylo=n>1?read('plot-y-min'):lo,yhi=n>1?read('plot-y-max'):hi;
+    if(!(hi>lo)||!(yhi>ylo)||!Number.isFinite(hi-lo)||!Number.isFinite(yhi-ylo))throw Error('bounds');
+    return {lo,hi,ylo,yhi};
+  }
+  function moveBounds(bounds,scale,dx=0,dy=0) {
+    const transform=(lo,hi,shift)=>{const mid=lo+(hi-lo)/2+(hi-lo)*shift,half=(hi-lo)*scale/2;return [mid-half,mid+half];};
+    const [lo,hi]=transform(bounds.lo,bounds.hi,dx),[ylo,yhi]=transform(bounds.ylo,bounds.yhi,dy);
+    if(![lo,hi,ylo,yhi].every(Number.isFinite)||!(hi>lo)||!(yhi>ylo))throw Error('bounds');
+    return {lo,hi,ylo,yhi};
+  }
+  function navigate(scale,dx=0,dy=0,reset=false) {
+    if(!result?.freeVariables.length)return;
+    try {
+      const b=reset?{lo:-3,hi:3,ylo:-3,yhi:3}:moveBounds(readBounds(result.freeVariables.length),scale,dx,dy);
+      for(const [id,value] of [['plot-min',b.lo],['plot-max',b.hi],['plot-y-min',b.ylo],['plot-y-max',b.yhi]])$(id).value=String(value);
+      render();
+    } catch {$('plot-status').textContent=t('Enter finite view bounds with minimum less than maximum.');}
+  }
+  function drawProbe() {
+    if(!currentView||!result||result.freeVariables.length<2)return;
+    const v=currentView,{lo,hi,ylo,yhi,xi,yi,X,Y}=v;
+    const value=ylo+(yhi-ylo)*Number($('plot-probe-slider').value)/1000;
+    $('plot-probe-value').textContent=`${result.freeVariables[yi]} ≈ ${Number(value.toPrecision(6))}`;
+    try {
+      const values={...v.values,[result.geometry.coordinates[yi]]:value};
+      const data=scan(result.geometry,result.geometry.coordinates[xi],values,lo,hi);
+      $('plot-probe-overlay').innerHTML=line(48,Y(value),512,Y(value),'plot-probe-line');
+      let svg=line(48,28,512,28,'plot-axis');
+      for(const [a,b] of data.intervals)svg+=`<rect x="${X(a)}" y="24" width="${X(b)-X(a)}" height="8" class="plot-region"/>`;
+      for(const p of data.points)if(p.x!==lo&&p.x!==hi&&p.boundary)svg+=dot(X(p.x),28,p.included);
+      for(let i=0;i<=6;i++)svg+=label(48+464*i/6,55,Number((lo+(hi-lo)*i/6).toPrecision(4)));
+      $('plot-cross-drawing').innerHTML=svg;
+    } catch {$('plot-cross-drawing').innerHTML=label(280,35,t('Numerical cross-section unavailable.'));}
+  }
+  function plotCoordinate(px,py,bounds) {
+    if(px<48||px>512||py<30||py>294)return null;
+    return {x:bounds.lo+(bounds.hi-bounds.lo)*(px-48)/464,y:bounds.ylo+(bounds.yhi-bounds.ylo)*(294-py)/264};
+  }
+  function pointer(event,select=false) {
+    if(!currentView)return;
+    const svg=$('solution-plot'),matrix=svg.getScreenCTM();if(!matrix)return;
+    const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;
+    const local=point.matrixTransform(matrix.inverse()),coordinates=plotCoordinate(local.x,local.y,currentView);
+    if(!coordinates){$('plot-cursor').textContent='';return;}
+    const {xi,yi,ylo,yhi}=currentView;
+    $('plot-cursor').textContent=`${result.freeVariables[xi]} ≈ ${Number(coordinates.x.toPrecision(6))}`+(yi<0?'':` · ${result.freeVariables[yi]} ≈ ${Number(coordinates.y.toPrecision(6))}`);
+    if(select&&yi>=0){$('plot-probe-slider').value=String(Math.round(1000*(coordinates.y-ylo)/(yhi-ylo)));drawProbe();}
+  }
+  function renderCadMap() {
+    const container=$('cad-map-body');
+    if(!$('cad-map').open || !result?.cad?.cells?.length)return;
+    container.replaceChildren();
+    const groups=new Map();
+    for(const cell of result.cad.cells) {
+      if(!groups.has(cell.depth))groups.set(cell.depth,[]);
+      groups.get(cell.depth).push(cell);
+    }
+    for(const [depth,cells] of Array.from(groups).sort((a,b)=>a[0]-b[0])) {
+      const row=document.createElement('div'),heading=document.createElement('p'),marks=document.createElement('div');
+      row.className='cad-map-row';marks.className='cad-marks';
+      const key=result.cad.variables[depth-1],coordinate=result.mapping?.[key]?.name||key;
+      heading.textContent=t('Depth {depth}: {coordinate}',{depth,coordinate});
+      for(const cell of cells.slice(0,64)) {
+        const mark=document.createElement('span'),truth=t(cell.truth===true?'True':cell.truth===false?'False':'Undetermined');
+        mark.className=cell.truth===true?'cad-yes':cell.truth===false?'cad-no':'cad-unknown';
+        mark.title=t('Cell {cell}: {truth}',{cell:cell.id,truth});
+        mark.setAttribute('aria-label',mark.title);mark.tabIndex=0;marks.append(mark);
+      }
+      row.append(heading,marks);
+      const count=document.createElement('p');count.className='visualization-note';
+      count.textContent=t('Showing {shown} of {total} visited cells.',{shown:Math.min(64,cells.length),total:cells.length});row.append(count);container.append(row);
+    }
+  }
   function mount({t:translate}) {
     t=translate;
-    for(const id of ['plot-min','plot-max'])$(id).addEventListener('input',render);
+    for(const id of ['plot-min','plot-max','plot-y-min','plot-y-max'])$(id).addEventListener('input',render);
     for(const id of ['plot-x','plot-y'])$(id).addEventListener('change',()=>{
       if(!result)return;
       if(result.freeVariables.length>1 && $('plot-x').value===$('plot-y').value) {
@@ -193,6 +278,13 @@ globalThis.SemiZeroVisuals = (() => {
       }
       sliceControls();render();
     });
+    for(const [id,scale,dx,dy] of [['plot-zoom-in',.5,0,0],['plot-zoom-out',2,0,0],['plot-left',1,-.25,0],['plot-right',1,.25,0],['plot-down',1,0,-.25],['plot-up',1,0,.25]])$(id).addEventListener('click',()=>navigate(scale,dx,dy));
+    $('plot-reset').addEventListener('click',()=>navigate(1,0,0,true));
+    $('plot-probe-slider').addEventListener('input',drawProbe);
+    $('solution-plot').addEventListener('pointermove',event=>pointer(event));
+    $('solution-plot').addEventListener('pointerleave',()=>{$('plot-cursor').textContent='';});
+    $('solution-plot').addEventListener('click',event=>pointer(event,true));
+    $('cad-map').addEventListener('toggle',renderCadMap);
   }
-  return {mount,show,render,scan,roots};
+  return {mount,show,render,scan,roots,moveBounds,plotCoordinate};
 })();

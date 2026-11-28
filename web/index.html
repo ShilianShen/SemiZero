@@ -88,14 +88,32 @@
             <div id="plot-controls" class="plot-controls">
               <div class="plot-axis"><label for="plot-x" data-i18n="Horizontal coordinate">Horizontal coordinate</label><select id="plot-x"></select></div>
               <div class="plot-axis" id="plot-y-control"><label for="plot-y" data-i18n="Vertical coordinate">Vertical coordinate</label><select id="plot-y"></select></div>
-              <div><label for="plot-min" data-i18n="View minimum">View minimum</label><input id="plot-min" type="number" value="-3" step="any"></div>
-              <div><label for="plot-max" data-i18n="View maximum">View maximum</label><input id="plot-max" type="number" value="3" step="any"></div>
-              <p class="plot-view-hint" data-i18n="The view bounds apply to both displayed axes and do not restrict the solution set.">The view bounds apply to both displayed axes and do not restrict the solution set.</p>
+              <div><label for="plot-min" data-i18n="Horizontal minimum">Horizontal minimum</label><input id="plot-min" type="number" value="-3" step="any"></div>
+              <div><label for="plot-max" data-i18n="Horizontal maximum">Horizontal maximum</label><input id="plot-max" type="number" value="3" step="any"></div>
+              <div id="plot-y-min-control"><label for="plot-y-min" data-i18n="Vertical minimum">Vertical minimum</label><input id="plot-y-min" type="number" value="-3" step="any"></div>
+              <div id="plot-y-max-control"><label for="plot-y-max" data-i18n="Vertical maximum">Vertical maximum</label><input id="plot-y-max" type="number" value="3" step="any"></div>
+              <p class="plot-view-hint" data-i18n="View bounds do not restrict the solution set.">View bounds do not restrict the solution set.</p>
               <div id="plot-slices" class="plot-slices"></div>
             </div>
-            <svg id="solution-plot" viewBox="0 0 560 340" role="img" aria-labelledby="solution-plot-title"><title id="solution-plot-title" data-i18n="Numerical view of the solution set">Numerical view of the solution set</title><g id="plot-drawing"></g></svg>
+            <div id="plot-navigation" class="plot-navigation" role="group" aria-label="Navigate the numerical view" data-i18n-aria-label="Navigate the numerical view">
+              <button type="button" id="plot-zoom-in" data-i18n="Zoom in">Zoom in</button><button type="button" id="plot-zoom-out" data-i18n="Zoom out">Zoom out</button><button type="button" id="plot-left" aria-label="Move view left" data-i18n-aria-label="Move view left">←</button><button type="button" id="plot-right" aria-label="Move view right" data-i18n-aria-label="Move view right">→</button><button type="button" id="plot-down" aria-label="Move view down" data-i18n-aria-label="Move view down">↓</button><button type="button" id="plot-up" aria-label="Move view up" data-i18n-aria-label="Move view up">↑</button><button type="button" id="plot-reset" data-i18n="Reset view">Reset view</button>
+            </div>
+            <svg id="solution-plot" viewBox="0 0 560 340" role="img" aria-labelledby="solution-plot-title"><title id="solution-plot-title" data-i18n="Numerical view of the solution set">Numerical view of the solution set</title><g id="plot-drawing"></g><g id="plot-probe-overlay" pointer-events="none"></g></svg>
+            <p id="plot-cursor" class="plot-cursor" aria-live="off"></p>
+            <div id="plot-probe" class="plot-probe" hidden>
+              <label for="plot-probe-slider"><span data-i18n="Cross-section">Cross-section</span><output id="plot-probe-value" for="plot-probe-slider"></output></label>
+              <input id="plot-probe-slider" type="range" min="0" max="1000" value="500" step="1">
+              <svg id="plot-cross-section" viewBox="0 0 560 70" role="img" aria-label="Numerical horizontal cross-section" data-i18n-aria-label="Numerical horizontal cross-section"><g id="plot-cross-drawing"></g></svg>
+              <p class="visualization-note" data-i18n="Move the slider or click the plot to inspect a horizontal cross-section. Hollow endpoints are excluded; filled endpoints are included. Values are approximate.">Move the slider or click the plot to inspect a horizontal cross-section. Hollow endpoints are excluded; filled endpoints are included. Values are approximate.</p>
+            </div>
             <p id="plot-status" role="status"></p>
           </section>
+          <details id="cad-map" class="cad-map" hidden>
+            <summary data-i18n="Visited CAD cells">Visited CAD cells</summary>
+            <p class="visualization-note" data-i18n="Each mark is a visited cell in the partial CAD trace, grouped by depth. Colors show propagated truth, not geometric position or cell size. Unvisited cells are not shown.">Each mark is a visited cell in the partial CAD trace, grouped by depth. Colors show propagated truth, not geometric position or cell size. Unvisited cells are not shown.</p>
+            <div class="cad-legend"><span class="cad-yes" data-i18n="True">True</span><span class="cad-no" data-i18n="False">False</span><span class="cad-unknown" data-i18n="Undetermined">Undetermined</span></div>
+            <div id="cad-map-body"></div>
+          </details>
           <div class="step-toolbar"><span><span data-i18n="Computation steps">Computation steps</span> <b id="step-count">0 / 4</b></span><button id="show-all" type="button">Show all steps</button></div><ol id="steps" class="steps"></ol><button id="next-step" class="next-button" type="button" data-i18n="Reveal next step">Reveal next step</button>
         </div>
       </div>

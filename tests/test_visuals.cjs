@@ -69,12 +69,13 @@ class Element {
  replaceChildren(...nodes){this.children=nodes;}
  querySelectorAll(tag){return this.children.flatMap(n=>[...(n.type==='number'&&tag==='input'?[n]:[]),...n.querySelectorAll(tag)]);}
  addEventListener(type,handler){this.handlers[type]=handler;}
+ setAttribute(key,value){this[key]=value;}
 }
 const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
 const ui={document:{getElementById:node,createElement:()=>new Element()},setTimeout};vm.createContext(ui);
 vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),ui);
 (async()=>{
- const view=ui.SemiZeroVisuals;let lang='en';view.mount({t:key=>`${lang}:${key}`});
+ const view=ui.SemiZeroVisuals;let lang='en';view.mount({t:(key,params={})=>`${lang}:${key.replace(/\{(\w+)\}/g,(_,name)=>params[name]??`{${name}}`)}`});
  view.show({computed:true,freeVariables:['t'],geometry:{coordinates:['s0'],formula:['neq',['expt','s0','2'],'1']}});
  await view.render();assert.match(node('plot-drawing').innerHTML,/plot-excluded/);assert.equal(node('plot-y-control').hidden,true);
  view.show({computed:true,freeVariables:['a','b','c','d'],geometry:{coordinates:['s0','s1','s2','s3'],formula:['leq',['plus','s0','s1','s2','s3'],'0']}});
@@ -96,5 +97,44 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),ui);
  const pending=view.render();view.show(null);await pending;
  assert.equal(node('visualization').hidden,true,'Editing hides the old view and cancels pending drawing');
  view.show({computed:false,freeVariables:['x']});assert.equal(node('visualization').hidden,true,'Uncomputed formulas are never plotted');
- console.log('Generic UI rendering, axis selection, slices, view validation, locale refresh, truth display, failure recovery, and stale-view cancellation passed.');
+ // Linked cross-sections are drawn from the same formula at the selected height.
+ view.show({computed:true,freeVariables:['x','y'],geometry:{coordinates:['s0','s1'],formula:['leq',['plus',['expt','s0','2'],['expt','s1','2']],'1']}});
+ node('plot-y-min').value='-1';node('plot-y-max').value='1';await view.render();
+ assert.equal(node('plot-probe').hidden,false);
+ assert.equal((node('plot-cross-drawing').innerHTML.match(/plot-included/g)||[]).length,2,'Disk at height zero has two included endpoints');
+ const baseDrawing=node('plot-drawing').innerHTML;
+ node('plot-probe-slider').value='1000';node('plot-probe-slider').handlers.input();
+ assert.equal((node('plot-cross-drawing').innerHTML.match(/plot-included/g)||[]).length,1,'Tangent cross-section is a singleton');
+ assert.equal(node('plot-drawing').innerHTML,baseDrawing,'Probing reuses the main drawing');
+ assert.match(node('plot-probe-overlay').innerHTML,/plot-probe-line/);
+ assert.match(node('plot-probe-value').textContent,/y ≈ 1/);
+ node('solution-plot').getScreenCTM=()=>({inverse:()=>({})});
+ node('solution-plot').createSVGPoint=()=>({matrixTransform(){return this;}});
+ node('solution-plot').handlers.click({clientX:280,clientY:162});
+ assert.equal(node('plot-probe-slider').value,'500','Plot click selects the corresponding height');
+ assert.match(node('plot-cursor').textContent,/x ≈ 0.*y ≈ 0/);
+ node('plot-zoom-in').handlers.click();await view.render();
+ assert.equal(node('plot-min').value,'-1.5');assert.equal(node('plot-max').value,'1.5');
+ assert.equal(node('plot-y-min').value,'-0.5');
+ node('plot-right').handlers.click();await view.render();
+ assert.equal(node('plot-min').value,'-0.75');assert.equal(node('plot-y-min').value,'-0.5','Horizontal pan preserves vertical bounds');
+ node('plot-up').handlers.click();await view.render();
+ assert.equal(node('plot-y-min').value,'-0.25');
+ node('plot-min').value='invalid';node('plot-reset').handlers.click();await view.render();
+ assert.equal(node('plot-min').value,'-3');assert.equal(node('plot-y-max').value,'3');
+ const cad={variables:['s0','s1'],cells:[...Array.from({length:70},(_,i)=>({id:String(i),depth:1,truth:i%2===0})),{id:'0,1',depth:2,truth:null}]};
+ view.show({computed:true,freeVariables:[],truth:true,cad,mapping:{s0:{name:'alpha'},s1:{name:'beta'}}});
+ assert.equal(node('cad-map').hidden,false);assert.equal(node('cad-map-body').children.length,0,'Cell overview stays lazy');
+ node('cad-map').open=true;node('cad-map').handlers.toggle();
+ const rows=node('cad-map-body').children;
+ assert.equal(rows.length,2);assert.equal(rows[0].children[1].children.length,64,'Large traces are capped per depth');
+ assert.match(rows[0].children[0].textContent,/alpha/);assert.match(rows[0].children[2].textContent,/64 of 70/);
+ assert.equal(rows[1].children[1].children[0].className,'cad-unknown');
+ assert.match(rows[1].children[1].children[0].title,/0,1.*Undetermined/);
+ assert.equal(node('plot-navigation').hidden,true,'Truth values have no spatial navigation');
+ view.show(null);assert.equal(node('cad-map').hidden,true);assert.equal(node('cad-map-body').children.length,0);
+ assert.equal(view.plotCoordinate(10,20,{lo:-3,hi:3,ylo:-1,yhi:1}),null);
+ assert.deepEqual(JSON.parse(JSON.stringify(view.plotCoordinate(280,162,{lo:-3,hi:3,ylo:-1,yhi:1}))),{x:0,y:0});
+ assert.throws(()=>view.moveBounds({lo:-1e308,hi:1e308,ylo:-1,yhi:1},2),'Nonfinite navigation is rejected');
+ console.log('Generic UI, independent bounds, navigation, linked sections, singleton sections, pointer coordinates, lazy trace cells, clipping notices, locale refresh, and cancellation passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

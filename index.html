@@ -1282,6 +1282,8 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 /* Numerical views are subordinate to the exact solution formula. */
 .visualization{margin:20px;padding:18px;border:1px solid var(--line);background:#131518}.visualization-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.visualization h3{font-size:15px;margin:0}.visualization-note,#plot-status,.plot-view-hint{font-size:11px;line-height:1.8;color:var(--muted)}.plot-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.plot-controls label{font-size:11px;margin:0 0 4px;color:var(--muted);overflow-wrap:anywhere}.plot-controls input,.plot-controls select{width:100%;padding:5px 8px;background:var(--panel);border:1px solid var(--line);color:var(--white);font:12px var(--mono)}.plot-view-hint{grid-column:1/-1;margin:0}.plot-slices{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}#solution-plot{display:block;width:100%;height:auto;margin-top:16px;border:1px solid var(--line);background:#111214}#solution-plot text{fill:var(--muted);font:10px var(--mono);text-anchor:middle}.plot-grid{stroke:#282b31;stroke-width:1}.plot-axis{stroke:#747780;stroke-width:1}.plot-region{fill:#fa4638;fill-opacity:.55}.plot-boundary{fill:#fbb7a3}.plot-hole{fill:#111214}.plot-included{fill:#fbb7a3;stroke:#fa4638;stroke-width:1.5}.plot-excluded{fill:#111214;stroke:#fbb7a3;stroke-width:1.5}.plot-true{fill:#293e34;stroke:#8ab49d}.plot-false{fill:#452b2a;stroke:#ef9388}#solution-plot .plot-true+text,#solution-plot .plot-false+text{font:23px Georgia,serif;fill:var(--white)}
 @media(max-width:480px){.visualization{margin:12px;padding:12px}.visualization-heading{align-items:start;flex-direction:column}}
+
+.plot-navigation{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.plot-navigation button{border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:11px;padding:5px 9px}.plot-navigation button:hover{border-color:var(--red)}.plot-cursor{font:11px var(--mono);color:#edc881;min-height:18px;margin:6px 0}.plot-probe{margin-top:10px;padding:12px;border:1px solid #4a4130;background:#191915}.plot-probe label{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px;color:#edc881}.plot-probe output{font:11px var(--mono)}.plot-probe input{padding:0;accent-color:#edc881;background:transparent;border:0;min-height:28px;cursor:ew-resize}#plot-cross-section{display:block;width:100%;height:auto}#plot-cross-section text{font:10px var(--mono);fill:var(--muted);text-anchor:middle}.plot-probe-line{stroke:#edc881;stroke-width:1.5;stroke-dasharray:6 4}.cad-map{margin:20px;padding:14px 18px;border:1px solid var(--line)}.cad-map>summary{font-size:13px}.cad-legend{display:flex;gap:16px;font-size:11px;color:var(--muted)}.cad-legend span:before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;background:var(--cell-color)}.cad-yes{--cell-color:#8ab49d}.cad-no{--cell-color:#ed9787}.cad-unknown{--cell-color:#686d7a}.cad-map-row{margin-top:18px}.cad-map-row>p:first-child{font:11px var(--mono);color:var(--muted);overflow-wrap:anywhere}.cad-marks{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:3px}.cad-marks span{height:12px;background:var(--cell-color);border:1px solid transparent}.cad-marks span:focus{outline:2px solid var(--white);outline-offset:1px}.cad-map-row .visualization-note{margin:6px 0 0}@media(max-width:480px){.cad-map{margin:12px;padding:12px}.cad-marks{grid-template-columns:repeat(16,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -1357,14 +1359,32 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
             <div id="plot-controls" class="plot-controls">
               <div class="plot-axis"><label for="plot-x" data-i18n="Horizontal coordinate">Horizontal coordinate</label><select id="plot-x"></select></div>
               <div class="plot-axis" id="plot-y-control"><label for="plot-y" data-i18n="Vertical coordinate">Vertical coordinate</label><select id="plot-y"></select></div>
-              <div><label for="plot-min" data-i18n="View minimum">View minimum</label><input id="plot-min" type="number" value="-3" step="any"></div>
-              <div><label for="plot-max" data-i18n="View maximum">View maximum</label><input id="plot-max" type="number" value="3" step="any"></div>
-              <p class="plot-view-hint" data-i18n="The view bounds apply to both displayed axes and do not restrict the solution set.">The view bounds apply to both displayed axes and do not restrict the solution set.</p>
+              <div><label for="plot-min" data-i18n="Horizontal minimum">Horizontal minimum</label><input id="plot-min" type="number" value="-3" step="any"></div>
+              <div><label for="plot-max" data-i18n="Horizontal maximum">Horizontal maximum</label><input id="plot-max" type="number" value="3" step="any"></div>
+              <div id="plot-y-min-control"><label for="plot-y-min" data-i18n="Vertical minimum">Vertical minimum</label><input id="plot-y-min" type="number" value="-3" step="any"></div>
+              <div id="plot-y-max-control"><label for="plot-y-max" data-i18n="Vertical maximum">Vertical maximum</label><input id="plot-y-max" type="number" value="3" step="any"></div>
+              <p class="plot-view-hint" data-i18n="View bounds do not restrict the solution set.">View bounds do not restrict the solution set.</p>
               <div id="plot-slices" class="plot-slices"></div>
             </div>
-            <svg id="solution-plot" viewBox="0 0 560 340" role="img" aria-labelledby="solution-plot-title"><title id="solution-plot-title" data-i18n="Numerical view of the solution set">Numerical view of the solution set</title><g id="plot-drawing"></g></svg>
+            <div id="plot-navigation" class="plot-navigation" role="group" aria-label="Navigate the numerical view" data-i18n-aria-label="Navigate the numerical view">
+              <button type="button" id="plot-zoom-in" data-i18n="Zoom in">Zoom in</button><button type="button" id="plot-zoom-out" data-i18n="Zoom out">Zoom out</button><button type="button" id="plot-left" aria-label="Move view left" data-i18n-aria-label="Move view left">←</button><button type="button" id="plot-right" aria-label="Move view right" data-i18n-aria-label="Move view right">→</button><button type="button" id="plot-down" aria-label="Move view down" data-i18n-aria-label="Move view down">↓</button><button type="button" id="plot-up" aria-label="Move view up" data-i18n-aria-label="Move view up">↑</button><button type="button" id="plot-reset" data-i18n="Reset view">Reset view</button>
+            </div>
+            <svg id="solution-plot" viewBox="0 0 560 340" role="img" aria-labelledby="solution-plot-title"><title id="solution-plot-title" data-i18n="Numerical view of the solution set">Numerical view of the solution set</title><g id="plot-drawing"></g><g id="plot-probe-overlay" pointer-events="none"></g></svg>
+            <p id="plot-cursor" class="plot-cursor" aria-live="off"></p>
+            <div id="plot-probe" class="plot-probe" hidden>
+              <label for="plot-probe-slider"><span data-i18n="Cross-section">Cross-section</span><output id="plot-probe-value" for="plot-probe-slider"></output></label>
+              <input id="plot-probe-slider" type="range" min="0" max="1000" value="500" step="1">
+              <svg id="plot-cross-section" viewBox="0 0 560 70" role="img" aria-label="Numerical horizontal cross-section" data-i18n-aria-label="Numerical horizontal cross-section"><g id="plot-cross-drawing"></g></svg>
+              <p class="visualization-note" data-i18n="Move the slider or click the plot to inspect a horizontal cross-section. Hollow endpoints are excluded; filled endpoints are included. Values are approximate.">Move the slider or click the plot to inspect a horizontal cross-section. Hollow endpoints are excluded; filled endpoints are included. Values are approximate.</p>
+            </div>
             <p id="plot-status" role="status"></p>
           </section>
+          <details id="cad-map" class="cad-map" hidden>
+            <summary data-i18n="Visited CAD cells">Visited CAD cells</summary>
+            <p class="visualization-note" data-i18n="Each mark is a visited cell in the partial CAD trace, grouped by depth. Colors show propagated truth, not geometric position or cell size. Unvisited cells are not shown.">Each mark is a visited cell in the partial CAD trace, grouped by depth. Colors show propagated truth, not geometric position or cell size. Unvisited cells are not shown.</p>
+            <div class="cad-legend"><span class="cad-yes" data-i18n="True">True</span><span class="cad-no" data-i18n="False">False</span><span class="cad-unknown" data-i18n="Undetermined">Undetermined</span></div>
+            <div id="cad-map-body"></div>
+          </details>
           <div class="step-toolbar"><span><span data-i18n="Computation steps">Computation steps</span> <b id="step-count">0 / 4</b></span><button id="show-all" type="button">Show all steps</button></div><ol id="steps" class="steps"></ol><button id="next-step" class="next-button" type="button" data-i18n="Reveal next step">Reveal next step</button>
         </div>
       </div>
@@ -1378,6 +1398,28 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 globalThis.SemiZeroI18n = (() => {
   'use strict';
   const chinese = {
+  "Horizontal minimum": "\u6a2a\u8f74\u6700\u5c0f\u503c",
+  "Horizontal maximum": "\u6a2a\u8f74\u6700\u5927\u503c",
+  "Vertical minimum": "\u7eb5\u8f74\u6700\u5c0f\u503c",
+  "Vertical maximum": "\u7eb5\u8f74\u6700\u5927\u503c",
+  "View bounds do not restrict the solution set.": "\u89c6\u56fe\u8303\u56f4\u4e0d\u9650\u5236\u89e3\u96c6\u3002",
+  "Navigate the numerical view": "\u6d4f\u89c8\u6570\u503c\u89c6\u56fe",
+  "Zoom in": "\u653e\u5927",
+  "Zoom out": "\u7f29\u5c0f",
+  "Move view left": "\u5411\u5de6\u79fb\u52a8\u89c6\u56fe",
+  "Move view right": "\u5411\u53f3\u79fb\u52a8\u89c6\u56fe",
+  "Move view down": "\u5411\u4e0b\u79fb\u52a8\u89c6\u56fe",
+  "Move view up": "\u5411\u4e0a\u79fb\u52a8\u89c6\u56fe",
+  "Reset view": "\u91cd\u7f6e\u89c6\u56fe",
+  "Cross-section": "\u622a\u9762",
+  "Numerical horizontal cross-section": "\u6570\u503c\u6c34\u5e73\u622a\u9762",
+  "Move the slider or click the plot to inspect a horizontal cross-section. Hollow endpoints are excluded; filled endpoints are included. Values are approximate.": "\u79fb\u52a8\u6ed1\u5757\u6216\u70b9\u51fb\u56fe\u5f62\uff0c\u67e5\u770b\u6c34\u5e73\u622a\u9762\u3002\u7a7a\u5fc3\u7aef\u70b9\u4e0d\u5305\u542b\u5728\u89e3\u96c6\u4e2d\uff0c\u5b9e\u5fc3\u7aef\u70b9\u5305\u542b\u5728\u89e3\u96c6\u4e2d\u3002\u6570\u503c\u4e3a\u8fd1\u4f3c\u503c\u3002",
+  "Visited CAD cells": "\u5df2\u8bbf\u95ee\u7684 CAD \u5355\u5143",
+  "Each mark is a visited cell in the partial CAD trace, grouped by depth. Colors show propagated truth, not geometric position or cell size. Unvisited cells are not shown.": "\u6bcf\u4e2a\u6807\u8bb0\u4ee3\u8868\u90e8\u5206 CAD \u8f68\u8ff9\u4e2d\u4e00\u4e2a\u5df2\u8bbf\u95ee\u7684\u5355\u5143\uff0c\u6309\u6df1\u5ea6\u5206\u7ec4\u3002\u989c\u8272\u663e\u793a\u4f20\u64ad\u5f97\u5230\u7684\u771f\u503c\uff0c\u4e0d\u8868\u793a\u51e0\u4f55\u4f4d\u7f6e\u6216\u5355\u5143\u5927\u5c0f\u3002\u672a\u8bbf\u95ee\u7684\u5355\u5143\u4e0d\u5728\u56fe\u4e2d\u3002",
+  "Undetermined": "\u672a\u786e\u5b9a",
+  "Depth {depth}: {coordinate}": "\u6df1\u5ea6 {depth}\uff1a{coordinate}",
+  "Cell {cell}: {truth}": "\u5355\u5143 {cell}\uff1a{truth}",
+  "Numerical cross-section unavailable.": "\u65e0\u6cd5\u751f\u6210\u6570\u503c\u622a\u9762\u3002",
   "Solution geometry": "\u89e3\u96c6\u51e0\u4f55",
   "NUMERICAL VIEW": "\u6570\u503c\u89c6\u56fe",
   "Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.": "\u6839\u636e\u5df2\u8ba1\u7b97\u7684\u65e0\u91cf\u8bcd\u516c\u5f0f\u7ed8\u5236\u3002\u91c7\u6837\u4e0e\u6d6e\u70b9\u6839\u9694\u79bb\u53ef\u80fd\u9057\u6f0f\u7ec6\u5c0f\u7ed3\u6784\u53ca\u5b64\u7acb\u70b9\uff1b\u6210\u5458\u5224\u5b9a\u4e0e\u8fb9\u754c\u8bf7\u4ee5\u7cbe\u786e\u7ed3\u679c\u4e3a\u51c6\u3002",
@@ -1596,6 +1638,28 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u4f7f\u7528 and\u3001or\u3001not\u3001-> \u6216 =>\u3001<->\uff1b\u91cf\u8bcd\u5199\u4f5c exists y: (...) \u6216 forall y: (...)\u3002"
 };
   const german = {
+  "Horizontal minimum": "Horizontales Minimum",
+  "Horizontal maximum": "Horizontales Maximum",
+  "Vertical minimum": "Vertikales Minimum",
+  "Vertical maximum": "Vertikales Maximum",
+  "View bounds do not restrict the solution set.": "Die Ansichtsgrenzen schr\u00e4nken die L\u00f6sungsmenge nicht ein.",
+  "Navigate the numerical view": "Numerische Ansicht navigieren",
+  "Zoom in": "Vergr\u00f6\u00dfern",
+  "Zoom out": "Verkleinern",
+  "Move view left": "Ansicht nach links verschieben",
+  "Move view right": "Ansicht nach rechts verschieben",
+  "Move view down": "Ansicht nach unten verschieben",
+  "Move view up": "Ansicht nach oben verschieben",
+  "Reset view": "Ansicht zur\u00fccksetzen",
+  "Cross-section": "Querschnitt",
+  "Numerical horizontal cross-section": "Numerischer horizontaler Querschnitt",
+  "Move the slider or click the plot to inspect a horizontal cross-section. Hollow endpoints are excluded; filled endpoints are included. Values are approximate.": "Bewegen Sie den Regler oder klicken Sie auf die Grafik, um einen horizontalen Querschnitt zu untersuchen. Offene Endpunkte sind ausgeschlossen, gef\u00fcllte eingeschlossen. Die Werte sind N\u00e4herungen.",
+  "Visited CAD cells": "Besuchte CAD-Zellen",
+  "Each mark is a visited cell in the partial CAD trace, grouped by depth. Colors show propagated truth, not geometric position or cell size. Unvisited cells are not shown.": "Jede Markierung ist eine besuchte Zelle der partiellen CAD, gruppiert nach Tiefe. Farben zeigen propagierte Wahrheitswerte, keine geometrische Lage oder Zellengr\u00f6\u00dfe. Unbesuchte Zellen werden nicht dargestellt.",
+  "Undetermined": "Unbestimmt",
+  "Depth {depth}: {coordinate}": "Tiefe {depth}: {coordinate}",
+  "Cell {cell}: {truth}": "Zelle {cell}: {truth}",
+  "Numerical cross-section unavailable.": "Numerischer Querschnitt nicht verf\u00fcgbar.",
   "Solution geometry": "Geometrie der L\u00f6sungsmenge",
   "NUMERICAL VIEW": "NUMERISCHE ANSICHT",
   "Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.": "Gezeichnet aus der berechneten quantorenfreien Formel. Abtastung und numerische Nullstellenisolation k\u00f6nnen kleine Strukturen und isolierte Punkte \u00fcbersehen; ma\u00dfgeblich ist das exakte Ergebnis.",
@@ -38697,18 +38761,18 @@ globalThis.SemiZeroVisuals = (() => {
       return {x,included,boundary:(i>0&&accepted[i-1]!==included)||(i<accepted.length&&accepted[i]!==included)};
     })};
   }
-  let result=null,t=key=>key,generation=0;
+  let result=null,t=key=>key,generation=0,currentView=null;
   const $=id=>document.getElementById(id);
   const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const label=(x,y,value)=>`<text x="${x}" y="${y}">${escape(value)}</text>`;
   const line=(x1,y1,x2,y2,cls)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}"/>`;
   const dot=(x,y,on)=>`<circle cx="${x}" cy="${y}" r="3" class="${on?'plot-included':'plot-excluded'}"/>`;
-  function axes(lo,hi,xname,yname) {
+  function axes(lo,hi,xname,yname,ylo=lo,yhi=hi) {
     let out='';
     for(let i=0;i<=6;i++) {
       const v=lo+(hi-lo)*i/6,x=48+464*i/6,y=294-264*i/6;
       out+=line(x,30,x,294,'plot-grid')+label(x,315,Number(v.toPrecision(4)));
-      if(yname)out+=line(48,y,512,y,'plot-grid')+label(25,y+4,Number(v.toPrecision(4)));
+      if(yname)out+=line(48,y,512,y,'plot-grid')+label(25,y+4,Number((ylo+(yhi-ylo)*i/6).toPrecision(4)));
     }
     return out+label(505,335,xname)+(yname?label(25,17,yname):'');
   }
@@ -38725,7 +38789,9 @@ globalThis.SemiZeroVisuals = (() => {
     });
   }
   function show(next) {
-    generation++;result=next?.computed?next:null;
+    generation++;currentView=null;result=next?.computed?next:null;
+    $('cad-map').hidden=!result?.cad?.cells?.length;
+    $('cad-map-body').replaceChildren();
     $('visualization').hidden=!result;
     if(!result)return;
     const names=result.freeVariables;
@@ -38734,13 +38800,18 @@ globalThis.SemiZeroVisuals = (() => {
       names.forEach((name,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=name;select.append(option);});
       select.value=id==='plot-y'&&names.length>1?'1':'0';
     }
-    $('plot-min').value='-3';$('plot-max').value='3';
+    for(const id of ['plot-min','plot-y-min'])$(id).value='-3';
+    for(const id of ['plot-max','plot-y-max'])$(id).value='3';
+    $('plot-probe-slider').value='500';
     $('plot-slices').replaceChildren();sliceControls();render();
   }
   async function render() {
-    const current=++generation;if(!result)return;
+    const current=++generation;currentView=null;if(!result)return;
+    $('plot-cursor').textContent='';$('plot-probe-overlay').innerHTML='';$('plot-probe').hidden=true;
+    renderCadMap();
     const names=result.freeVariables,n=names.length;
-    $('plot-controls').hidden=!n;$('plot-y-control').hidden=n<2;
+    $('plot-controls').hidden=!n;$('plot-navigation').hidden=!n;
+    for(const id of ['plot-y-control','plot-y-min-control','plot-y-max-control','plot-down','plot-up'])$(id).hidden=n<2;
     if(!n) {
       $('plot-drawing').innerHTML=`<circle cx="280" cy="155" r="68" class="${result.truth?'plot-true':'plot-false'}"/>`+label(280,166,t(result.truth?'True':'False'));
       $('plot-status').textContent=t('Computed truth value');return;
@@ -38748,30 +38819,31 @@ globalThis.SemiZeroVisuals = (() => {
     $('plot-drawing').innerHTML='';
     try {
       if(!result.geometry)throw Error('missing');
-      const lo=Number($('plot-min').value),hi=Number($('plot-max').value);
-      if(!$('plot-min').value||!$('plot-max').value||!Number.isFinite(lo)||!Number.isFinite(hi)||!(hi>lo)||!Number.isFinite(hi-lo)) {
+      let bounds;
+      try {bounds=readBounds(n);} catch {
         $('plot-status').textContent=t('Enter finite view bounds with minimum less than maximum.');return;
       }
+      const {lo,hi,ylo,yhi}=bounds;
       const xi=Number($('plot-x').value),yi=n>1?Number($('plot-y').value):-1;
       const values={};
       for(const input of $('plot-slices').querySelectorAll('input')) {
         if(!input.value || !Number.isFinite(Number(input.value)))throw Error('slice');
         values[result.geometry.coordinates[Number(input.dataset.index)]]=Number(input.value);
       }
-      const X=x=>48+464*(x-lo)/(hi-lo),Y=y=>294-264*(y-lo)/(hi-lo);
-      let svg=axes(lo,hi,names[xi],n>1?names[yi]:null),body='';
+      const X=x=>48+464*(x-lo)/(hi-lo),Y=y=>294-264*(y-ylo)/(yhi-ylo);
+      let svg=axes(lo,hi,names[xi],n>1?names[yi]:null,ylo,yhi),body='';
       const rows=n>1?180:1,budget={left:5000000};
       $('plot-status').textContent=t('Drawing the computed set...');
       // Sweep both directions so axis-parallel equality curves are visible.
       for(let row=0;row<(n>1?rows*2:1);row++) {
         const transpose=row>=rows,offset=row%rows;
-        const fixed=lo+(hi-lo)*(offset+.5)/rows,py=n>1?Y(fixed):162;
+        const fixed=(transpose?lo:ylo)+((transpose?hi:yhi)-(transpose?lo:ylo))*(offset+.5)/rows,py=n>1?Y(fixed):162;
         if(n>1)values[result.geometry.coordinates[transpose?xi:yi]]=fixed;
-        const data=scan(result.geometry,result.geometry.coordinates[transpose?yi:xi],values,lo,hi,budget);
+        const data=scan(result.geometry,result.geometry.coordinates[transpose?yi:xi],values,transpose?ylo:lo,transpose?yhi:hi,budget);
         if(!transpose)for(const [a,b] of data.intervals)body+=`<rect x="${X(a)}" y="${py-(n>1?264/rows/2:4)}" width="${Math.max(0,X(b)-X(a))}" height="${n>1?264/rows+.1:8}" class="plot-region"/>`;
         for(const point of data.points) {
           // Viewport edges are clipping boundaries, not mathematical endpoints.
-          if(point.x===lo||point.x===hi||!point.boundary)continue;
+          if(point.x===(transpose?ylo:lo)||point.x===(transpose?yhi:hi)||!point.boundary)continue;
           if(n===1)body+=dot(X(point.x),py,point.included);
           else {
             const px=transpose?X(fixed):X(point.x),qy=transpose?Y(point.x):py;
@@ -38783,15 +38855,92 @@ globalThis.SemiZeroVisuals = (() => {
       if(n===1)svg+=line(48,162,512,162,'plot-axis');
       if(current!==generation)return;
       $('plot-drawing').innerHTML=svg+body;
+      currentView={...bounds,xi,yi,values:{...values},X,Y};
+      $('plot-probe').hidden=n<2;drawProbe();
       $('plot-status').textContent=t(n>2?'Numerical slice; other coordinates are fixed. This is not a projection.':'Numerical view; unmarked areas are not certified empty.');
     } catch {
       if(current!==generation)return;
       $('plot-drawing').innerHTML='';$('plot-status').textContent=t('Numerical view unavailable at these settings. The exact result remains valid.');
     }
   }
+  function readBounds(n) {
+    const read=id=>{const raw=$(id).value;if(!raw || !Number.isFinite(Number(raw)))throw Error('bounds');return Number(raw);};
+    const lo=read('plot-min'),hi=read('plot-max'),ylo=n>1?read('plot-y-min'):lo,yhi=n>1?read('plot-y-max'):hi;
+    if(!(hi>lo)||!(yhi>ylo)||!Number.isFinite(hi-lo)||!Number.isFinite(yhi-ylo))throw Error('bounds');
+    return {lo,hi,ylo,yhi};
+  }
+  function moveBounds(bounds,scale,dx=0,dy=0) {
+    const transform=(lo,hi,shift)=>{const mid=lo+(hi-lo)/2+(hi-lo)*shift,half=(hi-lo)*scale/2;return [mid-half,mid+half];};
+    const [lo,hi]=transform(bounds.lo,bounds.hi,dx),[ylo,yhi]=transform(bounds.ylo,bounds.yhi,dy);
+    if(![lo,hi,ylo,yhi].every(Number.isFinite)||!(hi>lo)||!(yhi>ylo))throw Error('bounds');
+    return {lo,hi,ylo,yhi};
+  }
+  function navigate(scale,dx=0,dy=0,reset=false) {
+    if(!result?.freeVariables.length)return;
+    try {
+      const b=reset?{lo:-3,hi:3,ylo:-3,yhi:3}:moveBounds(readBounds(result.freeVariables.length),scale,dx,dy);
+      for(const [id,value] of [['plot-min',b.lo],['plot-max',b.hi],['plot-y-min',b.ylo],['plot-y-max',b.yhi]])$(id).value=String(value);
+      render();
+    } catch {$('plot-status').textContent=t('Enter finite view bounds with minimum less than maximum.');}
+  }
+  function drawProbe() {
+    if(!currentView||!result||result.freeVariables.length<2)return;
+    const v=currentView,{lo,hi,ylo,yhi,xi,yi,X,Y}=v;
+    const value=ylo+(yhi-ylo)*Number($('plot-probe-slider').value)/1000;
+    $('plot-probe-value').textContent=`${result.freeVariables[yi]} ≈ ${Number(value.toPrecision(6))}`;
+    try {
+      const values={...v.values,[result.geometry.coordinates[yi]]:value};
+      const data=scan(result.geometry,result.geometry.coordinates[xi],values,lo,hi);
+      $('plot-probe-overlay').innerHTML=line(48,Y(value),512,Y(value),'plot-probe-line');
+      let svg=line(48,28,512,28,'plot-axis');
+      for(const [a,b] of data.intervals)svg+=`<rect x="${X(a)}" y="24" width="${X(b)-X(a)}" height="8" class="plot-region"/>`;
+      for(const p of data.points)if(p.x!==lo&&p.x!==hi&&p.boundary)svg+=dot(X(p.x),28,p.included);
+      for(let i=0;i<=6;i++)svg+=label(48+464*i/6,55,Number((lo+(hi-lo)*i/6).toPrecision(4)));
+      $('plot-cross-drawing').innerHTML=svg;
+    } catch {$('plot-cross-drawing').innerHTML=label(280,35,t('Numerical cross-section unavailable.'));}
+  }
+  function plotCoordinate(px,py,bounds) {
+    if(px<48||px>512||py<30||py>294)return null;
+    return {x:bounds.lo+(bounds.hi-bounds.lo)*(px-48)/464,y:bounds.ylo+(bounds.yhi-bounds.ylo)*(294-py)/264};
+  }
+  function pointer(event,select=false) {
+    if(!currentView)return;
+    const svg=$('solution-plot'),matrix=svg.getScreenCTM();if(!matrix)return;
+    const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;
+    const local=point.matrixTransform(matrix.inverse()),coordinates=plotCoordinate(local.x,local.y,currentView);
+    if(!coordinates){$('plot-cursor').textContent='';return;}
+    const {xi,yi,ylo,yhi}=currentView;
+    $('plot-cursor').textContent=`${result.freeVariables[xi]} ≈ ${Number(coordinates.x.toPrecision(6))}`+(yi<0?'':` · ${result.freeVariables[yi]} ≈ ${Number(coordinates.y.toPrecision(6))}`);
+    if(select&&yi>=0){$('plot-probe-slider').value=String(Math.round(1000*(coordinates.y-ylo)/(yhi-ylo)));drawProbe();}
+  }
+  function renderCadMap() {
+    const container=$('cad-map-body');
+    if(!$('cad-map').open || !result?.cad?.cells?.length)return;
+    container.replaceChildren();
+    const groups=new Map();
+    for(const cell of result.cad.cells) {
+      if(!groups.has(cell.depth))groups.set(cell.depth,[]);
+      groups.get(cell.depth).push(cell);
+    }
+    for(const [depth,cells] of Array.from(groups).sort((a,b)=>a[0]-b[0])) {
+      const row=document.createElement('div'),heading=document.createElement('p'),marks=document.createElement('div');
+      row.className='cad-map-row';marks.className='cad-marks';
+      const key=result.cad.variables[depth-1],coordinate=result.mapping?.[key]?.name||key;
+      heading.textContent=t('Depth {depth}: {coordinate}',{depth,coordinate});
+      for(const cell of cells.slice(0,64)) {
+        const mark=document.createElement('span'),truth=t(cell.truth===true?'True':cell.truth===false?'False':'Undetermined');
+        mark.className=cell.truth===true?'cad-yes':cell.truth===false?'cad-no':'cad-unknown';
+        mark.title=t('Cell {cell}: {truth}',{cell:cell.id,truth});
+        mark.setAttribute('aria-label',mark.title);mark.tabIndex=0;marks.append(mark);
+      }
+      row.append(heading,marks);
+      const count=document.createElement('p');count.className='visualization-note';
+      count.textContent=t('Showing {shown} of {total} visited cells.',{shown:Math.min(64,cells.length),total:cells.length});row.append(count);container.append(row);
+    }
+  }
   function mount({t:translate}) {
     t=translate;
-    for(const id of ['plot-min','plot-max'])$(id).addEventListener('input',render);
+    for(const id of ['plot-min','plot-max','plot-y-min','plot-y-max'])$(id).addEventListener('input',render);
     for(const id of ['plot-x','plot-y'])$(id).addEventListener('change',()=>{
       if(!result)return;
       if(result.freeVariables.length>1 && $('plot-x').value===$('plot-y').value) {
@@ -38799,8 +38948,15 @@ globalThis.SemiZeroVisuals = (() => {
       }
       sliceControls();render();
     });
+    for(const [id,scale,dx,dy] of [['plot-zoom-in',.5,0,0],['plot-zoom-out',2,0,0],['plot-left',1,-.25,0],['plot-right',1,.25,0],['plot-down',1,0,-.25],['plot-up',1,0,.25]])$(id).addEventListener('click',()=>navigate(scale,dx,dy));
+    $('plot-reset').addEventListener('click',()=>navigate(1,0,0,true));
+    $('plot-probe-slider').addEventListener('input',drawProbe);
+    $('solution-plot').addEventListener('pointermove',event=>pointer(event));
+    $('solution-plot').addEventListener('pointerleave',()=>{$('plot-cursor').textContent='';});
+    $('solution-plot').addEventListener('click',event=>pointer(event,true));
+    $('cad-map').addEventListener('toggle',renderCadMap);
   }
-  return {mount,show,render,scan,roots};
+  return {mount,show,render,scan,roots,moveBounds,plotCoordinate};
 })();
 </script>
 <script>const $ = (selector) => document.querySelector(selector);
