@@ -67,18 +67,25 @@ After parameter substitution and polynomial normalization, each comparison must 
 
 The solver computes exact critical roots for each variable and partitions each real coordinate into points and open intervals. Polynomial signs are constant on these cells. It evaluates Boolean operations on the resulting products and evaluates quantifiers by disjunction or conjunction across the quantified coordinate. Adjacent compatible products are merged for display. Free coordinates remain in the result; sentences yield true or false.
 
-The interface presents six stages, each with its computed intermediate values and an execution status:
+The interface first extracts normalized polynomials, then displays a recursive cell-decomposition tree, followed by truth determination and quantifier elimination. The tree interleaves projection, isolation, and lifting in execution order. Indentation denotes a recursive call, rather than ambient dimension.
 
-1. **Extract polynomials.** Substitute constants and normalize comparisons as `p_i` compared with zero, preserving logical structure and lexical bindings.
-2. **Project by variable.** Display the coordinate order and polynomial families at successive dimensions. In the implemented separable case, removing a coordinate introduces no mixed-variable projection factors. General CAD projection is not implemented; one-dimensional inputs need no projection.
-3. **Isolate real roots.** Enumerate exact linear and quadratic roots and certify disjoint rational intervals containing one distinct root each. This is not a general higher-degree root isolation algorithm.
-4. **Lift by variable.** Build coordinate point/interval cells, display their exact sample points and cumulative product counts, and construct the products. Separable roots are independent of lower-coordinate samples.
-5. **Determine truth values.** Display the truth vector for every comparison in the corresponding coordinate's cell order.
-6. **Eliminate quantifiers.** Evaluate logical structure and propagate quantified truth from inner scopes outward. Merge true free-variable cells and explicitly construct an equivalent quantifier-free formula. The result also includes the satisfying set or sentence truth value. With no quantifiers, this stage evaluates and reconstructs the Boolean formula.
+For coordinates ordered `x, y, z`, elimination proceeds `z, y, x` and the tree is:
 
-Completed stages, unnecessary stages, blocked stages, and stages not reached are distinguished. For example, a coupled comparison stops at projection; a higher-degree comparison stops at root isolation. An unevaluated formula is never presented as a successful quantifier elimination result.
+```text
+Projection: eliminate z
+    Projection: eliminate y
+        Isolation: obtain x cells
+    Lifting: restore y
+    Isolation: obtain xy cells
+Lifting: restore z
+Isolation: obtain xyz cells
+```
 
-In a full projection-lifting CAD implementation, root isolation also occurs during lifting after specialization at lower-dimensional sample points; the six display stages are an explanatory organization. See the [Redlog CAD documentation](https://www.redlog.eu/documentation/service.php?key=rlcad) for the general projection, lifting, and formula-construction scheme. The present engine implements only the separable quadratic case.
+Projection nodes show the input and remaining polynomial families. Isolation nodes show exact roots, certified rational isolating intervals, coordinate cells, exact sample points, and cumulative cell counts. Lifting restores a coordinate over the lower-dimensional decomposition; for separable comparisons this uses Cartesian products. General coupled CAD projection and lifting are not implemented.
+
+Completed, blocked, and unexecuted nodes are distinguished. If a projection or isolation is blocked, subsequent nodes stay unexecuted and do not display computed intermediate results. Constant formulas require no decomposition. Truth vectors follow the coordinate-cell order, and quantifier elimination constructs an equivalent quantifier-free formula from the resulting true cells.
+
+For the general projection, lifting, and formula-construction scheme, see the [Redlog CAD documentation](https://www.redlog.eu/documentation/service.php?key=rlcad). The present engine implements only the separable quadratic case.
 
 Algebrite performs symbolic simplification. BigInt rational interval bounds certify algebraic signs. Floating-point tolerances do not decide roots, boundaries, or truth values. Unresolved algebraic comparisons report an error.
 

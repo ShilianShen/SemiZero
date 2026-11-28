@@ -8,7 +8,7 @@ let locale = i18n.detect(savedLocale, navigator.languages || [navigator.language
 const t = (key, params) => i18n.t(key, locale, params);
 const examples = {
   algebraic: {formula:'x^2 - a = 0 and x >= 0',parameters:'a = sqrt(2)'},
-  rational: {formula:'x^2 <= 1 and y >= 0',parameters:''},
+  rational: {formula:'x^2 <= 1 and y >= 0 and z <= 2',parameters:''},
   empty: {formula:'exists t: (t^2 = a)',parameters:'a = sqrt(2)'},
   identity: {formula:'forall t: (t^2 >= 0)',parameters:''},
   piecewise: {formula:'exists y: (y^2 = x)',parameters:''},
@@ -79,6 +79,28 @@ function renderApproximations() {
     `${lastResult.freeVariables[0] || ''}${lastResult.approximations.length > 1 ? i + 1 : ''} ≈ ${t(r.decimal)}`
   ).join('    /    ');
 }
+function appendStepDetails(parent, details = []) {
+  for (const detail of details) {
+    const row = document.createElement('div'); row.className = 'math step-math step-detail';
+    math(row, detail.latex); parent.append(row);
+  }
+}
+function renderDecompositionTree(nodes) {
+  const list = document.createElement('ol'); list.className = 'decomposition-tree';
+  for (const node of nodes) {
+    const item = document.createElement('li'); item.className = 'decomposition-node';
+    const title = document.createElement('h4'); title.textContent = t(node.title, node.params);
+    const state = document.createElement('span'); state.className = 'step-state'; state.dataset.state = node.state;
+    state.textContent = t({done:'Completed',skipped:'Not required',blocked:'Blocked',pending:'Not reached'}[node.state]);
+    title.append(state); item.append(title);
+    if (node.text) { const text = document.createElement('p'); text.textContent = t(node.text); item.append(text); }
+    if (node.latex) { const formula = document.createElement('div'); formula.className = 'math step-math'; math(formula, node.latex); item.append(formula); }
+    appendStepDetails(item, node.details);
+    if (node.children?.length) item.append(renderDecompositionTree(node.children));
+    list.append(item);
+  }
+  return list;
+}
 function renderSteps() {
   const list = $('#steps');
   list.replaceChildren();
@@ -94,10 +116,8 @@ function renderSteps() {
     state.textContent = t({done:'Completed',skipped:'Not required',blocked:'Blocked',pending:'Not reached'}[step.state]);
     title.append(state);
     li.append(title, text, formula);
-    for (const detail of step.details || []) {
-      const row = document.createElement('div'); row.className = 'math step-math step-detail';
-      math(row, detail.latex); li.append(row);
-    }
+    appendStepDetails(li, step.details);
+    if (step.tree?.length) li.append(renderDecompositionTree(step.tree));
     list.append(li);
   });
   $('#step-count').textContent = `${visibleSteps} / ${lastResult.steps.length}`;

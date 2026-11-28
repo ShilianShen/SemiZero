@@ -55,9 +55,12 @@ const solve = data => {
   context.self.onmessage({data:{data,preview:false}});
   if (context.reply.error) throw new Error(context.reply.error);
   const result = context.reply.result;
-  assert.equal(result.steps.length,6);
-  for (const step of result.steps) { checkTranslation(step.title); checkTranslation(step.text); }
-  for (const formula of [result.formula,result.normalized,result.result,...result.steps.flatMap(s=>[s.latex,...(s.details||[]).map(d=>d.latex)]),...(result.quantifierFree?[result.quantifierFree]:[])]) {
+  assert.equal(result.steps.length,4);
+  const entries=[];
+  const visit=nodes=>{for(const item of nodes) {entries.push(item);visit(item.tree||item.children||[]);}};
+  visit(result.steps);
+  for (const entry of entries) { checkTranslation(entry.title); if(entry.text) checkTranslation(entry.text); }
+  for (const formula of [result.formula,result.normalized,result.result,...entries.flatMap(s=>[s.latex,...(s.details||[]).map(d=>d.latex)]).filter(Boolean),...(result.quantifierFree?[result.quantifierFree]:[])]) {
     context.katex.renderToString(formula, {throwOnError:true}); formulas++;
   }
   cases++;
@@ -126,7 +129,7 @@ for (const parameters of ['a=sqrt(-1)','a=x','a=y','a=2\na=3','a=b\nb=2','and=1'
 }
 
 
-const stageTitles=['Extract polynomials','Project by variable','Isolate real roots','Lift by variable','Determine truth values','Eliminate quantifiers'];
+const stageTitles=['Extract polynomials','Construct cell decomposition','Determine truth values','Eliminate quantifiers'];
 const staged=solve({formula:'x^2<=1 and y>=0'});
 assert.deepEqual(Array.from(staged.steps,s=>s.title),stageTitles);
 assert.equal(staged.steps.every(s=>s.state==='done'),true);
@@ -134,17 +137,34 @@ assert.equal(staged.steps[0].details.length,2);
 assert.match(staged.quantifierFree,/y/);
 assert.match(staged.quantifierFree,/\\land/);
 assert.match(staged.quantifierFree,/x/);
-assert.equal(staged.steps[1].details.length,2);
-assert.ok(staged.steps[3].details[1].latex.includes('N_{2}&=15'));
+assert.equal(staged.steps[1].tree[0].details.length,2);
+assert.ok(staged.steps[1].tree[2].details.at(-1).latex.includes('N_{2}&=15'));
+const workflowShape=nodes=>Array.from(nodes,node=>[node.kind,node.params.variable||node.params.coordinates,workflowShape(node.children||[])]);
+const recursive=solve({formula:'x>=0 and y>=0 and z>=0'});
+assert.deepEqual(workflowShape(recursive.steps[1].tree),[
+  ['projection','z',[
+    ['projection','y',[['isolation','x',[]]]],
+    ['lifting','y',[]],
+    ['isolation','x, y',[]],
+  ]],
+  ['lifting','z',[]],
+  ['isolation','x, y, z',[]],
+]);
+const flatWorkflow=nodes=>Array.from(nodes).flatMap(node=>[node,...flatWorkflow(node.children||[])]);
+assert.equal(flatWorkflow(recursive.steps[1].tree).every(node=>node.state==='done'),true);
 assert.deepEqual(Array.from(staged.truthTables[0].values),[false,true,true,true,false]);
 assert.deepEqual(Array.from(staged.truthTables[1].values),[false,true,true]);
 const coupledStage=solve({formula:'exists y: (y^2=x)'});
-assert.deepEqual(Array.from(coupledStage.steps,s=>s.state),['done','blocked','pending','pending','pending','pending']);
+assert.deepEqual(Array.from(coupledStage.steps,s=>s.state),['done','blocked','pending','pending']);
 assert.equal(coupledStage.quantifierFree,null);
 const cubicStage=solve({formula:'x^3=0'});
-assert.equal(cubicStage.steps[2].state,'blocked');
-assert.equal(cubicStage.steps[3].state,'pending');
-assert.equal(solve({formula:'x=0'}).steps[1].state,'skipped');
+assert.equal(cubicStage.steps[1].tree[0].state,'blocked');
+assert.equal(cubicStage.steps[2].state,'pending');
+assert.deepEqual(workflowShape(solve({formula:'x=0'}).steps[1].tree),[['isolation','x',[]]]);
+const blockedTree=flatWorkflow(coupledStage.steps[1].tree);
+assert.equal(blockedTree[0].state,'blocked');
+assert.equal(blockedTree.slice(1).every(node=>node.state==='pending'),true);
+assert.equal(solve({formula:'true'}).steps[1].state,'skipped');
 // Verify the displayed rational isolators independently of the CAS.
 const q=s=>{const [n,d='1']=s.split('/');return [BigInt(n),BigInt(d)];};
 const qcompare=(a,b)=>{const [an,ad]=q(a),[bn,bd]=q(b);return an*bd<bn*ad?-1:an*bd>bn*ad?1:0;};
@@ -271,8 +291,8 @@ for (const formula of ['x^x=0','x^9=0','x/(y+1)=0','sin(x)=0','exp(x)=1','exists
 const largeGrid=solve({formula:Array.from({length:8},(_,i)=>`x${i+1}!=0`).join(' and ')});
 assert.equal(largeGrid.computed,false);
 assert.match(largeGrid.reason,/4096/);
-assert.equal(largeGrid.steps[3].state,'blocked');
-assert.equal(largeGrid.steps[4].state,'pending');
+assert.equal(largeGrid.steps[1].state,'blocked');
+assert.equal(largeGrid.steps[2].state,'pending');
 assert.throws(()=>solve({formula:Array.from({length:9},(_,i)=>`x${i+1}=0`).join(' and ')}));cases++;
 // Check alternating quantifiers against an independent Boolean truth table.
 for (const connective of ['and','or','->','<->']) {

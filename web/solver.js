@@ -498,6 +498,50 @@ globalThis.SemiZero = (() => {
     if(terms.includes('\\top')) return '\\top';
     return terms.length===1?terms[0]:terms.map(c=>`\\left(${c}\\right)`).join('\\lor');
   }
+  // The descent lives inside the projection node. Lifting and the new stack's
+  // isolation follow that node as siblings when the recursion returns.
+  function recursiveWorkflowSteps(phases,variables) {
+    const [extract,projection,isolation,lifting,truth,elimination]=phases;
+    const pending='This stage has not been reached.';
+    const dimension=variables.length;
+    const projectionAt=level=>projection.details.find(detail=>detail.dimension===level);
+    function build(level) {
+      if(!level) return [];
+      const variable=variables[level-1].name;
+      const coordinates=variables.slice(0,level).map(v=>v.name).join(', ');
+      const isolate={kind:'isolation',dimension:level,title:'Isolation: obtain cells in ({coordinates})',params:{coordinates},state:'pending',details:[],text:'',latex:''};
+      const rootDetails=isolation.details.filter(detail=>detail.dimension===level);
+      const cellDetails=lifting.details.filter(detail=>detail.dimension===level);
+      isolate.details=[...rootDetails,...cellDetails];
+      if(level===1) return [isolate];
+      return [
+        {kind:'projection',dimension:level,title:'Projection: eliminate {variable}',params:{variable},state:'pending',text:'',latex:'',details:[projectionAt(level),projectionAt(level-1)].filter(Boolean),children:build(level-1)},
+        {kind:'lifting',dimension:level,title:'Lifting: restore {variable}',params:{variable},state:'pending',text:'',latex:`\\mathcal D_{${level}}=\\mathcal D_{${level-1}}\\times\\mathcal C_{${level}}`,details:[]},
+        isolate,
+      ];
+    }
+    const tree=build(dimension),ordered=[];
+    function visit(nodes) {for(const node of nodes) {ordered.push(node);visit(node.children||[]);}}
+    visit(tree);
+    // Keep unsupported operations and their descendants visibly unevaluated.
+    let blocked=false;
+    for(const node of ordered) {
+      const phase=node.kind==='projection'?projection:node.kind==='lifting'?lifting:isolation;
+      if(blocked || phase.state==='pending') {
+        node.state='pending';node.text=pending;node.details=[];node.latex='';continue;
+      }
+      if(phase.state==='blocked') {
+        node.state='blocked';node.text=phase.text;node.details=[];node.latex='';blocked=true;continue;
+      }
+      node.state='done';
+    }
+    const state=!dimension?'skipped':ordered.some(n=>n.state==='blocked')?'blocked':ordered.every(n=>n.state==='done')?'done':'pending';
+    return [extract,{
+      title:'Construct cell decomposition',
+      text:dimension?'Projection opens a nested recursive call. After the lowest coordinate is isolated, restore one variable at a time and isolate the resulting cells. This implementation supports separable quadratic comparisons only.':'The formula has no variables. No coordinate decomposition is needed.',
+      state,latex:variables.slice().reverse().map(v=>nameTex(v.name)).join('\\;\\to\\;')||'\\mathbb R^0',details:[],tree,
+    },truth,elimination];
+  }
   function solve(data,preview=false) {
     const {symbols,parameters}=parametersInput(data),parser=new FirstOrderParser(data.formula,symbols),node=parser.parse();
     const free=Array.from(parser.free.values()),variables=[...free,...parser.variables.filter(v=>v.bound)],formula=formulaTex(node,variables);
@@ -513,7 +557,7 @@ globalThis.SemiZero = (() => {
     complete(0,'Substitute fixed algebraic parameters and move every comparison to a polynomial compared with zero. Keep the original logical structure and variable bindings.',`${signature}\\;:\\;${formula}`,parser.atoms.map((atom,i)=>({latex:`p_{${i+1}}=${multivariateTex(atom.p,variables)}`})));
     const deferred=(index,reason)=>{
       complete(index,reason,free.length?definition:`${signature}\\;:\\;${formula}`,[],'blocked');
-      return {...base,computed:false,reason,steps,result:free.length?definition:'\\mathord{?}',empty:null,finite:null,truth:null,quantifierFree:null,approximations:[]};
+      return {...base,computed:false,reason,steps:recursiveWorkflowSteps(steps,variables),result:free.length?definition:'\\mathord{?}',empty:null,finite:null,truth:null,quantifierFree:null,approximations:[]};
     };
     const boundaries=new Map(variables.map(v=>[v.id,[]]));
     for(const atom of parser.atoms) {
@@ -527,7 +571,7 @@ globalThis.SemiZero = (() => {
     const projection=[];
     for(let level=variables.length;level>=1;level--) {
       const retained=new Set(variables.slice(0,level).map(v=>v.id));
-      projection.push({latex:`P_{${level}}=${indices(nonconstant.filter(atom=>retained.has(atom.variable)))}`});
+      projection.push({dimension:level,latex:`P_{${level}}=${indices(nonconstant.filter(atom=>retained.has(atom.variable)))}`});
     }
     const order=variables.map((v,i)=>`u_{${i+1}}:${nameTex(v.name)}`).join(',\\quad ')||'P_0=\\varnothing';
     complete(1,'In the separable case, removing a coordinate leaves the polynomials in the remaining coordinates. No mixed-variable projection factors are needed. General CAD projection is not implemented.',order,projection,variables.length>1?'done':'skipped');
@@ -541,15 +585,15 @@ globalThis.SemiZero = (() => {
     const isolated=new Map(Array.from(points,([id,roots])=>[id,isolateRoots(roots)]));
     base.rootIsolations=variables.map(v=>({variable:v.name,id:v.id,roots:isolated.get(v.id).map(({root,lower,upper})=>({exact:root.tex,lower:lower.s,upper:upper.s}))}));
     complete(2,'For the supported linear and quadratic polynomials, enumerate exact real roots. Certified rational bounds give disjoint intervals, each containing exactly one distinct root.',`B=\\bigcup_i B_i`,variables.flatMap((v,i)=>[
-      {latex:`B_{${i+1}}=${setTex(points.get(v.id))}`},
-      ...isolated.get(v.id).map(({root,lower,upper},j)=>({latex:`r_{${i+1},${j+1}}=${root.tex}\\in\\left(${lower.tex},\\;${upper.tex}\\right)`})),
+      {dimension:i+1,latex:`B_{${i+1}}=${setTex(points.get(v.id))}`},
+      ...isolated.get(v.id).map(({root,lower,upper},j)=>({dimension:i+1,latex:`r_{${i+1},${j+1}}=${root.tex}\\in\\left(${lower.tex},\\;${upper.tex}\\right)`})),
     ]));
     const cells=new Map(Array.from(points,([id,roots])=>[id,cellPartition(roots)]));
     if (Array.from(cells.values()).reduce((n,c)=>n*c.length,1)>4096) return deferred(3,'The formula is valid. Its cell decomposition exceeds the current limit of 4096 cells.');
     let count=1;
     complete(3,'Starting from the lowest coordinate, form stacks of point and interval cells and choose exact sample points. Separable polynomials have the same roots over every lower cell, so lifting uses Cartesian products.',order,variables.map((v,i)=>{
       const coordinate=cells.get(v.id);count*=coordinate.length;
-      return {latex:`\\begin{aligned}${coordinate.map((cell,j)=>`C_{${i+1},${j+1}}&=${domainTex(cell)},\\quad s_{${i+1},${j+1}}=${cellSample(cell).tex}`).join('\\\\')}\\\\N_{${i+1}}&=${count}\\end{aligned}`};
+      return {dimension:i+1,latex:`\\begin{aligned}${coordinate.map((cell,j)=>`C_{${i+1},${j+1}}&=${domainTex(cell)},\\quad s_{${i+1},${j+1}}=${cellSample(cell).tex}`).join('\\\\')}\\\\N_{${i+1}}&=${count}\\end{aligned}`};
     }));
     for(const atom of parser.atoms) {
       atom.values=atom.variable?cells.get(atom.variable).map(c=>accepts(atom.comparison,sign(evaluatePolynomial(atom.coefficients,cellSample(c))))):[accepts(atom.comparison,sign(atom.coefficients[0]))];
@@ -584,7 +628,7 @@ globalThis.SemiZero = (() => {
     complete(5,base.boundVariables.length?'Evaluate Boolean structure and propagate quantified truth from inner scopes outward. EXISTS uses disjunction and FORALL uses conjunction across each stack. Describe the remaining true cells by an equivalent quantifier-free formula.':'The input has no quantifiers. Evaluate its Boolean structure and merge the true cells into an equivalent quantifier-free formula and satisfying set.',`${signature}\\;\\iff\\;${quantifierFree}`,[{latex:`${base.resultLabel}=${result}`}]);
     const singleton=d=>d.lo!==null&&d.hi!==null&&compare(d.lo,d.hi)===0;
     const finite=free.length===1?set.every(singleton):free.length>1&&accepted.every(box=>box.every(singleton));
-    return {...base,computed:true,steps,result,quantifierFree,truth,empty:free.length?!accepted.length:null,finite,approximations:finite&&set?set.map(d=>({exact:d.lo.tex,decimal:approximate(d.lo)})):[]};
+    return {...base,computed:true,steps:recursiveWorkflowSteps(steps,variables),result,quantifierFree,truth,empty:free.length?!accepted.length:null,finite,approximations:finite&&set?set.map(d=>({exact:d.lo.tex,decimal:approximate(d.lo)})):[]};
   }
   function approximate(r) {
     try {
