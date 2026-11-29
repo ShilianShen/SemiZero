@@ -90,6 +90,12 @@ const result={cad:{variables:['sx','sy'],boundaryRoots:[[1,'sy','sy',1,1,[[1,'1'
 ]},mapping:{sx:{name:'alpha',latex:'\\alpha'},sy:{name:'beta',latex:'\\beta'}}};
 tree.setResult(result);tree.render();assert.equal(node('cad-tree-drawing').innerHTML,'','Closed disclosure stays lazy');
 node('cad-map').open=true;tree.render();
+const initialTable=node('cad-cell-table');
+assert.equal(initialTable['aria-rowcount'],'2');assert.equal(initialTable['aria-colcount'],'3');
+assert.equal(initialTable.children[0].children[0].children[0].scope,'row','Coordinate prefixes start in the left row headers');
+assert.equal(node('cad-table-transpose')['aria-pressed'],'true');
+node('cad-table-transpose').handlers.click();
+
 const table=node('cad-cell-table');assert.equal(table.children.length,2);
 const headings=()=>table.children[0].children[0].children,bodyRows=()=>table.children[1].children;
 assert.equal(table['aria-rowcount'],'3');assert.equal(table['aria-colcount'],'2');
@@ -173,11 +179,31 @@ node('cad-cell-table').handlers.click(event('0'));
 node('cad-tree-expand').handlers.click();assert.match(node('cad-tree-count').textContent,/3 of 3/);
 node('cad-tree-zoom-in').handlers.click();assert.equal(node('cad-tree-zoom-value').textContent,'125%');
 const priorWidth=Number(node('cad-tree-drawing').width);
+const transpose=node('cad-table-transpose'),beforeTransposeTree=node('cad-tree-count').textContent;
+transpose.handlers.click();
+assert.equal(transpose['aria-pressed'],'true');assert.equal(table['aria-rowcount'],'2');assert.equal(table['aria-colcount'],'3');
+const levelRows=()=>table.children[0].children,levelCells=index=>levelRows()[index].children[1].children[0].children;
+assert.equal(levelRows()[0].children[0].scope,'row');assert.equal(levelRows()[0].children[0].role,'rowheader');
+assert.equal(levelCells(0)[0]['aria-colspan'],'1');assert.equal(levelCells(1)[0]['aria-colindex'],'2');
+assert.equal(levelCells(1)[1].className,'cad-table-gap');
+assert.ok(levelCells(0)[0].children[0].className.includes('selected'),'Transposition preserves the selected cell');
+assert.equal(node('cad-tree-count').textContent,beforeTransposeTree);assert.equal(node('cad-tree-zoom-value').textContent,'125%');
+assert.equal(preview.textContent,'Hover over a cell or focus it to view its interval.');
+node('cad-cell-table').handlers.mouseover(event('0,1'));assert.ok(preview.textContent.includes('0'));
+const horizontalButton=levelCells(0)[0].children[0],horizontalFormula=horizontalButton.children[0];
+Object.assign(horizontalButton,{clientWidth:200,clientHeight:32});Object.assign(horizontalFormula,{measuredWidth:90,measuredHeight:12});
+resizeObservers[0].callback();assert.equal(horizontalFormula.hidden,false,'Formula fitting works after transposition');
+transpose.handlers.click();
+assert.equal(transpose['aria-pressed'],'false');assert.equal(table['aria-rowcount'],'3');assert.equal(table['aria-colcount'],'2');
+assert.ok(bodyRows()[0].children[0].children[0].className.includes('selected'));
+transpose.handlers.click();
+
 node('cad-cell-table').handlers.focusin(event('0'));
 for(locale of ['ru-RU','ja-JP']) {
  tree.render();assert.equal(node('cad-cell-detail').children[0].textContent,ui.SemiZeroI18n.t('Cell {cell}',locale,{cell:'0'}));
  assert.equal(node('cad-tree-count').textContent,ui.SemiZeroI18n.t('Showing {shown} of {total} recorded cells.',locale,{shown:3,total:3}));
  assert.equal(Number(node('cad-tree-drawing').width),priorWidth,'Tree state survives Russian and Japanese selection');
+ assert.equal(transpose['aria-pressed'],'true','Orientation survives locale changes');assert.equal(levelRows()[0].children[0].scope,'row');
  assert.equal(node('cad-cell-preview-label').textContent,ui.SemiZeroI18n.t('Depth {depth}: {coordinate}',locale,{depth:1,coordinate:'alpha'}));
 }
 locale='zh-CN';tree.render();assert.match(node('cad-cell-detail').children[0].textContent,/胞腔/);
@@ -185,6 +211,9 @@ assert.match(node('cad-tree-count').textContent,/3 \/ 3/);assert.equal(Number(no
 node('cad-tree-collapse').handlers.click();assert.match(node('cad-tree-count').textContent,/2 \/ 3/);
 assert.equal(node('cad-cell-detail').children[0].textContent,'R^0 中的基点');
 tree.setResult({cad:{variables:['sx','sy'],cells:['0','0,0','0,1','0,2','1'].map(id=>cell(id))},mapping:result.mapping});tree.render();
+assert.equal(transpose['aria-pressed'],'true','New results preserve the chosen orientation');
+assert.equal(levelCells(0)[0]['aria-colspan'],'3');
+transpose.handlers.click();
 assert.equal(table['aria-rowcount'],'5');assert.equal(table['aria-colcount'],'2');
 assert.equal(bodyRows()[0].children[0].rowspan,'3','Parent cells span the vertical rows occupied by descendants');
 assert.match(bodyRows()[0].children[0].children[0].className,/cad-kept/,'An undetermined parent stays green while later coordinates remain');
@@ -193,8 +222,12 @@ assert.equal(bodyRows()[0].children[0]['aria-rowspan'],'3');
 assert.equal(bodyRows()[1].children.length,1,'A spanning parent is not repeated in subsequent rows');
 assert.equal(bodyRows()[1].children[0]['aria-colindex'],'2');
 assert.equal(bodyRows()[3].children.length,2,'The next parent starts after the previous descendant group');
+tree.setResult({cad:{variables:Array.from({length:bigBands.rows.length},(_,i)=>`v${i}`),cells:large}});tree.render();
+transpose.handlers.click();
+assert.ok(levelCells(0).some(cell=>Number(cell['aria-colspan'])>1000),'Horizontal spans avoid native colspan limits');
+assert.equal(Array.from(levelRows()).flatMap((row,i)=>Array.from(levelCells(i))).filter(cell=>cell.className==='cad-table-cell').length,4096,'Both orientations preserve every recorded cell');
 tree.setResult(null);assert.equal(preview.textContent,ui.SemiZeroI18n.t('Hover over a cell or focus it to view its interval.',locale),'New results clear any stale interval preview');assert.equal(node('cad-tree-drawing').innerHTML,'');assert.equal(node('cad-cell-detail').children.length,0);
 tree.setResult({cad:{cells:[cell('0,1')],variables:['sx','sy']}});tree.render();assert.match(node('cad-tree-count').textContent,/无法显示/);
 assert.equal(node('cad-cell-table').children.length,0);assert.ok(node('cad-table-status').textContent);
 assert.ok(html.includes(source),'Standalone bundles the current cell-tree renderer');
-console.log('CAD transposed table headers, vertical spans, placeholders, selection, parent paths, all 4096 cells, dimensions, layout, lazy branches, selection, keyboard activation, exact samples, zoom, locale preservation, and recovery passed.');
+console.log('CAD transpose control, both orientations, formula fitting, horizontal and vertical spans, placeholders, selection, parent paths, all 4096 cells, dimensions, layout, lazy branches, selection, keyboard activation, exact samples, zoom, locale preservation, and recovery passed.');

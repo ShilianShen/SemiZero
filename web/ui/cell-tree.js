@@ -109,7 +109,7 @@ globalThis.SemiZeroCellTree = (() => {
   const $=id=>document.getElementById(id);
   const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let result=null,model=null,expanded=new Set(['']),selected='',zoom=1,t=key=>key,tableStamp=null,hovered=null,focused=null,roots=new Map();
-  let formulaCells=[],fitPending=false;
+  let formulaCells=[],fitPending=false,levelRows=true;
   const state=value=>value===null||value===undefined?'Undetermined':value?'True':'False';
   function setResult(next) {
     if(next===result)return;
@@ -184,29 +184,40 @@ globalThis.SemiZeroCellTree = (() => {
   }
   function renderTable() {
     const language=t('CAD cell table');
-    if(tableStamp?.model===model&&tableStamp.selected===selected&&tableStamp.language===language)return;
+    if(tableStamp?.model===model&&tableStamp.selected===selected&&tableStamp.language===language&&tableStamp.levelRows===levelRows)return;
     const table=$('cad-cell-table'),levels=result.cad.variables,layout=layoutTable(model.root,levels.length);
     $('cad-table-status').textContent='';
     formulaCells=[];
-    table.replaceChildren();table.setAttribute('aria-rowcount',String(layout.columns+1));table.setAttribute('aria-colcount',String(levels.length));
+    table.replaceChildren();table.className=`cad-cell-table${levelRows?' cad-level-rows':''}`;
+    table.setAttribute('aria-rowcount',String(levelRows?levels.length:layout.columns+1));table.setAttribute('aria-colcount',String(levelRows?layout.columns+1:levels.length));
+    $('cad-table-transpose').setAttribute('aria-pressed',String(levelRows));
     const head=document.createElement('thead'),heading=document.createElement('tr'),body=document.createElement('tbody');
     heading.setAttribute('aria-rowindex','1');head.append(heading);
-    const rows=Array.from({length:layout.columns},(_,index)=>{
-      const row=document.createElement('tr');row.className='cad-cell-data-row';row.setAttribute('aria-rowindex',String(index+2));body.append(row);return row;
+    const rows=Array.from({length:levelRows?levels.length:layout.columns},(_,index)=>{
+      const row=document.createElement('tr');row.className='cad-cell-data-row';row.setAttribute('role','row');row.setAttribute('aria-rowindex',String(index+(levelRows?1:2)));body.append(row);return row;
     });
     const ancestry=new Set();let ancestor=model.nodes.get(selected);
     while(ancestor){ancestry.add(ancestor.id);ancestor=ancestor.parent;}
     layout.rows.forEach((entries,index)=>{
-      const header=document.createElement('th');header.className='cad-cell-colhead';header.setAttribute('scope','col');header.setAttribute('aria-colindex',String(index+1));
+      const header=document.createElement('th');header.className='cad-cell-colhead';header.setAttribute('scope',levelRows?'row':'col');header.setAttribute('role',levelRows?'rowheader':'columnheader');header.setAttribute('aria-colindex',String(levelRows?1:index+1));
       const prefix=document.createElement('div');prefix.className='inline-math';
       const names=levels.slice(0,index+1).map(key=>result.mapping?.[key]?.name||key);
       const latex=levels.slice(0,index+1).map(key=>result.mapping?.[key]?.latex||globalThis.SemiZeroMath.identifier(key));
       globalThis.SemiZeroMath.render(prefix,`(${latex.join(',\\allowbreak ')})`,{fallback:`(${names.join(', ')})`});
       const count=document.createElement('span');count.className='cad-cell-rowcount';count.textContent=t('Recorded cells: {count}',{count:entries.filter(entry=>!entry.placeholder).length});
-      header.append(prefix,count);heading.append(header);
+      header.append(prefix,count);
+      let rowCells;
+      if(levelRows) {
+        const container=document.createElement('td');container.className='cad-cell-rowcontainer';container.setAttribute('role','presentation');
+        rowCells=document.createElement('div');rowCells.className='cad-cell-rowbody';rowCells.setAttribute('role','presentation');
+        container.append(rowCells);rows[index].append(header,container);
+      } else heading.append(header);
       for(const entry of entries) {
-        const node=entry.node,cell=document.createElement('td'),button=document.createElement('button');
-        cell.className=entry.placeholder?'cad-table-gap':'cad-table-cell';cell.setAttribute('aria-colindex',String(index+1));cell.setAttribute('rowspan',String(entry.span));cell.setAttribute('aria-rowspan',String(entry.span));
+        const node=entry.node,cell=document.createElement(levelRows?'div':'td'),button=document.createElement('button');
+        cell.className=entry.placeholder?'cad-table-gap':'cad-table-cell';cell.setAttribute('role','cell');
+        cell.setAttribute('aria-colindex',String(levelRows?entry.start+2:index+1));
+        if(levelRows){cell.setAttribute('aria-colspan',String(entry.span));cell.style.flex=`0 0 ${100*entry.span/layout.columns}%`;}
+        else{cell.setAttribute('rowspan',String(entry.span));cell.setAttribute('aria-rowspan',String(entry.span));}
         button.type='button';button.dataset.cellId=node.id;button.setAttribute('data-cell-id',node.id);
         button.dataset.cellPlaceholder=String(entry.placeholder);button.setAttribute('data-cell-placeholder',String(entry.placeholder));
         button.setAttribute('aria-describedby','cad-cell-preview-formula');
@@ -221,11 +232,11 @@ globalThis.SemiZeroCellTree = (() => {
           const formula=document.createElement('span');formula.className='cad-cell-formula';formula.hidden=true;formula.setAttribute('aria-hidden','true');
           button.append(formula);formulaCells.push({button,formula,node});
         }
-        cell.append(button);rows[entry.start].append(cell);
+        cell.append(button);(levelRows?rowCells:rows[entry.start]).append(cell);
       }
     });
-    table.append(head,body);
-    tableStamp={model,selected,language};
+    if(levelRows)table.append(body);else table.append(head,body);
+    tableStamp={model,selected,language,levelRows};
     scheduleFit();
   }
   function render(focus=false) {
@@ -271,6 +282,7 @@ globalThis.SemiZeroCellTree = (() => {
   }
   function mount({t:translate}) {
     t=translate;
+    $('cad-table-transpose').addEventListener('click',()=>{levelRows=!levelRows;hovered=focused=null;render();});
     if(globalThis.ResizeObserver)new globalThis.ResizeObserver(scheduleFit).observe($('cad-cell-table'));
     globalThis.addEventListener?.('resize',scheduleFit);
     document.fonts?.ready.then(scheduleFit);
