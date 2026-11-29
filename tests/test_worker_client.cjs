@@ -1,12 +1,8 @@
 /* Verify cancellation, reuse, failure recovery, and offline worker routing. */
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 const {Worker: NodeWorker} = require('node:worker_threads');
-const root = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), match => match[1]);
+const {scripts, bundle} = require('./helpers/standalone.cjs');
 const clientSource = scripts.find(source => source.includes('globalThis.SemiZeroWorkerClient = class'));
 assert.ok(clientSource, 'The worker client is embedded');
 const error = (key, params = {}) => Object.assign(new Error(key), {key, params});
@@ -188,7 +184,6 @@ async function caching() {
 }
 
 async function offline() {
-  const sources = Object.fromEntries(['parser', 'preview', 'solver'].map(kind => [kind, html.match(new RegExp(`<script id="${kind}-source" type="text/plain">([\\s\\S]*?)</script>`))[1]]));
   const urls = new Map(), workers = [];
   class Worker {
     constructor(url) {
@@ -224,7 +219,7 @@ async function offline() {
   };
   vm.createContext(context); vm.runInContext(clientSource, context);
   vm.runInContext(scripts[1],context);
-  const client = new context.SemiZeroWorkerClient({source: kind => sources.parser + '\n;\n' + sources[kind === 'solve' ? 'solver' : kind], error});
+  const client = new context.SemiZeroWorkerClient({source: kind => bundle.workerSource(kind), error});
   try {
     const phases=[];
     const solve = client.request(false, {formula: 'exists y: (y^2=x)'},undefined,key=>phases.push(key));

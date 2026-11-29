@@ -25,7 +25,7 @@ The implemented browser input is a first-order formula $\Phi(\mathbf x;\mathbf a
 
 ## Open the application
 
-Open `index.html` directly in a current desktop browser with WebAssembly and `DecompressionStream` support. JavaScript, the gzip-compressed CAD WebAssembly engine, formula rendering, fonts, and license notices are embedded. The file is approximately 9 MB. The engine is decompressed locally on its first use. No server, Python installation, or network connection is required. Source-mode assets are in `web/`; that directory requires an HTTP server because workers load local source assets.
+Open `index.html` directly in a current desktop browser with WebAssembly and `DecompressionStream` support. JavaScript, the gzip-compressed CAD WebAssembly engine, formula rendering, fonts, and license notices are embedded. The file is approximately 7.5 MB. Scripts and WebAssembly use gzip compression with an HTML-safe Base85 encoding. The interface is unpacked at startup; parser and solver scripts are unpacked inside their workers when needed. The engine is decompressed locally on its first calculation. No server, Python installation, or network connection is required. Source-mode assets are in `web/`; that directory requires an HTTP server because workers load local source assets.
 
 Computations run in a reusable Web Worker. Successful runs retain the initialized CAD engine for subsequent queries. Input previews use a separate parser worker without loading WebAssembly. Editing an input cancels active computation; a computation exceeding 30 seconds is terminated. Canceled, failed, or inconclusive computations discard their worker, and the next query starts a fresh engine. The WebAssembly build reserves a 1 GiB linear address space, so this version targets desktop browsers. The binary is pinned by checksum in [the source-provenance note](../web/vendor/REDUCE-SOURCE.md).
 
@@ -177,6 +177,7 @@ The runner discovers `tests/test_*.cjs` and runs each suite in a separate proces
 
 | Test suite | Coverage |
 | --- | --- |
+| `test_bundle.cjs` | Compressed asset integrity, encoding boundaries, startup ordering and failures, preview isolation, and offline size budget. |
 | `test_standalone.cjs` | Formula parsing, compact formatting, mathematical rendering, all locales, embedded assets, and the offline worker. |
 | `test_source.cjs` | Source-page assets, both worker entry points, WebAssembly, and Redlog paths without network access. |
 | `test_cad.cjs` | Exact CAD, coupled polynomials, alternating quantifiers, algebraic constants, higher degrees, degeneracy, solution products, and emitted-formula equivalence. |
@@ -194,9 +195,10 @@ The browser source is grouped by responsibility:
 - `web/ui/`: application flow, translations, mathematical rendering, solution plots, and `cell-table.js` for the CAD cell table.
 - `web/engine/`: bounded formula parser, CAD bridge, Redlog program, and certified simplification.
 - `web/workers/`: preview and computation worker entry points, plus worker lifecycle management.
+- `web/standalone/`: the build-only offline loader; source mode uses ordinary script files.
 - `web/styles/`: application styles.
 - `web/vendor/`: pinned third-party runtimes, fonts, licenses, and provenance; kept together for reproducibility.
-- `tests/`: browser regression suites and their `run.cjs` entry point.
+- `tests/`: browser regression suites, bundle inspection helpers, and their `run.cjs` entry point.
 - `docs/`: detailed reference and documentation illustrations.
 - `legacy/`: earlier Python solver, reference HTTP API, its requirements, and its tests.
 - `build_standalone.py`: bundles the browser source into the root `index.html`.

@@ -64,8 +64,8 @@ const ui={document:{getElementById:node,createElement:tagName=>new Element(tagNa
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/i18n.js'),'utf8'),ui);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),ui);
 vm.runInContext(source,ui);
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],ui);
+const {html,scripts}=require('./helpers/standalone.cjs');
+vm.runInContext(scripts[0],ui);
 const realRender=ui.katex.renderToString,rendered=[];
 delete ui.katex.renderToString;
 ui.katex.render=(latex,element)=>{realRender(latex,{throwOnError:true});rendered.push(latex);element.textContent=latex;};
@@ -200,5 +200,5 @@ tree.setResult(null);assert.equal(preview.textContent,ui.SemiZeroI18n.t('Hover o
 tree.setResult({cad:{cells:[cell('0,1')],variables:['sx','sy']}});tree.render();assert.match(node('cad-table-status').textContent,/无法显示/);
 assert.equal(node('cad-cell-table').children.length,0);assert.equal(node('cad-cell-detail').children.length,0);
 assert.ok(!html.includes('id="cad-tree-view"'),'The removed tree is absent from the standalone page');
-assert.ok(html.includes(source),'Standalone bundles the current cell-table renderer');
+assert.ok(scripts.includes(source),'Standalone bundles the current cell-table renderer');
 console.log('CAD transpose control, both orientations, formula fitting, horizontal and vertical spans, placeholders, selection, parent paths, all 4096 cells, dimensions, layout, lazy rendering, native button selection, exact samples, locale preservation, and recovery passed.');

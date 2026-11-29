@@ -5,8 +5,7 @@ const path=require('node:path');
 const {Worker}=require('node:worker_threads');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const source=html.match(/<script id="parser-source" type="text\/plain">([\s\S]*?)<\/script>/)[1]+'\n;\n'+html.match(/<script id="solver-source" type="text\/plain">([\s\S]*?)<\/script>/)[1];
+const {source,scripts}=require('./helpers/standalone.cjs');
 const worker=new Worker(`
  const {parentPort}=require('node:worker_threads');
  globalThis.self=globalThis;
@@ -17,8 +16,7 @@ const worker=new Worker(`
  parentPort.on('message',data=>self.onmessage({data}));
 `,{eval:true});
 const rendering={};vm.createContext(rendering);
-const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
-vm.runInContext(scripts[0][1],rendering);vm.runInContext(scripts[1][1],rendering);
+vm.runInContext(scripts[0],rendering);vm.runInContext(scripts[1],rendering);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),rendering);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/cell-table.js'),'utf8'),rendering);
 let cases=0,formulas=0;

@@ -42,6 +42,7 @@ function math(element, latex) {
 }
 const workerClient = new window.SemiZeroWorkerClient({
   source: kind => {
+    if (window.SemiZeroBundle) return window.SemiZeroBundle.workerSource(kind);
     const source = $(kind === 'preview' ? '#preview-source' : '#solver-source');
     return source ? $('#parser-source').textContent + '\n;\n' + source.textContent : null;
   },

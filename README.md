@@ -12,7 +12,7 @@ First-order real formulas with fixed real algebraic parameters, computed locally
 2. Open it in a current desktop browser with WebAssembly and `DecompressionStream` support.
 3. Enter a formula, optionally define fixed parameters, and select **Compute**.
 
-The approximately 9 MB file includes the solver, mathematical rendering, fonts, and licenses. It runs offline without a server or Python installation.
+The approximately 7.5 MB file includes the solver, mathematical rendering, fonts, and licenses. It runs offline without a server or Python installation.
 
 | Your formula has… | The result is… |
 | --- | --- |
@@ -99,7 +99,7 @@ For a general mapping $F_{\mathbf a}:D_{\mathbf a}\to\mathbb R^m$, the zero set 
 
 ## Development
 
-Rebuild the offline application and run all nine browser test suites:
+Rebuild the offline application and run all ten browser test suites:
 
 ```sh
 python3 build_standalone.py
@@ -118,6 +118,7 @@ python3 -m http.server 8000 --directory web
 | `web/ui/` | Interface, mathematical display, cell table, and solution plots |
 | `web/engine/` | Formula parser, CAD bridge, and certified simplification |
 | `web/workers/` | Preview and computation workers |
+| `web/standalone/` | Offline asset decoding and startup |
 | `web/vendor/` | Pinned runtimes, fonts, licenses, and provenance |
 | `tests/` | Browser regression suites and their runner |
 | `docs/` | Detailed reference and the overview illustration |

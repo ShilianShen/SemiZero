@@ -3,18 +3,14 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const parserSource = html.match(/<script id="parser-source" type="text\/plain">([\s\S]*?)<\/script>/)[1];
-const source = parserSource + '\n;\n' + html.match(/<script id="solver-source" type="text\/plain">([\s\S]*?)<\/script>/)[1];
-const previewSource = parserSource + '\n;\n' + html.match(/<script id="preview-source" type="text\/plain">([\s\S]*?)<\/script>/)[1];
-const katexSource = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const {html, source, previewSource, scripts, decode} = require('./helpers/standalone.cjs');
+const katexSource = scripts[0];
 const context = {postMessage: message => { context.reply = message; }};
 context.self = context;
 vm.createContext(context);
 vm.runInContext(source, context, {timeout:8000});
 vm.runInContext(katexSource, context);
-const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
-vm.runInContext(scripts[1][1], context);
+vm.runInContext(scripts[1], context);
 const i18n=context.SemiZeroI18n;
 function decodeAttribute(value) {
   const entities={lt:'<',gt:'>',amp:'&',quot:'"',apos:"'"};
@@ -411,8 +407,7 @@ for (const style of html.matchAll(/<style>([\s\S]*?)<\/style>/g)) {
 }
 assert.ok(!/\bimportScripts\s*\(/.test(source),'Embedded worker must not import external scripts');
 assert.ok(source.includes('globalThis.SemiZeroCADWasm = '),'CAD WebAssembly is embedded');
-const compressedWasm = JSON.parse(source.match(/globalThis\.SemiZeroCADWasm = ("[^"]+")/)[1]);
-assert.deepEqual(require('node:zlib').gunzipSync(Buffer.from(compressedWasm,'base64')),fs.readFileSync(path.join(root,'web/vendor/reduce.wasm')),'The compressed payload preserves every engine byte');
+assert.deepEqual(decode('wasm-source'),fs.readFileSync(path.join(root,'web/vendor/reduce.wasm')),'The compressed payload preserves every engine byte');
 assert.ok(!/\bimportScripts\s*\(/.test(previewSource),'Embedded preview must not import external scripts');
 assert.ok(!/SemiZeroCAD|createReduceRuntime/.test(previewSource),'Preview does not include the CAD engine');
 const previewContext = {postMessage: message => { previewContext.reply = message; }};
@@ -426,7 +421,7 @@ previewContext.onmessage({data:{data:{formula:'exists :'},preview:true}});
 assert.ok(previewContext.reply.error);
 previewContext.onmessage({data:{data:{formula:'forall x: (x^2>=0)'},preview:true}});
 assert.equal(previewContext.reply.error,undefined,'Preview recovers after an invalid formula');
-const appSource=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g)).at(-1)[1];
+const appSource=scripts.at(-1);
 assert.ok(!/\bfetch\s*\(/.test(appSource),'No API or network requests');
 assert.ok(html.includes('Permission is hereby granted'),'Third-party licenses embedded');
 // Exercise the actual bundled worker code in an isolated thread as well.

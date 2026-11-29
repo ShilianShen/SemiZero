@@ -53,11 +53,10 @@ assert.ok(formulaReads>readsAfterFit,'Different fixed coordinates trigger a fres
 const partialSample=sampleData('true',['u','v']);
 partialSample.cad={cells:[{truth:true,samples:[['u','u','1000000','1000000'],['v',['unsupported','v'],'-1','1']]}]};
 assert.deepEqual(JSON.parse(JSON.stringify(automatic(partialSample,{xi:0,yi:1}))),{lo:-3,hi:3,ylo:-3,yhi:3},'A partially decoded certificate cannot shift the viewport');
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-assert.ok(html.includes(fs.readFileSync(path.join(root,'web/ui/visuals.js'),'utf8')));
+const {html,scripts,source}=require('./helpers/standalone.cjs');
+assert.ok(scripts.includes(fs.readFileSync(path.join(root,'web/ui/visuals.js'),'utf8')));
 assert.ok(!html.includes('data-visual="roots"'),'Preset gallery removed');
 for(const id of ['plot-probe','plot-inspection','plot-cursor','plot-cross-section']) assert.ok(!html.includes(`id="${id}"`),'Removed visualization control: '+id);
-const source=['parser-source','solver-source'].map(id=>html.match(new RegExp(`<script id="${id}" type="text/plain">([\\s\\S]*?)</script>`))[1]).join('\n;\n');
 const worker=new Worker(`
  const {parentPort}=require('node:worker_threads');globalThis.self=globalThis;
  self.location={href:'file:///generic-geometry.js'};globalThis.fetch=()=>{throw Error('Unexpected network request');};
