@@ -72,3 +72,6 @@ html:lang(ja) body{font-family:Arial,"Hiragino Sans","Yu Gothic",Meiryo,sans-ser
 .math{line-height:1.8;padding-block:8px;scrollbar-width:thin}.inline-math{max-width:100%;vertical-align:baseline}.inline-math .katex{font-size:1.05em;white-space:normal}.inline-math .katex>.katex-html{white-space:normal}.inline-math .katex-html>.base{margin:.1em 0}.inspection-source{font-family:inherit}.comparison-number{display:inline-block;margin-right:6px;color:var(--muted);font:10px var(--mono)}.inspection-table td{padding-block:10px}.inspection-table .katex{font-size:1.1em}.cad-tree-node .cad-cell-symbol{font:italic 16px "KaTeX_Main",Georgia,serif;fill:var(--white)}.cad-cell-symbol tspan{font-style:normal}.plot-probe output .katex,.plot-inspection output .katex{font-size:1.1em}.steps .plot-inspect-point .katex{font-size:1.15em}
 
 .plot-cursor .katex,.approximations .katex{font-size:1.1em}
+
+/* A known-truth leaf below the final coordinate is an early-ended branch. */
+.cad-tree-node.early-termination rect{stroke-dasharray:4 3}.cad-early-legend:before{background:transparent!important;border:1px dashed #edc881;width:14px!important}.cad-legend{flex-wrap:wrap}.steps .cell-count-note{font-size:11px;color:#d6c8a8;margin:6px 0 10px;border-left:2px solid #776747;padding-left:10px}

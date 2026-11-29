@@ -1301,6 +1301,9 @@ html:lang(ja) body{font-family:Arial,"Hiragino Sans","Yu Gothic",Meiryo,sans-ser
 .math{line-height:1.8;padding-block:8px;scrollbar-width:thin}.inline-math{max-width:100%;vertical-align:baseline}.inline-math .katex{font-size:1.05em;white-space:normal}.inline-math .katex>.katex-html{white-space:normal}.inline-math .katex-html>.base{margin:.1em 0}.inspection-source{font-family:inherit}.comparison-number{display:inline-block;margin-right:6px;color:var(--muted);font:10px var(--mono)}.inspection-table td{padding-block:10px}.inspection-table .katex{font-size:1.1em}.cad-tree-node .cad-cell-symbol{font:italic 16px "KaTeX_Main",Georgia,serif;fill:var(--white)}.cad-cell-symbol tspan{font-style:normal}.plot-probe output .katex,.plot-inspection output .katex{font-size:1.1em}.steps .plot-inspect-point .katex{font-size:1.15em}
 
 .plot-cursor .katex,.approximations .katex{font-size:1.1em}
+
+/* A known-truth leaf below the final coordinate is an early-ended branch. */
+.cad-tree-node.early-termination rect{stroke-dasharray:4 3}.cad-early-legend:before{background:transparent!important;border:1px dashed #edc881;width:14px!important}.cad-legend{flex-wrap:wrap}.steps .cell-count-note{font-size:11px;color:#d6c8a8;margin:6px 0 10px;border-left:2px solid #776747;padding-left:10px}
 </style>
 </head>
 <body>
@@ -1412,7 +1415,7 @@ html:lang(ja) body{font-family:Arial,"Hiragino Sans","Yu Gothic",Meiryo,sans-ser
           <details id="cad-map" class="cad-map" hidden>
             <summary data-i18n="CAD cell tree">CAD cell tree</summary>
             <p class="visualization-note" data-i18n="Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.">Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.</p>
-            <div class="cad-legend"><span class="cad-yes" data-i18n="True">True</span><span class="cad-no" data-i18n="False">False</span><span class="cad-unknown" data-i18n="Undetermined">Undetermined</span></div>
+            <div class="cad-legend"><span class="cad-yes" data-i18n="True">True</span><span class="cad-no" data-i18n="False">False</span><span class="cad-unknown" data-i18n="Undetermined">Undetermined</span><span class="cad-early-legend" data-i18n="Early termination">Early termination</span></div>
             <div id="cad-map-body">
               <div class="cad-tree-toolbar"><button type="button" id="cad-tree-expand" data-i18n="Expand all cells">Expand all cells</button><button type="button" id="cad-tree-collapse" data-i18n="Collapse branches">Collapse branches</button><button type="button" id="cad-tree-zoom-out" aria-label="Zoom out" data-i18n-aria-label="Zoom out">−</button><output id="cad-tree-zoom-value">100%</output><button type="button" id="cad-tree-zoom-in" aria-label="Zoom in" data-i18n-aria-label="Zoom in">+</button></div>
               <p id="cad-tree-count" class="visualization-note" role="status"></p>
@@ -1436,6 +1439,12 @@ html:lang(ja) body{font-family:Arial,"Hiragino Sans","Yu Gothic",Meiryo,sans-ser
 globalThis.SemiZeroI18n = (() => {
   'use strict';
   const chinese = {
+  "Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.": "\u7edf\u8ba1\u672c\u6b21\u90e8\u5206 CAD \u5df2\u8bb0\u5f55\u7684\u80de\u8154\uff0c\u4e0d\u8868\u793a\u5b8c\u6574\u63d0\u5347\u540e\u7684\u80de\u8154\u603b\u6570\u3002",
+  "Recorded cells: {count}. Of {base} recorded base cells, {expanded} have children at this level, {early} end early with known truth, and {unexpanded} have no recorded children with undetermined truth.": "\u5df2\u8bb0\u5f55\u80de\u8154\uff1a{count}\u3002\u5728\u5df2\u8bb0\u5f55\u7684 {base} \u4e2a\u57fa\u80de\u8154\u4e2d\uff0c{expanded} \u4e2a\u5728\u672c\u5c42\u6709\u5b50\u80de\u8154\uff0c{early} \u4e2a\u56e0\u771f\u503c\u786e\u5b9a\u800c\u63d0\u524d\u7ec8\u6b62\uff0c{unexpanded} \u4e2a\u6ca1\u6709\u8bb0\u5f55\u5b50\u80de\u8154\u4e14\u771f\u503c\u672a\u786e\u5b9a\u3002",
+  "Early termination": "\u63d0\u524d\u7ec8\u6b62",
+  "Truth is determined before the final coordinate; no higher-level cells were recorded for this branch.": "\u5728\u5230\u8fbe\u6700\u540e\u4e00\u5c42\u5750\u6807\u4e4b\u524d\u771f\u503c\u5df2\u7ecf\u786e\u5b9a\uff1b\u6b64\u5206\u652f\u6ca1\u6709\u8bb0\u5f55\u66f4\u9ad8\u5c42\u7684\u80de\u8154\u3002",
+  "Final coordinate level reached.": "\u5df2\u5230\u8fbe\u6700\u540e\u4e00\u5c42\u5750\u6807\u3002",
+  "No higher-level cells were recorded; their count and truth are not inferred.": "\u6ca1\u6709\u8bb0\u5f55\u66f4\u9ad8\u5c42\u7684\u80de\u8154\uff0c\u4e0d\u636e\u6b64\u63a8\u65ad\u5176\u6570\u91cf\u548c\u771f\u503c\u3002",
   "CAD cell tree": "CAD \u80de\u8154\u6811",
   "Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.": "\u8fde\u7ebf\u8fde\u63a5\u5df2\u8bb0\u5f55\u7684\u80de\u8154\u53ca\u5176\u7236\u80de\u8154\u3002\u5c42\u7ea7\u9075\u5faa\u540e\u7aef\u5750\u6807\u987a\u5e8f\uff0c\u5305\u542b\u8f85\u52a9\u5750\u6807\u3002\u90e8\u5206 CAD \u53ef\u4ee5\u63d0\u524d\u7ec8\u6b62\u5206\u652f\uff0c\u672a\u8bbf\u95ee\u7684\u80de\u8154\u4e0d\u5728\u56fe\u4e2d\u3002",
   "Expand all cells": "\u5c55\u5f00\u5168\u90e8\u80de\u8154",
@@ -1708,6 +1717,12 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u4f7f\u7528 and\u3001or\u3001not\u3001-> \u6216 =>\u3001<->\uff1b\u91cf\u8bcd\u5199\u4f5c exists y: (...) \u6216 forall y: (...)\u3002"
 };
   const german = {
+  "Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.": "Gez\u00e4hlt werden die aufgezeichneten Zellen dieser partiellen CAD, nicht die Zellen einer vollst\u00e4ndig angehobenen Zerlegung.",
+  "Recorded cells: {count}. Of {base} recorded base cells, {expanded} have children at this level, {early} end early with known truth, and {unexpanded} have no recorded children with undetermined truth.": "Aufgezeichnete Zellen: {count}. Von {base} aufgezeichneten Basiszellen haben {expanded} Kinder auf dieser Ebene; {early} enden vorzeitig mit bekanntem Wahrheitswert; {unexpanded} haben keine aufgezeichneten Kinder und einen unbestimmten Wahrheitswert.",
+  "Early termination": "Vorzeitig beendet",
+  "Truth is determined before the final coordinate; no higher-level cells were recorded for this branch.": "Der Wahrheitswert steht vor der letzten Koordinate fest; f\u00fcr diesen Zweig wurden keine Zellen h\u00f6herer Ebenen aufgezeichnet.",
+  "Final coordinate level reached.": "Die letzte Koordinatenebene ist erreicht.",
+  "No higher-level cells were recorded; their count and truth are not inferred.": "Es wurden keine Zellen h\u00f6herer Ebenen aufgezeichnet; ihre Anzahl und Wahrheitswerte werden nicht abgeleitet.",
   "CAD cell tree": "CAD-Zellbaum",
   "Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.": "Kanten verbinden aufgezeichnete Zellen mit ihren Elternzellen. Die Ebenen folgen der Koordinatenreihenfolge des Backends, einschlie\u00dflich Hilfskoordinaten. Eine partielle CAD kann Zweige vorzeitig beenden; unbesuchte Zellen werden nicht dargestellt.",
   "Expand all cells": "Alle Zellen aufklappen",
@@ -1980,6 +1995,12 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u0056\u0065\u0072\u0077\u0065\u006e\u0064\u0065\u006e\u0020\u0053\u0069\u0065\u0020\u0061\u006e\u0064\u002c\u0020\u006f\u0072\u002c\u0020\u006e\u006f\u0074\u002c\u0020\u002d\u003e\u0020\u006f\u0064\u0065\u0072\u0020\u003d\u003e\u002c\u0020\u003c\u002d\u003e\u003b\u0020\u0073\u0063\u0068\u0072\u0065\u0069\u0062\u0065\u006e\u0020\u0053\u0069\u0065\u0020\u0051\u0075\u0061\u006e\u0074\u006f\u0072\u0065\u006e\u0020\u0061\u006c\u0073\u0020\u0065\u0078\u0069\u0073\u0074\u0073\u0020\u0079\u003a\u0020\u0028\u002e\u002e\u002e\u0029\u0020\u006f\u0064\u0065\u0072\u0020\u0066\u006f\u0072\u0061\u006c\u006c\u0020\u0079\u003a\u0020\u0028\u002e\u002e\u002e\u0029\u002e"
 };
   const russian = {
+  "Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.": "\u041f\u043e\u0434\u0441\u0447\u0438\u0442\u0430\u043d\u044b \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043d\u044b\u0435 \u044f\u0447\u0435\u0439\u043a\u0438 \u044d\u0442\u043e\u0439 \u0447\u0430\u0441\u0442\u0438\u0447\u043d\u043e\u0439 CAD, \u0430 \u043d\u0435 \u044f\u0447\u0435\u0439\u043a\u0438 \u043f\u043e\u0441\u043b\u0435 \u043f\u043e\u043b\u043d\u043e\u0433\u043e \u043f\u043e\u0434\u043d\u044f\u0442\u0438\u044f.",
+  "Recorded cells: {count}. Of {base} recorded base cells, {expanded} have children at this level, {early} end early with known truth, and {unexpanded} have no recorded children with undetermined truth.": "\u0417\u0430\u043f\u0438\u0441\u0430\u043d\u043e \u044f\u0447\u0435\u0435\u043a: {count}. \u0418\u0437 {base} \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043d\u044b\u0445 \u0431\u0430\u0437\u043e\u0432\u044b\u0445 \u044f\u0447\u0435\u0435\u043a \u0443 {expanded} \u0435\u0441\u0442\u044c \u0434\u043e\u0447\u0435\u0440\u043d\u0438\u0435 \u044f\u0447\u0435\u0439\u043a\u0438 \u043d\u0430 \u044d\u0442\u043e\u043c \u0443\u0440\u043e\u0432\u043d\u0435, {early} \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u044b \u0434\u043e\u0441\u0440\u043e\u0447\u043d\u043e \u0441 \u0438\u0437\u0432\u0435\u0441\u0442\u043d\u043e\u0439 \u0438\u0441\u0442\u0438\u043d\u043d\u043e\u0441\u0442\u044c\u044e, \u0430 \u0443 {unexpanded} \u043d\u0435\u0442 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043d\u044b\u0445 \u0434\u0435\u0442\u0435\u0439 \u0438 \u0438\u0441\u0442\u0438\u043d\u043d\u043e\u0441\u0442\u044c \u043d\u0435 \u043e\u043f\u0440\u0435\u0434\u0435\u043b\u0435\u043d\u0430.",
+  "Early termination": "\u0414\u043e\u0441\u0440\u043e\u0447\u043d\u043e\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0438\u0435",
+  "Truth is determined before the final coordinate; no higher-level cells were recorded for this branch.": "\u0418\u0441\u0442\u0438\u043d\u043d\u043e\u0441\u0442\u044c \u043e\u043f\u0440\u0435\u0434\u0435\u043b\u0435\u043d\u0430 \u0434\u043e \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0435\u0439 \u043a\u043e\u043e\u0440\u0434\u0438\u043d\u0430\u0442\u044b; \u044f\u0447\u0435\u0439\u043a\u0438 \u0431\u043e\u043b\u0435\u0435 \u0432\u044b\u0441\u043e\u043a\u0438\u0445 \u0443\u0440\u043e\u0432\u043d\u0435\u0439 \u0434\u043b\u044f \u044d\u0442\u043e\u0439 \u0432\u0435\u0442\u0432\u0438 \u043d\u0435 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u044b.",
+  "Final coordinate level reached.": "\u0414\u043e\u0441\u0442\u0438\u0433\u043d\u0443\u0442 \u0443\u0440\u043e\u0432\u0435\u043d\u044c \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0435\u0439 \u043a\u043e\u043e\u0440\u0434\u0438\u043d\u0430\u0442\u044b.",
+  "No higher-level cells were recorded; their count and truth are not inferred.": "\u042f\u0447\u0435\u0439\u043a\u0438 \u0431\u043e\u043b\u0435\u0435 \u0432\u044b\u0441\u043e\u043a\u0438\u0445 \u0443\u0440\u043e\u0432\u043d\u0435\u0439 \u043d\u0435 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u044b; \u0438\u0445 \u043a\u043e\u043b\u0438\u0447\u0435\u0441\u0442\u0432\u043e \u0438 \u0438\u0441\u0442\u0438\u043d\u043d\u043e\u0441\u0442\u044c \u043d\u0435 \u0432\u044b\u0432\u043e\u0434\u044f\u0442\u0441\u044f.",
   "CAD cell tree": "\u0414\u0435\u0440\u0435\u0432\u043e \u044f\u0447\u0435\u0435\u043a CAD",
   "Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.": "\u0420\u0451\u0431\u0440\u0430 \u0441\u043e\u0435\u0434\u0438\u043d\u044f\u044e\u0442 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043d\u044b\u0435 \u044f\u0447\u0435\u0439\u043a\u0438 \u0441 \u0440\u043e\u0434\u0438\u0442\u0435\u043b\u044c\u0441\u043a\u0438\u043c\u0438. \u0423\u0440\u043e\u0432\u043d\u0438 \u0441\u043b\u0435\u0434\u0443\u044e\u0442 \u043f\u043e\u0440\u044f\u0434\u043a\u0443 \u043a\u043e\u043e\u0440\u0434\u0438\u043d\u0430\u0442 \u0434\u0432\u0438\u0436\u043a\u0430, \u0432\u043a\u043b\u044e\u0447\u0430\u044f \u0432\u0441\u043f\u043e\u043c\u043e\u0433\u0430\u0442\u0435\u043b\u044c\u043d\u044b\u0435. \u0427\u0430\u0441\u0442\u0438\u0447\u043d\u0430\u044f CAD \u043c\u043e\u0436\u0435\u0442 \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u044c \u0432\u0435\u0442\u0432\u044c \u0434\u043e\u0441\u0440\u043e\u0447\u043d\u043e; \u043d\u0435\u043f\u043e\u0441\u0435\u0449\u0451\u043d\u043d\u044b\u0435 \u044f\u0447\u0435\u0439\u043a\u0438 \u043d\u0435 \u043f\u043e\u043a\u0430\u0437\u0430\u043d\u044b.",
   "Expand all cells": "\u0420\u0430\u0437\u0432\u0435\u0440\u043d\u0443\u0442\u044c \u0432\u0441\u0435 \u044f\u0447\u0435\u0439\u043a\u0438",
@@ -2252,6 +2273,12 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 and, or, not, -> \u0438\u043b\u0438 =>, <->; \u0437\u0430\u043f\u0438\u0441\u044b\u0432\u0430\u0439\u0442\u0435 \u043a\u0432\u0430\u043d\u0442\u043e\u0440\u044b \u043a\u0430\u043a exists y: (...) \u0438\u043b\u0438 forall y: (...)."
 };
   const japanese = {
+  "Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.": "\u3053\u306e\u90e8\u5206 CAD \u3067\u8a18\u9332\u3055\u308c\u305f\u30bb\u30eb\u6570\u3067\u3059\u3002\u5b8c\u5168\u306a\u6301\u3061\u4e0a\u3052\u5f8c\u306e\u5206\u89e3\u306e\u30bb\u30eb\u7dcf\u6570\u3067\u306f\u3042\u308a\u307e\u305b\u3093\u3002",
+  "Recorded cells: {count}. Of {base} recorded base cells, {expanded} have children at this level, {early} end early with known truth, and {unexpanded} have no recorded children with undetermined truth.": "\u8a18\u9332\u3055\u308c\u305f\u30bb\u30eb\u6570\uff1a{count}\u3002\u8a18\u9332\u6e08\u307f\u306e\u57fa\u5e95\u30bb\u30eb {base} \u500b\u306e\u3046\u3061\u3001\u3053\u306e\u968e\u5c64\u306b\u5b50\u30bb\u30eb\u304c\u3042\u308b\u3082\u306e\u306f {expanded} \u500b\u3001\u771f\u507d\u5024\u304c\u78ba\u5b9a\u3057\u3066\u65e9\u671f\u7d42\u4e86\u3057\u305f\u3082\u306e\u306f {early} \u500b\u3001\u5b50\u30bb\u30eb\u304c\u8a18\u9332\u3055\u308c\u305a\u771f\u507d\u5024\u3082\u672a\u78ba\u5b9a\u306e\u3082\u306e\u306f {unexpanded} \u500b\u3067\u3059\u3002",
+  "Early termination": "\u65e9\u671f\u7d42\u4e86",
+  "Truth is determined before the final coordinate; no higher-level cells were recorded for this branch.": "\u6700\u7d42\u5ea7\u6a19\u306b\u9054\u3059\u308b\u524d\u306b\u771f\u507d\u5024\u304c\u78ba\u5b9a\u3057\u3066\u304a\u308a\u3001\u3053\u306e\u679d\u306e\u4e0a\u4f4d\u968e\u5c64\u306e\u30bb\u30eb\u306f\u8a18\u9332\u3055\u308c\u3066\u3044\u307e\u305b\u3093\u3002",
+  "Final coordinate level reached.": "\u6700\u7d42\u5ea7\u6a19\u306e\u968e\u5c64\u306b\u5230\u9054\u3057\u307e\u3057\u305f\u3002",
+  "No higher-level cells were recorded; their count and truth are not inferred.": "\u4e0a\u4f4d\u968e\u5c64\u306e\u30bb\u30eb\u306f\u8a18\u9332\u3055\u308c\u3066\u304a\u3089\u305a\u3001\u305d\u306e\u6570\u3084\u771f\u507d\u5024\u306f\u63a8\u6e2c\u3057\u307e\u305b\u3093\u3002",
   "CAD cell tree": "CAD \u30bb\u30eb\u6728",
   "Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.": "\u8fba\u306f\u8a18\u9332\u3055\u308c\u305f\u30bb\u30eb\u3068\u305d\u306e\u89aa\u30bb\u30eb\u3092\u7d50\u3073\u307e\u3059\u3002\u968e\u5c64\u306f\u88dc\u52a9\u5ea7\u6a19\u3092\u542b\u3080\u30d0\u30c3\u30af\u30a8\u30f3\u30c9\u306e\u5ea7\u6a19\u9806\u5e8f\u306b\u5f93\u3044\u307e\u3059\u3002\u90e8\u5206 CAD \u3067\u306f\u679d\u304c\u9014\u4e2d\u3067\u7d42\u4e86\u3059\u308b\u3053\u3068\u304c\u3042\u308a\u3001\u672a\u8a2a\u554f\u306e\u30bb\u30eb\u306f\u8868\u793a\u3055\u308c\u307e\u305b\u3093\u3002",
   "Expand all cells": "\u3059\u3079\u3066\u306e\u30bb\u30eb\u3092\u5c55\u958b",
@@ -39088,6 +39115,15 @@ globalThis.SemiZeroCAD = (() => {
       for(const child of list(children)) visit(child,[...path,child[0]]);
     }
     visit(rawCells);
+    const parentId=id=>id.includes(',')?id.slice(0,id.lastIndexOf(',')):'';
+    const parentsWithChildren=new Set(allCells.map(cell=>parentId(cell.id)));
+    for(const cell of allCells) cell.earlyTermination=cell.depth<vars.length && !parentsWithChildren.has(cell.id) && cell.truth!==null;
+    const levelStats=levels.map((cells,index)=>{
+      const base=index?levels[index-1]:null;
+      const expanded=new Set(cells.map(cell=>parentId(cell.id))).size;
+      const early=base?base.filter(cell=>cell.earlyTermination).length:0;
+      return {level:index+1,recorded:cells.length,base:base?base.length:1,expanded,early,unexpanded:(base?base.length:1)-expanded-early};
+    });
     const polynomialSet=level=>`P_{${level}}=\\left\\{${list(factors[level-1]).map(p=>mathTerm(p,mapping)).join(',\\;')}\\right\\}`;
     function sampleDetails(cell) {
       const sample=cell.samples.at(-1);if(!sample) return [];
@@ -39100,7 +39136,15 @@ globalThis.SemiZeroCAD = (() => {
     function tree(level) {
       if(!level) return [];
       const variable=mapping[vars[level-1]]?.name||vars[level-1],coordinates=vars.slice(0,level).map(v=>mapping[v]?.name||v).join(', ');
-      const cells=levels[level-1],isolate={kind:'isolation',title:'Root isolation and cell construction: ({coordinates})',params:{coordinates},state:'done',text:'Each row records the defining polynomial and isolating interval of a sample coordinate. These data specify a sample point within the cell.',latex:`N_{${level}}=${cells.length}`,details:cells.slice(0,64).flatMap(sampleDetails)};
+      const cells=levels[level-1];
+      const notice=level===1
+        ? {text:'Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.'}
+        : {text:'Recorded cells: {count}. Of {base} recorded base cells, {expanded} have children at this level, {early} end early with known truth, and {unexpanded} have no recorded children with undetermined truth.',params:{count:cells.length,...levelStats[level-1]}};
+      const isolate={
+        kind:'isolation',title:'Root isolation and cell construction: ({coordinates})',params:{coordinates},state:'done',
+        text:'Each row records the defining polynomial and isolating interval of a sample coordinate. These data specify a sample point within the cell.',
+        latex:`N_{${level}}^{\\mathrm{recorded}}=${cells.length}`,notice,details:cells.slice(0,64).flatMap(sampleDetails),
+      };
       if(cells.length>64) isolate.details.push({text:'Showing {shown} of {total} visited cells.',params:{shown:64,total:cells.length},latex:''});
       if(level===1) return [isolate];
       return [
@@ -39113,7 +39157,7 @@ globalThis.SemiZeroCAD = (() => {
     const steps=[
       {title:'Polynomial extraction',text:'Express fixed algebraic parameters exactly and normalize each atomic relation as a polynomial comparison with zero. Preserve logical connectives and quantifier scope.',state:'done',latex:`${prepared.signature}:\\;${prepared.formula}`,details:prepared.polynomials.map((p,i)=>({latex:`p_{${i+1}}=${p}`}))},
       {title:'Cylindrical algebraic decomposition',text:'Hong projection reduces the polynomial families by variable. Real-root isolation and lifting construct cells over algebraic sample points. The tree records visited cells of a partial CAD; branches may terminate once the quantified truth value is determined.',state:vars.length?'done':'skipped',latex:vars.slice().reverse().map(v=>mathTerm(v,mapping)).join('\\;\\to\\;')||'\\mathbb R^0',details:prepared.auxiliary?[{text:'Real algebraic constants use uniquely constrained auxiliary variables.',latex:''}]:[],tree:tree(vars.length)},
-      {title:'Truth evaluation',text:'Evaluate polynomial signs and propagate quantified truth values on the visited cells. The listed values are those determined by the partial CAD.',state:'done',latex:`N=${allCells.length}`,details:known.slice(0,64).map(c=>({latex:`T(C_{${c.id}})=${c.truth?'\\top':'\\bot'}`}))},
+      {title:'Truth evaluation',text:'Evaluate polynomial signs and propagate quantified truth values on the visited cells. The listed values are those determined by the partial CAD.',state:'done',latex:`N^{\\mathrm{recorded}}=${allCells.length}`,details:known.slice(0,64).map(c=>({latex:`T(C_{${c.id}})=${c.truth?'\\top':'\\bot'}`}))},
       {title:'Quantifier elimination',text:prepared.boundVariables.length?'Construct an equivalent quantifier-free formula from the CAD truth values. Completion requires elimination of all quantifiers without additional assumptions.':'The input is quantifier-free. Evaluate its Boolean structure and combine the satisfying cells into a formula defining the solution set.',state:'done',latex:`${prepared.signature}\\iff ${quantifierFree}`,details:[]},
     ];
     const free=prepared.freeVariables,closed=!free.length;
@@ -39131,7 +39175,7 @@ globalThis.SemiZeroCAD = (() => {
     }
     return {...prepared,algorithm:'CAD',computed:true,result,resultLabel:closed?prepared.signature:'S',quantifierFree,quantifierFreeSource:source,normalized:prepared.formula,truth:closed?qe==='true':null,empty:closed?null:qe==='false',finite,approximations,steps,
       geometry:{formula:displayFormula,coordinates:free.map(name=>Object.keys(mapping).find(key=>mapping[key].kind==='free' && mapping[key].name===name))},
-      cad:{variables:vars,factors,quantifiers:list(quantifiers),cells:allCells,visitedCounts:levels.map(c=>c.length),projection:'Hong',partial:true,simplificationChecks},
+      cad:{variables:vars,factors,quantifiers:list(quantifiers),cells:allCells,visitedCounts:levels.map(c=>c.length),levelStats,projection:'Hong',partial:true,simplificationChecks},
       simplifiedSource:asciiFormula(displayFormula,mapping)};
   }
   async function solve(data,progress=()=>{}) {
@@ -39434,7 +39478,7 @@ globalThis.SemiZeroCellTree = (() => {
       const text=document.createElement('p');text.textContent=t('The root represents the base point in R^0; it is not an additional exported cell.');container.append(text);return;
     }
     const coordinate=result.mapping?.[result.cad.variables[node.depth-1]]?.name||result.cad.variables[node.depth-1];
-    for(const text of [t('Depth {depth}: {coordinate}',{depth:node.depth,coordinate}),t('Cell dimension: {dimension}',{dimension:node.dimension}),t('Cell {cell}: {truth}',{cell:node.id,truth:t(state(node.cell.truth))}),node.children.length?t('Recorded children: {count}',{count:node.children.length}):t('No children recorded. Partial CAD may stop once truth is determined.')]) {
+    for(const text of [t('Depth {depth}: {coordinate}',{depth:node.depth,coordinate}),t('Cell dimension: {dimension}',{dimension:node.dimension}),t('Cell {cell}: {truth}',{cell:node.id,truth:t(state(node.cell.truth))}),node.children.length?t('Recorded children: {count}',{count:node.children.length}):node.cell.earlyTermination?t('Truth is determined before the final coordinate; no higher-level cells were recorded for this branch.'):node.depth===result.cad.variables.length?t('Final coordinate level reached.'):t('No higher-level cells were recorded; their count and truth are not inferred.')]) {
       const p=document.createElement('p');p.textContent=text;container.append(p);
     }
     const samples=node.cell.samples||[];
@@ -39467,11 +39511,11 @@ globalThis.SemiZeroCellTree = (() => {
         const key=result.cad.variables[node.depth-1],coordinate=result.mapping?.[key]?.name||key;
         const title=node.cell?t('Cell {cell}',{cell:node.id}):t('Base point in R^0');
         const name=node.id.length>22?`…${node.id.slice(-20)}`:node.id;
-        const caption=node.cell?`${coordinate} · ${t(node.index%2?'Section':'Sector')} · d=${node.dimension}`:t('Base point in R^0');
+        const caption=node.cell?.earlyTermination?t('Early termination'):node.cell?`${coordinate} · ${t(node.index%2?'Section':'Sector')} · d=${node.dimension}`:t('Base point in R^0');
         const truth=t(state(node.cell?.truth)),status=node.cell?.truth===true?'cad-yes':node.cell?.truth===false?'cad-no':'cad-unknown';
         const canExpand=node.children.length>0,open=expanded.has(node.id);
         const accessible=`${title} · ${caption} · ${truth}${canExpand?` · ${t(open?'Collapse branch':'Expand branch')}`:''}`;
-        svg+=`<g class="cad-tree-node ${status}${selected===node.id?' selected':''}" data-cell-id="${escape(node.id)}" role="button" tabindex="0" aria-label="${escape(accessible)}"${canExpand?` aria-expanded="${open}"`:''} transform="translate(${x},${y-26})"><title>${escape(accessible)}</title><rect width="180" height="52" rx="${node.cell&&node.index%2?8:2}"/><text class="cad-cell-symbol" x="10" y="20">${globalThis.SemiZeroMath.svgCell(name)}</text><text class="cad-tree-caption" x="10" y="39">${escape(caption.length>27?`${caption.slice(0,26)}…`:caption)}</text>${canExpand?`<text class="cad-tree-toggle" x="165" y="21">${open?'−':'+'}</text>`:''}</g>`;
+        svg+=`<g class="cad-tree-node ${status}${selected===node.id?' selected':''}${node.cell?.earlyTermination?' early-termination':''}" data-cell-id="${escape(node.id)}" role="button" tabindex="0" aria-label="${escape(accessible)}"${canExpand?` aria-expanded="${open}"`:''} transform="translate(${x},${y-26})"><title>${escape(accessible)}</title><rect width="180" height="52" rx="${node.cell&&node.index%2?8:2}"/><text class="cad-cell-symbol" x="10" y="20">${globalThis.SemiZeroMath.svgCell(name)}</text><text class="cad-tree-caption" x="10" y="39">${escape(caption.length>27?`${caption.slice(0,26)}…`:caption)}</text>${canExpand?`<text class="cad-tree-toggle" x="165" y="21">${open?'−':'+'}</text>`:''}</g>`;
       }
       const drawing=$('cad-tree-drawing');drawing.setAttribute('viewBox',`0 0 ${diagram.width} ${diagram.height}`);drawing.setAttribute('width',String(diagram.width*zoom));drawing.setAttribute('height',String(diagram.height*zoom));drawing.innerHTML=svg;
       $('cad-tree-count').textContent=t('Showing {shown} of {total} recorded cells.',{shown:diagram.nodes.length-1,total:result.cad.cells.length});
@@ -40006,6 +40050,7 @@ function renderDecompositionTree(nodes) {
     stepText(state, {done:'Completed',skipped:'Not required',blocked:'Blocked',pending:'Not reached'}[node.state]);
     title.append(state); item.append(title);
     if (node.latex) { const formula = document.createElement('div'); formula.className = 'math step-math'; math(formula, node.latex); item.append(formula); }
+    if (node.notice) {const notice=document.createElement('p');notice.className='cell-count-note';stepText(notice,node.notice.text,node.notice.params);item.append(notice);}
     appendStepDetails(item, node.details, node.text);
     if (node.children?.length) item.append(renderDecompositionTree(node.children));
     list.append(item);

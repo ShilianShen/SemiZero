@@ -141,6 +141,7 @@ function renderDecompositionTree(nodes) {
     stepText(state, {done:'Completed',skipped:'Not required',blocked:'Blocked',pending:'Not reached'}[node.state]);
     title.append(state); item.append(title);
     if (node.latex) { const formula = document.createElement('div'); formula.className = 'math step-math'; math(formula, node.latex); item.append(formula); }
+    if (node.notice) {const notice=document.createElement('p');notice.className='cell-count-note';stepText(notice,node.notice.text,node.notice.params);item.append(notice);}
     appendStepDetails(item, node.details, node.text);
     if (node.children?.length) item.append(renderDecompositionTree(node.children));
     list.append(item);

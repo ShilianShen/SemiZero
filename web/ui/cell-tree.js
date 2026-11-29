@@ -51,7 +51,7 @@ globalThis.SemiZeroCellTree = (() => {
       const text=document.createElement('p');text.textContent=t('The root represents the base point in R^0; it is not an additional exported cell.');container.append(text);return;
     }
     const coordinate=result.mapping?.[result.cad.variables[node.depth-1]]?.name||result.cad.variables[node.depth-1];
-    for(const text of [t('Depth {depth}: {coordinate}',{depth:node.depth,coordinate}),t('Cell dimension: {dimension}',{dimension:node.dimension}),t('Cell {cell}: {truth}',{cell:node.id,truth:t(state(node.cell.truth))}),node.children.length?t('Recorded children: {count}',{count:node.children.length}):t('No children recorded. Partial CAD may stop once truth is determined.')]) {
+    for(const text of [t('Depth {depth}: {coordinate}',{depth:node.depth,coordinate}),t('Cell dimension: {dimension}',{dimension:node.dimension}),t('Cell {cell}: {truth}',{cell:node.id,truth:t(state(node.cell.truth))}),node.children.length?t('Recorded children: {count}',{count:node.children.length}):node.cell.earlyTermination?t('Truth is determined before the final coordinate; no higher-level cells were recorded for this branch.'):node.depth===result.cad.variables.length?t('Final coordinate level reached.'):t('No higher-level cells were recorded; their count and truth are not inferred.')]) {
       const p=document.createElement('p');p.textContent=text;container.append(p);
     }
     const samples=node.cell.samples||[];
@@ -84,11 +84,11 @@ globalThis.SemiZeroCellTree = (() => {
         const key=result.cad.variables[node.depth-1],coordinate=result.mapping?.[key]?.name||key;
         const title=node.cell?t('Cell {cell}',{cell:node.id}):t('Base point in R^0');
         const name=node.id.length>22?`…${node.id.slice(-20)}`:node.id;
-        const caption=node.cell?`${coordinate} · ${t(node.index%2?'Section':'Sector')} · d=${node.dimension}`:t('Base point in R^0');
+        const caption=node.cell?.earlyTermination?t('Early termination'):node.cell?`${coordinate} · ${t(node.index%2?'Section':'Sector')} · d=${node.dimension}`:t('Base point in R^0');
         const truth=t(state(node.cell?.truth)),status=node.cell?.truth===true?'cad-yes':node.cell?.truth===false?'cad-no':'cad-unknown';
         const canExpand=node.children.length>0,open=expanded.has(node.id);
         const accessible=`${title} · ${caption} · ${truth}${canExpand?` · ${t(open?'Collapse branch':'Expand branch')}`:''}`;
-        svg+=`<g class="cad-tree-node ${status}${selected===node.id?' selected':''}" data-cell-id="${escape(node.id)}" role="button" tabindex="0" aria-label="${escape(accessible)}"${canExpand?` aria-expanded="${open}"`:''} transform="translate(${x},${y-26})"><title>${escape(accessible)}</title><rect width="180" height="52" rx="${node.cell&&node.index%2?8:2}"/><text class="cad-cell-symbol" x="10" y="20">${globalThis.SemiZeroMath.svgCell(name)}</text><text class="cad-tree-caption" x="10" y="39">${escape(caption.length>27?`${caption.slice(0,26)}…`:caption)}</text>${canExpand?`<text class="cad-tree-toggle" x="165" y="21">${open?'−':'+'}</text>`:''}</g>`;
+        svg+=`<g class="cad-tree-node ${status}${selected===node.id?' selected':''}${node.cell?.earlyTermination?' early-termination':''}" data-cell-id="${escape(node.id)}" role="button" tabindex="0" aria-label="${escape(accessible)}"${canExpand?` aria-expanded="${open}"`:''} transform="translate(${x},${y-26})"><title>${escape(accessible)}</title><rect width="180" height="52" rx="${node.cell&&node.index%2?8:2}"/><text class="cad-cell-symbol" x="10" y="20">${globalThis.SemiZeroMath.svgCell(name)}</text><text class="cad-tree-caption" x="10" y="39">${escape(caption.length>27?`${caption.slice(0,26)}…`:caption)}</text>${canExpand?`<text class="cad-tree-toggle" x="165" y="21">${open?'−':'+'}</text>`:''}</g>`;
       }
       const drawing=$('cad-tree-drawing');drawing.setAttribute('viewBox',`0 0 ${diagram.width} ${diagram.height}`);drawing.setAttribute('width',String(diagram.width*zoom));drawing.setAttribute('height',String(diagram.height*zoom));drawing.innerHTML=svg;
       $('cad-tree-count').textContent=t('Showing {shown} of {total} recorded cells.',{shown:diagram.nodes.length-1,total:result.cad.cells.length});

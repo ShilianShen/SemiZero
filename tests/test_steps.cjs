@@ -42,7 +42,7 @@ const result={computed:true,truth:null,empty:false,freeVariables:['x','y'],appro
   step('Polynomial extraction','P'),
   {...step('Cylindrical algebraic decomposition','D'),tree:[{
     title:'Projection with respect to {variable}',params:{variable:'y'},state:'done',details:[{latex:'A'}],
-    children:[{title:'Root isolation and cell construction: ({coordinates})',params:{coordinates:'x'},state:'done',latex:'B',details:[{text:'Section cell {cell}',params:{cell:'1'},latex:'C'}]}],
+    children:[{title:'Root isolation and cell construction: ({coordinates})',params:{coordinates:'x'},state:'done',latex:'B',notice:{text:'Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.'},details:[{text:'Section cell {cell}',params:{cell:'1'},latex:'C'}]}],
   }]},
   step('Truth evaluation','T'),step('Quantifier elimination','Q'),
 ]};
@@ -141,6 +141,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/ui/app.js'),'utf8'),context)
     assert.equal(second.children[0].children[0].textContent,context.SemiZeroI18n.t('Cylindrical algebraic decomposition',locale));
     assert.equal(second.children[0].children[1].textContent,context.SemiZeroI18n.t('Completed',locale));
     assert.ok(second.textContent.includes(context.SemiZeroI18n.t('Section cell {cell}',locale,{cell:'1'})));
+    assert.ok(second.textContent.includes(context.SemiZeroI18n.t('Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.',locale)),'Count notices follow stage locale changes');
     await go(4);
   }
   assert.deepEqual(savedLocales.map(([,value])=>value),['de-DE','ru-RU','ja-JP','zh-CN'],'Language preferences persist for the new locales');

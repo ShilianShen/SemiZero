@@ -155,6 +155,15 @@ globalThis.SemiZeroCAD = (() => {
       for(const child of list(children)) visit(child,[...path,child[0]]);
     }
     visit(rawCells);
+    const parentId=id=>id.includes(',')?id.slice(0,id.lastIndexOf(',')):'';
+    const parentsWithChildren=new Set(allCells.map(cell=>parentId(cell.id)));
+    for(const cell of allCells) cell.earlyTermination=cell.depth<vars.length && !parentsWithChildren.has(cell.id) && cell.truth!==null;
+    const levelStats=levels.map((cells,index)=>{
+      const base=index?levels[index-1]:null;
+      const expanded=new Set(cells.map(cell=>parentId(cell.id))).size;
+      const early=base?base.filter(cell=>cell.earlyTermination).length:0;
+      return {level:index+1,recorded:cells.length,base:base?base.length:1,expanded,early,unexpanded:(base?base.length:1)-expanded-early};
+    });
     const polynomialSet=level=>`P_{${level}}=\\left\\{${list(factors[level-1]).map(p=>mathTerm(p,mapping)).join(',\\;')}\\right\\}`;
     function sampleDetails(cell) {
       const sample=cell.samples.at(-1);if(!sample) return [];
@@ -167,7 +176,15 @@ globalThis.SemiZeroCAD = (() => {
     function tree(level) {
       if(!level) return [];
       const variable=mapping[vars[level-1]]?.name||vars[level-1],coordinates=vars.slice(0,level).map(v=>mapping[v]?.name||v).join(', ');
-      const cells=levels[level-1],isolate={kind:'isolation',title:'Root isolation and cell construction: ({coordinates})',params:{coordinates},state:'done',text:'Each row records the defining polynomial and isolating interval of a sample coordinate. These data specify a sample point within the cell.',latex:`N_{${level}}=${cells.length}`,details:cells.slice(0,64).flatMap(sampleDetails)};
+      const cells=levels[level-1];
+      const notice=level===1
+        ? {text:'Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.'}
+        : {text:'Recorded cells: {count}. Of {base} recorded base cells, {expanded} have children at this level, {early} end early with known truth, and {unexpanded} have no recorded children with undetermined truth.',params:{count:cells.length,...levelStats[level-1]}};
+      const isolate={
+        kind:'isolation',title:'Root isolation and cell construction: ({coordinates})',params:{coordinates},state:'done',
+        text:'Each row records the defining polynomial and isolating interval of a sample coordinate. These data specify a sample point within the cell.',
+        latex:`N_{${level}}^{\\mathrm{recorded}}=${cells.length}`,notice,details:cells.slice(0,64).flatMap(sampleDetails),
+      };
       if(cells.length>64) isolate.details.push({text:'Showing {shown} of {total} visited cells.',params:{shown:64,total:cells.length},latex:''});
       if(level===1) return [isolate];
       return [
@@ -180,7 +197,7 @@ globalThis.SemiZeroCAD = (() => {
     const steps=[
       {title:'Polynomial extraction',text:'Express fixed algebraic parameters exactly and normalize each atomic relation as a polynomial comparison with zero. Preserve logical connectives and quantifier scope.',state:'done',latex:`${prepared.signature}:\\;${prepared.formula}`,details:prepared.polynomials.map((p,i)=>({latex:`p_{${i+1}}=${p}`}))},
       {title:'Cylindrical algebraic decomposition',text:'Hong projection reduces the polynomial families by variable. Real-root isolation and lifting construct cells over algebraic sample points. The tree records visited cells of a partial CAD; branches may terminate once the quantified truth value is determined.',state:vars.length?'done':'skipped',latex:vars.slice().reverse().map(v=>mathTerm(v,mapping)).join('\\;\\to\\;')||'\\mathbb R^0',details:prepared.auxiliary?[{text:'Real algebraic constants use uniquely constrained auxiliary variables.',latex:''}]:[],tree:tree(vars.length)},
-      {title:'Truth evaluation',text:'Evaluate polynomial signs and propagate quantified truth values on the visited cells. The listed values are those determined by the partial CAD.',state:'done',latex:`N=${allCells.length}`,details:known.slice(0,64).map(c=>({latex:`T(C_{${c.id}})=${c.truth?'\\top':'\\bot'}`}))},
+      {title:'Truth evaluation',text:'Evaluate polynomial signs and propagate quantified truth values on the visited cells. The listed values are those determined by the partial CAD.',state:'done',latex:`N^{\\mathrm{recorded}}=${allCells.length}`,details:known.slice(0,64).map(c=>({latex:`T(C_{${c.id}})=${c.truth?'\\top':'\\bot'}`}))},
       {title:'Quantifier elimination',text:prepared.boundVariables.length?'Construct an equivalent quantifier-free formula from the CAD truth values. Completion requires elimination of all quantifiers without additional assumptions.':'The input is quantifier-free. Evaluate its Boolean structure and combine the satisfying cells into a formula defining the solution set.',state:'done',latex:`${prepared.signature}\\iff ${quantifierFree}`,details:[]},
     ];
     const free=prepared.freeVariables,closed=!free.length;
@@ -198,7 +215,7 @@ globalThis.SemiZeroCAD = (() => {
     }
     return {...prepared,algorithm:'CAD',computed:true,result,resultLabel:closed?prepared.signature:'S',quantifierFree,quantifierFreeSource:source,normalized:prepared.formula,truth:closed?qe==='true':null,empty:closed?null:qe==='false',finite,approximations,steps,
       geometry:{formula:displayFormula,coordinates:free.map(name=>Object.keys(mapping).find(key=>mapping[key].kind==='free' && mapping[key].name===name))},
-      cad:{variables:vars,factors,quantifiers:list(quantifiers),cells:allCells,visitedCounts:levels.map(c=>c.length),projection:'Hong',partial:true,simplificationChecks},
+      cad:{variables:vars,factors,quantifiers:list(quantifiers),cells:allCells,visitedCounts:levels.map(c=>c.length),levelStats,projection:'Hong',partial:true,simplificationChecks},
       simplifiedSource:asciiFormula(displayFormula,mapping)};
   }
   async function solve(data,progress=()=>{}) {

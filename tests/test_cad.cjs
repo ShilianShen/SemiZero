@@ -35,12 +35,19 @@ async function solve(formula,parameters='') {
  assert.equal(result.computed,true,`${formula}: ${result.reason} ${result.diagnostic}`);
  assert.equal(result.cad.projection,'Hong');
  assert.ok(result.quantifierFreeSource);
+ for(const layer of result.cad.levelStats) {
+  assert.equal(layer.recorded,result.cad.visitedCounts[layer.level-1]);
+  assert.equal(layer.expanded+layer.early+layer.unexpanded,layer.base);
+  assert.ok(layer.unexpanded>=0);
+ }
+ const parentIds=new Set(result.cad.cells.map(cell=>cell.id.split(',').slice(0,-1).join(',')));
+ for(const cell of result.cad.cells)assert.equal(cell.earlyTermination,cell.depth<result.cad.variables.length&&!parentIds.has(cell.id)&&cell.truth!==null);
  assert.doesNotMatch(result.quantifierFreeSource,/\b(?:exists|forall|szv|szc)\b/);
  const items=[];
  const visit=nodes=>{for(const item of nodes) {items.push(item);visit(item.tree||item.children||[]);}};
  visit(result.steps);
  for(const item of items) {
-  for(const key of [item.title,item.text,...(item.details||[]).map(d=>d.text)].filter(Boolean)) assert.ok(rendering.SemiZeroI18n.keys.includes(key),`Missing translation: ${key}`);
+  for(const key of [item.title,item.text,item.notice?.text,...(item.details||[]).map(d=>d.text)].filter(Boolean)) assert.ok(rendering.SemiZeroI18n.keys.includes(key),`Missing translation: ${key}`);
  }
  for(const latex of [result.formula,result.result,result.quantifierFree,...items.flatMap(item=>[item.latex,...(item.details||[]).map(d=>d.latex)])].filter(Boolean)) {
   rendering.katex.renderToString(latex,{throwOnError:true});formulas++;
@@ -125,6 +132,18 @@ async function sentence(formula,truth,parameters='') {
    }
   }
   const annulus=await solve('(x^2+y^2 >= 1) and (x^2+y^2 <= 4)');
+  assert.deepEqual(annulus.cad.visitedCounts,[9,39]);
+  assert.deepEqual(annulus.cad.levelStats[1],{level:2,recorded:39,base:9,expanded:7,early:2,unexpanded:0});
+  const early=annulus.cad.cells.filter(cell=>cell.earlyTermination);
+  assert.equal(early.length,2);assert.ok(early.every(cell=>cell.depth===1&&cell.truth===false));
+  assert.ok(early.every(cell=>!annulus.cad.cells.some(child=>child.id.startsWith(cell.id+','))));
+  const levelTwo=annulus.steps[1].tree.find(node=>node.kind==='isolation');
+  assert.equal(levelTwo.latex,'N_{2}^{\\mathrm{recorded}}=39');
+  assert.equal(levelTwo.notice.params.base,9);assert.equal(levelTwo.notice.params.expanded,7);assert.equal(levelTwo.notice.params.early,2);
+  assert.equal(annulus.steps[2].latex,'N^{\\mathrm{recorded}}=48');
+  assert.equal(annulus.cad.cells.filter(cell=>cell.depth===1).reduce((total,base)=>total+annulus.cad.cells.filter(child=>child.depth===2&&child.id.split(',')[0]===base.id).length,0),39,'Recorded counts come from the returned tree');
+  const alternative=await solve('(x^2+y^2>=1) and (x^2+y^2<=9)');
+  assert.deepEqual(alternative.cad.visitedCounts,[9,39]);assert.equal(alternative.cad.levelStats[1].early,2,'Early termination is independent of the example label and radius');
   assert.equal(annulus.quantifierFree,'1 \\le x^{2}+y^{2} \\le 4');
   assert.equal(annulus.result,'\\left\\{(x,y)\\in\\mathbb R^{2}: 1 \\le x^{2}+y^{2} \\le 4\\right\\}');
   assert.ok(annulus.cad.cells.length>0,'Compact display still computes a real CAD');

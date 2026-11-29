@@ -54,18 +54,22 @@ tree.mount({t:(key,params)=>ui.SemiZeroI18n.t(key,locale,params)});
 const result={cad:{variables:['sx','sy'],partial:true,cells:[
  {...cell('0',true),samples:[['sx',['plus','sx','1'],'-1','-1']]},
  {...cell('0,1',false),samples:[['sx',['plus','sx','1'],'-1','-1'],['sy',['plus','sy','sx'],'1','1']]},
- cell('1'),
+ {...cell('1',false),earlyTermination:true},
 ]},mapping:{sx:{name:'alpha',latex:'\\alpha'},sy:{name:'beta',latex:'\\beta'}}};
 tree.setResult(result);tree.render();assert.equal(node('cad-tree-drawing').innerHTML,'','Closed disclosure stays lazy');
 node('cad-map').open=true;tree.render();
-assert.match(node('cad-tree-count').textContent,/2 of 3/);assert.doesNotMatch(node('cad-tree-drawing').innerHTML,/data-cell-id="0,1"/);
+assert.match(node('cad-tree-count').textContent,/2 of 3/);assert.match(node('cad-tree-drawing').innerHTML,/early-termination/);assert.match(node('cad-tree-drawing').innerHTML,/Early termination/);assert.doesNotMatch(node('cad-tree-drawing').innerHTML,/data-cell-id="0,1"/);
 const event=(id,key)=>({target:{closest:()=>({dataset:{cellId:id}})},key,preventDefault(){}});
+node('cad-tree-drawing').handlers.click(event('1'));
+assert.ok(node('cad-cell-detail').children.some(child=>child.textContent.includes('Truth is determined before the final coordinate')));
+assert.equal(node('cad-tree-drawing').innerHTML.match(/early-termination/g).length,1,'Final-coordinate leaves do not receive an early-stop marker');
 node('cad-tree-drawing').handlers.click(event('0'));
 assert.match(node('cad-tree-count').textContent,/3 of 3/);assert.match(node('cad-tree-drawing').innerHTML,/data-cell-id="0,1"/);
 assert.equal(node('cad-cell-detail').children[0].textContent,'Cell 0');
 assert.ok(rendered.some(latex=>latex.includes('\\sigma_{0}')),'Selected cells expose exact sample data');
 node('cad-tree-drawing').handlers.keydown(event('0,1','Enter'));
 assert.equal(node('cad-cell-detail').children[0].textContent,'Cell 0,1');
+assert.ok(node('cad-cell-detail').children.some(child=>child.textContent==='Final coordinate level reached.'));
 assert.ok(rendered.some(latex=>latex.includes('\\sigma_{0,1}')&&latex.includes('\\sigma_{0}')),'Sample dependencies refer to ancestor samples');
 assert.match(node('cad-tree-drawing').innerHTML,/on-path/);assert.equal(node('cad-tree-drawing').focused,true);
 node('cad-tree-drawing').handlers.keydown(event('0',' '));
