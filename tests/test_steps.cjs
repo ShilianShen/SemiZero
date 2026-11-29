@@ -39,7 +39,7 @@ class Element {
 }
 const step=(title,latex)=>({title,latex,text:'Each row records the defining polynomial and isolating interval of a sample coordinate. These data specify a sample point within the cell.',state:'done',details:[]});
 const result={cad:{cells:[{id:'0',truth:true}]},computed:true,truth:null,empty:false,freeVariables:['x','y'],approximations:[],signature:'F',resultLabel:'S',result:'R',quantifierFree:'Q',steps:[
-  step('Polynomial extraction','P'),
+  {...step('Polynomial extraction','P'),details:[{latex:'p_1=x^2-1'},{latex:'p_2=y-2'}]},
   {...step('Cylindrical algebraic decomposition','D'),tree:[{
     title:'Projection with respect to {variable}',params:{variable:'y'},state:'done',details:[{latex:'A'}],
     children:[{title:'Root isolation and cell construction: ({coordinates})',params:{coordinates:'x'},state:'done',latex:'B',notice:{text:'Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.'},details:[{text:'Section cell {cell}',params:{cell:'1'},latex:'C'}]}],
@@ -97,6 +97,15 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/ui/app.js'),'utf8'),context)
   assert.equal(select('#input-step').hidden,true);assert.equal(select('#computation-step').hidden,false);
   assert.equal(select('#step-count').textContent,'2 / 5');assert.ok(tabs().every(tab=>!tab.disabled));
   const first=list.children[0];
+  const extractionDetails=first.children.find(element=>element.className==='extraction-details');
+  assert.equal(first.className,'polynomial-extraction');assert.equal(extractionDetails.tagName,'div','Polynomial extraction has no folding control');
+  assert.ok(first.children.every(element=>element.tagName!=='details'));
+  const alignedPolynomials='\\begin{equation*}\\begin{aligned}p_1&=x^2-1\\\\p_2&=y-2\\end{aligned}\\end{equation*}';
+  assert.ok(renders.includes(alignedPolynomials),'Extracted polynomial equations share one equals-aligned environment');
+  assert.equal(extractionDetails.children.length,1,'The entire polynomial list is one centered math block');
+  const strictMath={};vm.createContext(strictMath);vm.runInContext(fs.readFileSync(path.join(root,'web/vendor/katex.min.js'),'utf8'),strictMath);
+  strictMath.katex.renderToString(alignedPolynomials,{displayMode:true,throwOnError:true});
+  assert.ok(renders.includes('\\begin{equation*}P\\end{equation*}'),'The extraction formula also remains visible');
   assert.equal(geometry.parent,parking);assert.equal(cadMap.parent,parking);assert.equal(card.parent,parking);
   renders.length=0;await select('#next-step').fire('click');
   const second=list.children[0];
@@ -131,6 +140,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/ui/app.js'),'utf8'),context)
   await go(4);assert.equal(list.children[0],finalStep);assert.equal(geometry.parent,finalStep);assert.equal(select('#qe-result').open,true);
   assert.equal(select('#plot-min').value,'-1.25');assert.equal(select('#plot-probe-slider').value,'725');
   assert.equal(renders.length,0,'Returning to a stage reuses its formulas and controls');
+  await go(1);assert.equal(list.children[0],first);assert.equal(extractionDetails.parent,first,'Extraction equations remain mounted when revisiting the step');assert.equal(renders.length,0);await go(4);
   await tabs()[4].fire('keydown',{key:'ArrowLeft'});assert.equal(active(),3);assert.equal(tabs()[3].focused,true);
   await tabs()[3].fire('keydown',{key:'Home'});assert.equal(active(),0);
   await tabs()[0].fire('keydown',{key:'End'});assert.equal(active(),4);

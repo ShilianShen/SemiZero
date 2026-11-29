@@ -1250,7 +1250,7 @@ h1{font-size:clamp(27px,2.6vw,36px);line-height:1.25;letter-spacing:-1px;margin:
 .definitions{border:1px solid var(--line);margin:0 0 18px;background:var(--panel);scroll-margin-top:16px}
 summary{cursor:pointer}.definitions>summary{display:flex;align-items:center;justify-content:space-between;gap:20px;list-style:none;padding:12px 18px;border-left:2px solid var(--red)}
 .definitions>summary::-webkit-details-marker{display:none}.definitions>summary:hover{background:#202124}.definitions-heading{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.definitions-heading strong{font-size:14px}.definitions-heading>span{font-size:12px;color:var(--muted)}.definition-toggle{font:22px var(--mono);color:var(--muted)}.definitions[open] .definition-toggle{transform:rotate(45deg)}
-.definitions-body{border-top:1px solid var(--line)}.definition-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}.definition-card{min-width:0;background:var(--panel);padding:20px;display:flex;flex-direction:column;align-items:flex-start}.definition-card h3{font-size:15px;margin:0 0 8px}.definition-card p,.definitions-footer p{font-size:13px;line-height:1.8;color:var(--muted);margin:0 0 10px}.definition-math{font-size:15px;max-width:100%;margin-bottom:10px}.definition-card a,.definitions-footer a{font-size:12px;text-decoration:underline;text-underline-offset:4px}.definition-card a{margin-top:auto}.definition-card a:hover,.definitions-footer a:hover{color:var(--white)}.definition-card .definition-note{font-size:12px;border-left:2px solid var(--line);padding-left:10px}.definitions-footer{padding:16px 20px;border-top:1px solid var(--line)}.definitions-footer p:last-child{font-size:12px;margin:10px 0 0}
+.definitions-body{border-top:1px solid var(--line)}.definition-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}.definition-card{min-width:0;background:var(--panel);padding:20px;display:flex;flex-direction:column;align-items:flex-start}.definition-card h3{font-size:15px;margin:0 0 8px}.definition-card p,.definitions-footer p{font-size:13px;line-height:1.8;color:var(--muted);margin:0 0 10px}.definition-math{font-size:15px;width:100%;max-width:100%;margin-bottom:10px}.definition-card a,.definitions-footer a{font-size:12px;text-decoration:underline;text-underline-offset:4px}.definition-card a{margin-top:auto}.definition-card a:hover,.definitions-footer a:hover{color:var(--white)}.definition-card .definition-note{font-size:12px;border-left:2px solid var(--line);padding-left:10px}.definitions-footer{padding:16px 20px;border-top:1px solid var(--line)}.definitions-footer p:last-child{font-size:12px;margin:10px 0 0}
 .workspace{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr);border:1px solid var(--line);background:var(--panel)}.input-panel{min-width:0;border-right:1px solid var(--line)}.output-panel{min-width:0}
 .panel-head{min-height:54px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:12px 20px;gap:12px}.panel-head h2{font-size:16px;margin:0;font-weight:600}.meta{font:10px var(--mono);letter-spacing:1px;color:var(--muted)}
 form{padding:20px}label{display:block;font-size:13px;margin-bottom:8px;font-weight:600}.label-hint{font-weight:400;color:var(--muted);font-size:12px}
@@ -1260,7 +1260,7 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 .field-hint{font-size:12px;color:var(--muted);margin:7px 0 0;line-height:1.7}
 .parameter-section{margin-top:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0}.parameter-section>summary{font-size:13px}.parameter-section>summary .label-hint{margin-left:10px}.parameter-section textarea{margin-top:10px;max-height:200px}
 .preview-box{margin:16px 0;border-left:2px solid #55565c;padding:10px 12px;background:#202124;min-height:88px}.preview-label{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;font-size:12px;color:var(--muted);gap:4px 10px}
-.math{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:6px 0}.math .katex-display{margin:.35em 0;text-align:left}.math .katex-display>.katex{text-align:left;white-space:normal}.math .katex-display>.katex>.katex-html{white-space:normal}.math .katex-html>.base{margin:.15em 0}
+.math{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:6px 0}.math .katex-display{margin:.35em 0;min-width:min-content;text-align:center}.math .katex-display>.katex{text-align:center;white-space:normal}.math .katex-display>.katex>.katex-html{white-space:normal}.math .katex-html>.base{margin:.15em 0}
 .preview-math{font-size:17px;min-height:40px}.parameter-math{color:#babcC4;font-size:13px}.parameter-math:empty{display:none}
 .solve-actions{display:flex;gap:10px}.primary-button{flex:1;min-width:0;border:1px solid var(--red);background:var(--red);color:var(--bg);padding:11px 16px;font-size:14px;font-weight:700}.primary-button:hover{background:#ff6457}.stop-button{border:1px solid #777981;color:var(--white);background:transparent;padding:10px 14px;font-size:13px}.stop-button:hover{border-color:var(--red)}.submit-hint{font-size:11px;color:var(--muted);margin:8px 0 0}
 .examples{padding:16px 20px 20px;border-top:1px solid var(--line)}.examples h3{font-size:12px;font-weight:400;color:var(--muted);margin:0 0 10px}.example-list{display:grid;gap:6px}.example-list button{display:grid;gap:4px;min-width:0;text-align:left;background:transparent;border:1px solid var(--line);color:var(--white);padding:9px 11px;font-size:12px}.example-list button:hover{border-color:#777981;background:#202124}.example-list code{font:12px/1.6 var(--mono);color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1301,9 +1301,11 @@ html:lang(ja) body{font-family:Arial,"Hiragino Sans","Yu Gothic",Meiryo,sans-ser
 .plot-cursor .katex,.approximations .katex{font-size:1.1em}.cad-early-legend:before{background:transparent!important;border:1px dashed #edc881;width:14px!important}.cad-legend{flex-wrap:wrap}.steps .cell-count-note{font-size:11px;color:#d6c8a8;margin:6px 0 10px;border-left:2px solid #776747;padding-left:10px}
 
 /* Each row uses the same leaf-slot proportions, including unlifted placeholders. */
-.cad-cell-preview{position:sticky;top:8px;z-index:3;min-height:88px;margin:12px 0;padding:10px 12px;border:1px solid #50545d;border-radius:4px;background:#202328;box-shadow:0 3px 12px #0005;overflow-wrap:anywhere}.cad-cell-preview-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-bottom:8px;font-size:11px;color:var(--muted)}#cad-cell-preview-formula{display:block;min-height:30px;line-height:1.8;font-size:14px}.cad-cell-button:hover{box-shadow:inset 0 0 0 1px #edc881}.cad-cell-table{width:100%;table-layout:fixed;margin:12px 0;border:1px solid var(--line);border-collapse:collapse;background:#111214}.cad-cell-colhead{padding:7px 10px;border:1px solid var(--line);background:#202328;text-align:center;font-weight:normal}.cad-cell-colhead .inline-math{line-height:1.4}.cad-cell-rowcount{display:block;margin-top:3px;font-size:10px;line-height:1.4;color:var(--muted)}.cad-cell-data-row{height:16px}.cad-table-cell,.cad-table-gap{position:relative;border:1px solid var(--line);padding:0;min-width:0}.cad-cell-button{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);min-height:0;border:1px solid transparent;background:var(--cell-background,#1a1e23);color:var(--white);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;overflow-wrap:anywhere;font-size:11px}.cad-cell-formula{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;white-space:nowrap;font-size:11px;line-height:1;pointer-events:none}.cad-cell-formula .katex{font-size:1em;line-height:1}.cad-cell-button{overflow:hidden}.cad-cell-button:hover{filter:brightness(1.15)}.cad-cell-button.ancestor{border-color:#8d7f56}.cad-cell-button.selected{border-color:#edc881;box-shadow:inset 0 0 0 1px #edc881}.cad-cell-button.early-termination{border-style:dashed}.cad-table-gap{background:repeating-linear-gradient(135deg,#181a1e 0,#181a1e 5px,#25282d 5px,#25282d 6px)}.cad-table-gap .cad-cell-button{background:transparent;color:var(--muted);font-size:10px}
+.cad-cell-preview{position:sticky;top:8px;z-index:3;min-height:88px;margin:12px 0;padding:10px 12px;border:1px solid #50545d;border-radius:4px;background:#202328;box-shadow:0 3px 12px #0005;overflow-wrap:anywhere}.cad-cell-preview-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-bottom:8px;font-size:11px;color:var(--muted)}#cad-cell-preview-formula{display:block;min-height:30px;line-height:1.8;font-size:14px;text-align:center}.cad-cell-button:hover{box-shadow:inset 0 0 0 1px #edc881}.cad-cell-table{width:100%;table-layout:fixed;margin:12px 0;border:1px solid var(--line);border-collapse:collapse;background:#111214}.cad-cell-colhead{padding:7px 10px;border:1px solid var(--line);background:#202328;text-align:center;font-weight:normal}.cad-cell-colhead .inline-math{line-height:1.4}.cad-cell-rowcount{display:block;margin-top:3px;font-size:10px;line-height:1.4;color:var(--muted)}.cad-cell-data-row{height:16px}.cad-table-cell,.cad-table-gap{position:relative;border:1px solid var(--line);padding:0;min-width:0}.cad-cell-button{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);min-height:0;border:1px solid transparent;background:var(--cell-background,#1a1e23);color:var(--white);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;overflow-wrap:anywhere;font-size:11px}.cad-cell-formula{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;white-space:nowrap;font-size:11px;line-height:1;pointer-events:none}.cad-cell-formula .katex{font-size:1em;line-height:1}.cad-cell-button{overflow:hidden}.cad-cell-button:hover{filter:brightness(1.15)}.cad-cell-button.ancestor{border-color:#8d7f56}.cad-cell-button.selected{border-color:#edc881;box-shadow:inset 0 0 0 1px #edc881}.cad-cell-button.early-termination{border-style:dashed}.cad-table-gap{background:repeating-linear-gradient(135deg,#181a1e 0,#181a1e 5px,#25282d 5px,#25282d 6px)}.cad-table-gap .cad-cell-button{background:transparent;color:var(--muted);font-size:10px}
 
 .cad-cell-preview-heading button{background:#2b2e35;border:1px solid #50545d;color:var(--white);padding:4px 9px;font-size:11px}.cad-cell-preview-heading button[aria-pressed="true"]{border-color:#edc881}.cad-cell-table.cad-level-rows{display:block}.cad-level-rows>tbody{display:block;width:100%}.cad-level-rows .cad-cell-data-row{display:flex;height:auto;min-height:32px}.cad-level-rows .cad-cell-colhead{display:flex;flex:0 0 128px;min-width:0;flex-direction:column;justify-content:center}.cad-level-rows .cad-cell-rowcontainer{display:flex;flex:1;min-width:0;padding:0;border:0}.cad-cell-rowbody{display:flex;flex:1;min-width:0}.cad-level-rows .cad-table-cell,.cad-level-rows .cad-table-gap{min-height:32px}
+
+.extraction-details{margin:10px 0}
 </style>
 </head>
 <body>
@@ -40161,17 +40163,29 @@ function resetSteps() {
   stepResult = null; stepLocale = null; stepNodes = []; stepTranslations = [];
   $('#steps').replaceChildren();
 }
-function appendDetailRows(parent, details = []) {
+function appendDetailRows(parent, details = [], equations = false) {
+  let equationRows = [];
+  const flushEquations = () => {
+    if (!equationRows.length) return;
+    const row = document.createElement('div');row.className = 'math step-math';
+    math(row, `\\begin{equation*}\\begin{aligned}${equationRows.join('\\\\')}\\end{aligned}\\end{equation*}`);
+    parent.append(row);equationRows = [];
+  };
   for (const detail of details) {
     if (detail.text) {
+      flushEquations();
       const description = document.createElement('p'); description.className = 'cell-description';
       stepText(description, detail.text, detail.params); parent.append(description);
     }
     if (detail.latex) {
-      const row = document.createElement('div'); row.className = 'math step-math step-detail';
-      math(row, detail.latex); parent.append(row);
+      if (equations) equationRows.push(detail.latex.includes('=') ? detail.latex.replace('=', '&=') : `&${detail.latex}`);
+      else {
+        const row = document.createElement('div');row.className = 'math step-math step-detail';
+        math(row, detail.latex);parent.append(row);
+      }
     }
   }
+  flushEquations();
 }
 function appendStepDetails(parent, details = [], text = '', latex = '') {
   if (!details.length && !text && !latex) return;
@@ -40179,13 +40193,14 @@ function appendStepDetails(parent, details = [], text = '', latex = '') {
   const summary = stepText(document.createElement('summary'), 'Computation details');
   const body = document.createElement('div'); body.className = 'step-details-body';
   let rendered = false;
-  disclosure.addEventListener('toggle', () => {
+  const renderDetails = () => {
     if (!disclosure.open || rendered) return;
     rendered = true;
     if (text) { const description = stepText(document.createElement('p'), text); body.append(description); }
     if (latex) { const row = document.createElement('div'); row.className = 'math step-math'; math(row, latex); body.append(row); }
     appendDetailRows(body, details);
-  });
+  };
+  disclosure.addEventListener('toggle', renderDetails);
   disclosure.append(summary, body); parent.append(disclosure);
 }
 function renderDecompositionTree(nodes) {
@@ -40261,17 +40276,22 @@ function renderSteps() {
   const index = activeStep-1, step = lastResult.steps[index];
   if (!stepNodes[index]) {
     const article = document.createElement('article');
+    const extraction = step.title === 'Polynomial extraction';
+    if (extraction) article.className = 'polynomial-extraction';
     const title = document.createElement('h3');title.append(stepText(document.createElement('span'), step.title));
     const text = stepText(document.createElement('p'), step.text);
     const state = document.createElement('span');state.className = 'step-state';state.dataset.state = step.state;
     stepText(state, {done:'Completed',skipped:'Not required',blocked:'Blocked',pending:'Not reached'}[step.state]);
     title.append(state);article.append(title,text);
-    if (step.latex && step.latex.length < 100) {
-      const formula = document.createElement('div');formula.className = 'math step-math';math(formula,step.latex);article.append(formula);
+    if (step.latex && (extraction || step.latex.length < 100)) {
+      const formula = document.createElement('div');formula.className = 'math step-math';math(formula,extraction ? `\\begin{equation*}${step.latex}\\end{equation*}` : step.latex);article.append(formula);
     }
     const cellTruth = lastResult.computed && step.state === 'done' && step.title === 'Truth evaluation' && lastResult.cad?.cells?.length;
     if (cellTruth) stepVisuals.cad.open = true;
-    else appendStepDetails(article, step.details, '', step.latex?.length >= 100 ? step.latex : '');
+    else if (extraction) {
+      const details = document.createElement('div');details.className = 'extraction-details';
+      appendDetailRows(details, step.details, true);article.append(details);
+    } else appendStepDetails(article, step.details, '', step.latex?.length >= 100 ? step.latex : '');
     if (step.tree?.length) article.append(renderDecompositionTree(step.tree));
     stepNodes[index] = article;
   }

@@ -104,17 +104,29 @@ function resetSteps() {
   stepResult = null; stepLocale = null; stepNodes = []; stepTranslations = [];
   $('#steps').replaceChildren();
 }
-function appendDetailRows(parent, details = []) {
+function appendDetailRows(parent, details = [], equations = false) {
+  let equationRows = [];
+  const flushEquations = () => {
+    if (!equationRows.length) return;
+    const row = document.createElement('div');row.className = 'math step-math';
+    math(row, `\\begin{equation*}\\begin{aligned}${equationRows.join('\\\\')}\\end{aligned}\\end{equation*}`);
+    parent.append(row);equationRows = [];
+  };
   for (const detail of details) {
     if (detail.text) {
+      flushEquations();
       const description = document.createElement('p'); description.className = 'cell-description';
       stepText(description, detail.text, detail.params); parent.append(description);
     }
     if (detail.latex) {
-      const row = document.createElement('div'); row.className = 'math step-math step-detail';
-      math(row, detail.latex); parent.append(row);
+      if (equations) equationRows.push(detail.latex.includes('=') ? detail.latex.replace('=', '&=') : `&${detail.latex}`);
+      else {
+        const row = document.createElement('div');row.className = 'math step-math step-detail';
+        math(row, detail.latex);parent.append(row);
+      }
     }
   }
+  flushEquations();
 }
 function appendStepDetails(parent, details = [], text = '', latex = '') {
   if (!details.length && !text && !latex) return;
@@ -122,13 +134,14 @@ function appendStepDetails(parent, details = [], text = '', latex = '') {
   const summary = stepText(document.createElement('summary'), 'Computation details');
   const body = document.createElement('div'); body.className = 'step-details-body';
   let rendered = false;
-  disclosure.addEventListener('toggle', () => {
+  const renderDetails = () => {
     if (!disclosure.open || rendered) return;
     rendered = true;
     if (text) { const description = stepText(document.createElement('p'), text); body.append(description); }
     if (latex) { const row = document.createElement('div'); row.className = 'math step-math'; math(row, latex); body.append(row); }
     appendDetailRows(body, details);
-  });
+  };
+  disclosure.addEventListener('toggle', renderDetails);
   disclosure.append(summary, body); parent.append(disclosure);
 }
 function renderDecompositionTree(nodes) {
@@ -204,17 +217,22 @@ function renderSteps() {
   const index = activeStep-1, step = lastResult.steps[index];
   if (!stepNodes[index]) {
     const article = document.createElement('article');
+    const extraction = step.title === 'Polynomial extraction';
+    if (extraction) article.className = 'polynomial-extraction';
     const title = document.createElement('h3');title.append(stepText(document.createElement('span'), step.title));
     const text = stepText(document.createElement('p'), step.text);
     const state = document.createElement('span');state.className = 'step-state';state.dataset.state = step.state;
     stepText(state, {done:'Completed',skipped:'Not required',blocked:'Blocked',pending:'Not reached'}[step.state]);
     title.append(state);article.append(title,text);
-    if (step.latex && step.latex.length < 100) {
-      const formula = document.createElement('div');formula.className = 'math step-math';math(formula,step.latex);article.append(formula);
+    if (step.latex && (extraction || step.latex.length < 100)) {
+      const formula = document.createElement('div');formula.className = 'math step-math';math(formula,extraction ? `\\begin{equation*}${step.latex}\\end{equation*}` : step.latex);article.append(formula);
     }
     const cellTruth = lastResult.computed && step.state === 'done' && step.title === 'Truth evaluation' && lastResult.cad?.cells?.length;
     if (cellTruth) stepVisuals.cad.open = true;
-    else appendStepDetails(article, step.details, '', step.latex?.length >= 100 ? step.latex : '');
+    else if (extraction) {
+      const details = document.createElement('div');details.className = 'extraction-details';
+      appendDetailRows(details, step.details, true);article.append(details);
+    } else appendStepDetails(article, step.details, '', step.latex?.length >= 100 ? step.latex : '');
     if (step.tree?.length) article.append(renderDecompositionTree(step.tree));
     stepNodes[index] = article;
   }
