@@ -124,7 +124,7 @@ globalThis.SemiZeroCAD = (() => {
   }
   async function makeResult(prepared,packet,progress) {
     if(!Array.isArray(packet)||packet[0]!=='semizero') throw error('CAD returned an invalid exact result.');
-    const [,rawVars,rawFactors,rawCells,qe,theory,quantifiers]=packet;
+    const [,rawVars,rawFactors,rawCells,qe,theory,quantifiers,rawBoundaryRoots]=packet;
     if(theory!=='nil' && (!Array.isArray(theory)||theory.length)) throw error('CAD returned a conditional result instead of unconditional quantifier elimination.');
     const vars=list(rawVars),factors=list(rawFactors),mapping=prepared.mapping;
     const source=asciiFormula(qe,mapping);
@@ -149,8 +149,8 @@ globalThis.SemiZeroCAD = (() => {
     const levels=vars.map(()=>[]),allCells=[];
     function visit(raw,path=[]) {
       if(!Array.isArray(raw)) return;
-      const [index,truth,samples,children]=raw;
-      const cell={id:path.join(','),index:Number(index),truth:truth==='nil'?null:truth==='true',samples:list(samples),depth:path.length};
+      const [index,truth,samples,children,bound]=raw;
+      const cell={id:path.join(','),index:Number(index),truth:truth==='nil'?null:truth==='true',samples:list(samples),depth:path.length,bounds:Array.isArray(bound)?bound:null};
       if(path.length) {levels[path.length-1]?.push(cell);allCells.push(cell);}
       for(const child of list(children)) visit(child,[...path,child[0]]);
     }
@@ -215,7 +215,7 @@ globalThis.SemiZeroCAD = (() => {
     }
     return {...prepared,algorithm:'CAD',computed:true,result,resultLabel:closed?prepared.signature:'S',quantifierFree,quantifierFreeSource:source,normalized:prepared.formula,truth:closed?qe==='true':null,empty:closed?null:qe==='false',finite,approximations,steps,
       geometry:{formula:displayFormula,coordinates:free.map(name=>Object.keys(mapping).find(key=>mapping[key].kind==='free' && mapping[key].name===name))},
-      cad:{variables:vars,factors,quantifiers:list(quantifiers),cells:allCells,visitedCounts:levels.map(c=>c.length),levelStats,projection:'Hong',partial:true,simplificationChecks},
+      cad:{variables:vars,factors,boundaryRoots:list(rawBoundaryRoots),quantifiers:list(quantifiers),cells:allCells,visitedCounts:levels.map(c=>c.length),levelStats,projection:'Hong',partial:true,simplificationChecks},
       simplifiedSource:asciiFormula(displayFormula,mapping)};
   }
   async function solve(data,progress=()=>{}) {

@@ -19,6 +19,7 @@ const worker=new Worker(`
 const rendering={};vm.createContext(rendering);
 const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
 vm.runInContext(scripts[0][1],rendering);vm.runInContext(scripts[1][1],rendering);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),rendering);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/cell-tree.js'),'utf8'),rendering);
 let cases=0,formulas=0;
 function request(data,preview=false) {
@@ -35,6 +36,12 @@ async function solve(formula,parameters='') {
  assert.equal(result.algorithm,'CAD');
  assert.equal(result.computed,true,`${formula}: ${result.reason} ${result.diagnostic}`);
  assert.equal(result.cad.projection,'Hong');
+ const roots=new Map(result.cad.boundaryRoots.map(root=>[String(root[0]),root]));
+ for(const cell of result.cad.cells) {
+  const bounds=rendering.SemiZeroCellTree.intervalLatex(cell,roots,result.mapping);
+  if(bounds)rendering.katex.renderToString(bounds,{throwOnError:true});
+ }
+
  assert.ok(result.quantifierFreeSource);
  for(const layer of result.cad.levelStats) {
   assert.equal(layer.recorded,result.cad.visitedCounts[layer.level-1]);
@@ -134,6 +141,15 @@ async function sentence(formula,truth,parameters='') {
   }
   const annulus=await solve('(x^2+y^2 >= 1) and (x^2+y^2 <= 4)');
   assert.deepEqual(annulus.cad.visitedCounts,[9,39]);
+  const boundaryRoots=new Map(annulus.cad.boundaryRoots.map(root=>[String(root[0]),root]));
+  const interval=id=>rendering.SemiZeroCellTree.intervalLatex(annulus.cad.cells.find(cell=>cell.id===id),boundaryRoots,annulus.mapping);
+  assert.ok(annulus.cad.cells.every(cell=>Array.isArray(cell.bounds)),'All completed annulus stacks export actual cell bounds');
+  assert.equal(interval('6'),'\\left(-\\infty,\\,-2\\right)');
+  assert.equal(interval('7'),'\\left\\{-2\\right\\}');
+  assert.equal(interval('8'),'\\left(2,\\,+\\infty\\right)');
+  assert.equal(interval('2,0'),'\\left(-\\infty,\\,-\\sqrt{4-x^{2}}\\right)');
+  assert.equal(interval('2,2'),'\\left(-\\sqrt{4-x^{2}},\\,\\sqrt{4-x^{2}}\\right)');
+
   const cellModel=rendering.SemiZeroCellTree.buildTree(annulus.cad.cells);
   const cellTable=rendering.SemiZeroCellTree.layoutTable(cellModel.root,annulus.cad.variables.length);
   assert.equal(cellTable.columns,41);

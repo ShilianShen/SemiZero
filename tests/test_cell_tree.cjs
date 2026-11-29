@@ -47,6 +47,19 @@ for(const row of bigBands.rows)assert.equal(row.reduce((sum,entry)=>sum+entry.sp
 assert.ok(bigBands.rows.some(row=>row.some(entry=>entry.span>1000)),'Large spans remain supported without native colspan clamping');
 assert.deepEqual(cells.map(c=>Object.keys(c)),cells.map(()=>['id','index','depth','truth','samples']),'Backend records remain unmodified');
 
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),context);
+const {rootLatex,intervalLatex}=context.SemiZeroCellTree;
+const mapping={x:{name:'x',latex:'x'},y:{name:'y',latex:'y'}};
+const boundaryRoot=(rank,total,coefficients)=>[1,['plus',['expt','y','2'],'x'],'y',rank,total,coefficients];
+assert.equal(rootLatex(boundaryRoot(1,2,[[2,'x',1],[0,'-1',-1]]),mapping),'-\\sqrt{\\frac{1}{x}}','A symbolic leading coefficient must remain in the denominator');
+assert.equal(rootLatex(boundaryRoot(1,1,[[1,'x',1],[0,'-1',-1]]),mapping),'\\frac{1}{x}');
+assert.equal(rootLatex(boundaryRoot(1,2,[[2,'1',1],[1,'x',0],[0,'-1',-1]]),mapping).includes('x'),true,'Nonleading coefficients cannot be erased just because the sample sign is zero');
+const negativeLeading=rootLatex(boundaryRoot(1,2,[[2,'-1',-1],[1,'1',1],[0,'1',1]]),mapping);
+assert.ok(negativeLeading.includes('+\\sqrt'),'The smaller root uses the plus sign when the leading coefficient is negative');
+assert.match(rootLatex([1,['plus',['expt','y','3'],'y','x'],'y',2,3,[]],mapping),/Root/);
+assert.equal(intervalLatex({samples:[['y','y','0','0']]},new Map(),mapping),null,'Sample isolating intervals never become cell bounds');
+assert.equal(intervalLatex({bounds:['interval','minf',42]},new Map(),mapping),null,'Missing boundary definitions are not guessed');
+
 class Element {
  constructor(){this.children=[];this.handlers={};this.style={};this.dataset={};this.innerHTML='';this.textContent='';this.open=false;this.scrollTop=0;this.scrollLeft=0;}
  append(...children){this.children.push(...children);}

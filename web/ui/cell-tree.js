@@ -51,6 +51,61 @@ globalThis.SemiZeroCellTree = (() => {
     }
     place(root,0);return {columns,rows};
   }
+  function rational(term) {
+    const reduce=(n,d)=>{if(d===0n)return null;let a=n<0n?-n:n,b=d<0n?-d:d;while(b){const r=a%b;a=b;b=r;}return {n:(d<0n?-n:n)/(a||1n),d:(d<0n?-d:d)/(a||1n)};};
+    if(!Array.isArray(term))return /^-?\d+$/.test(term)?{n:BigInt(term),d:1n}:null;
+    const [op,...args]=term,values=args.map(rational);if(values.some(v=>!v))return null;
+    if(op==='minus')return {n:-values[0].n,d:values[0].d};
+    if(op==='plus')return values.reduce((a,b)=>reduce(a.n*b.d+b.n*a.d,a.d*b.d),{n:0n,d:1n});
+    if(op==='difference')return reduce(values[0].n*values[1].d-values[1].n*values[0].d,values[0].d*values[1].d);
+    if(op==='times')return values.reduce((a,b)=>reduce(a.n*b.n,a.d*b.d),{n:1n,d:1n});
+    if(op==='quotient')return reduce(values[0].n*values[1].d,values[0].d*values[1].n);
+    return null;
+  }
+  function rootLatex(root,mapping) {
+    const [,polynomial,variable,rank,total,rawCoefficients]=root,coefficients=new Map((Array.isArray(rawCoefficients)?rawCoefficients:[]).map(([degree,value,sign])=>[Number(degree),{value,sign:Number(sign)}]));
+    const math=globalThis.SemiZeroMath,tex=term=>math.termLatex(term,mapping);
+    const value=degree=>coefficients.get(degree)?.value||'0';
+    const numeric=term=>{const q=rational(term);return q?(q.d===1n?String(q.n):`\\frac{${q.n}}{${q.d}}`):null;};
+    const negative=term=>{
+      const q=rational(term);if(q)return q.n===0n?'0':q.d===1n?String(-q.n):`\\frac{${-q.n}}{${q.d}}`;
+      if(Array.isArray(term)&&term[0]==='minus')return tex(term[1]);
+      if(Array.isArray(term)&&term[0]==='plus') {
+        const children=term.slice(1).map(child=>({child,q:rational(child)})).sort((a,b)=>Number(!!b.q)-Number(!!a.q));
+        return children.map(({child,q},i)=>{const text=q?negative(child):Array.isArray(child)&&child[0]==='minus'?tex(child[1]):`-${tex(child)}`;return i&& !text.startsWith('-')?`+${text}`:text;}).join('');
+      }
+      return `-\\left(${tex(term)}\\right)`;
+    };
+    const divide=(numerator,denominator)=>{
+      const n=rational(numerator),d=rational(denominator);
+      if(n&&d)return numeric(['quotient',numerator,denominator]);
+      if(n?.n===0n)return '0';
+      if(d&&d.n===d.d)return tex(numerator);
+      return `\\frac{${numeric(numerator)||tex(numerator)}}{${numeric(denominator)||tex(denominator)}}`;
+    };
+    const degree=coefficients.size?Math.max(...coefficients.keys()):0;
+    if(degree===1)return divide(['minus',value(0)],value(1));
+    if(degree===2) {
+      if(Number(total)===1)return divide(['minus',value(1)],['times','2',value(2)]);
+      const b=rational(value(1));
+      if(b?.n===0n) {
+        const a=rational(value(2));
+        const radicand=a&&a.n===a.d?negative(value(0)):divide(['minus',value(0)],value(2));
+        return `${Number(rank)===1?'-':''}\\sqrt{${radicand}}`;
+      }
+      const discriminant=tex(['difference',['expt',value(1),'2'],['times','4',value(2),value(0)]]);
+      const sign=(Number(rank)===1?-1:1)*coefficients.get(2).sign;
+      return `\\frac{${negative(value(1))}${sign<0?'-':'+'}\\sqrt{${discriminant}}}{${tex(['times','2',value(2)])}}`;
+    }
+    return `\\operatorname{Root}_{${tex(variable)},${Number(rank)}}\\!\\left(${tex(polynomial)}\\right)`;
+  }
+  function intervalLatex(cell,roots,mapping) {
+    const bounds=cell.bounds;if(!Array.isArray(bounds))return null;
+    const endpoint=id=>id==='minf'?'-\\infty':id==='pinf'?'+\\infty':roots.has(String(id))?rootLatex(roots.get(String(id)),mapping):null;
+    if(bounds[0]==='point'){const point=endpoint(bounds[1]);return point===null?null:`\\left\\{${point}\\right\\}`;}
+    if(bounds[0]==='interval'){const lo=endpoint(bounds[1]),hi=endpoint(bounds[2]);return lo===null||hi===null?null:`\\left(${lo},\\,${hi}\\right)`;}
+    return null;
+  }
   const $=id=>document.getElementById(id);
   const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let result=null,model=null,expanded=new Set(['']),selected='',zoom=1,t=key=>key,tableStamp=null;
@@ -91,11 +146,11 @@ globalThis.SemiZeroCellTree = (() => {
   function renderTable() {
     const language=t('CAD cell table');
     if(tableStamp?.model===model&&tableStamp.selected===selected&&tableStamp.language===language)return;
-    const table=$('cad-cell-table'),levels=result.cad.variables,layout=layoutTable(model.root,levels.length);
+    const table=$('cad-cell-table'),levels=result.cad.variables,layout=layoutTable(model.root,levels.length),roots=new Map((result.cad.boundaryRoots||[]).map(root=>[String(root[0]),root]));
     $('cad-table-status').textContent='';
     table.replaceChildren();table.setAttribute('aria-rowcount',String(levels.length));table.setAttribute('aria-colcount',String(layout.columns+1));
     const headerWidth=Math.max(128,...levels.map(key=>(result.mapping?.[key]?.name||key).length*14+32));
-    table.style.minWidth=`${headerWidth+layout.columns*78}px`;
+    table.style.minWidth=`${headerWidth+layout.columns*150}px`;
     const ancestry=new Set();let ancestor=model.nodes.get(selected);
     while(ancestor){ancestry.add(ancestor.id);ancestor=ancestor.parent;}
     layout.rows.forEach((entries,index)=>{
@@ -120,8 +175,10 @@ globalThis.SemiZeroCellTree = (() => {
           caption.textContent=t('No recorded cell at this level');
           button.setAttribute('aria-label',`${t('Cell {cell}',{cell:node.id})} · ${symbol.textContent} · ${caption.textContent}`);
         } else {
-          const letter=document.createElement('i'),path=document.createElement('sub');letter.textContent='C';path.textContent=node.id;symbol.append(letter,path);symbol.className='cad-cell-symbol';
-          caption.textContent=node.cell.earlyTermination?t('Early termination'):`${t(node.index%2?'Section':'Sector')} · d=${node.dimension}`;
+          symbol.className='cad-cell-interval inline-math';
+          const bounds=intervalLatex(node.cell,roots,result.mapping||{});
+          if(bounds)globalThis.SemiZeroMath.render(symbol,bounds);else symbol.textContent=t('Exact bounds not recorded');
+          caption.textContent=node.cell.earlyTermination?t('Early termination'):'';
           button.setAttribute('aria-label',`${t('Cell {cell}: {truth}',{cell:node.id,truth})} · ${caption.textContent}`);
         }
         caption.className='cad-cell-caption';button.title=button.getAttribute('aria-label');button.append(symbol,caption);cell.append(button);cells.append(cell);
@@ -185,5 +242,5 @@ globalThis.SemiZeroCellTree = (() => {
     $('cad-tree-collapse').addEventListener('click',()=>{expanded=new Set(['']);selected='';render();});
     for(const [id,factor] of [['cad-tree-zoom-in',1.25],['cad-tree-zoom-out',.8]])$(id).addEventListener('click',()=>{zoom=Math.min(2,Math.max(.25,zoom*factor));render();});
   }
-  return {buildTree,layoutTree,layoutTable,setResult,render,mount};
+  return {buildTree,layoutTree,layoutTable,rootLatex,intervalLatex,setResult,render,mount};
 })();
