@@ -91,6 +91,8 @@
           <section id="visualization" class="visualization" hidden aria-labelledby="visualization-title">
             <div class="visualization-heading"><h3 id="visualization-title" data-i18n="Solution geometry">Solution geometry</h3><span class="meta" data-i18n="NUMERICAL VIEW">NUMERICAL VIEW</span></div>
             <p class="visualization-note" data-i18n="Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.">Drawn from the computed quantifier-free formula. Sampling and floating-point root isolation can miss small features and isolated points; use the exact result for membership and boundaries.</p>
+            <div class="plot-layout">
+            <div id="plot-settings" class="plot-settings">
             <div id="plot-controls" class="plot-controls">
               <div class="plot-axis"><label for="plot-x" data-i18n="Horizontal coordinate">Horizontal coordinate</label><select id="plot-x"></select></div>
               <div class="plot-axis" id="plot-y-control"><label for="plot-y" data-i18n="Vertical coordinate">Vertical coordinate</label><select id="plot-y"></select></div>
@@ -104,25 +106,12 @@
             <div id="plot-navigation" class="plot-navigation" role="group" aria-label="Navigate the numerical view" data-i18n-aria-label="Navigate the numerical view">
               <button type="button" id="plot-zoom-in" data-i18n="Zoom in">Zoom in</button><button type="button" id="plot-zoom-out" data-i18n="Zoom out">Zoom out</button><button type="button" id="plot-left" aria-label="Move view left" data-i18n-aria-label="Move view left">←</button><button type="button" id="plot-right" aria-label="Move view right" data-i18n-aria-label="Move view right">→</button><button type="button" id="plot-down" aria-label="Move view down" data-i18n-aria-label="Move view down">↓</button><button type="button" id="plot-up" aria-label="Move view up" data-i18n-aria-label="Move view up">↑</button><button type="button" id="plot-reset" data-i18n="Reset view">Reset view</button>
             </div>
-            <svg id="solution-plot" viewBox="0 0 560 340" role="img" aria-labelledby="solution-plot-title"><title id="solution-plot-title" data-i18n="Numerical view of the solution set">Numerical view of the solution set</title><g id="plot-drawing"></g><g id="plot-probe-overlay" pointer-events="none"></g></svg>
-            <p id="plot-cursor" class="plot-cursor" aria-live="off"></p>
-            <div id="plot-probe" class="plot-probe" hidden>
-              <label for="plot-probe-slider"><span data-i18n="Cross-section">Cross-section</span><output id="plot-probe-value" for="plot-probe-slider"></output></label>
-              <input id="plot-probe-slider" type="range" min="0" max="1000" value="500" step="1">
-              <svg id="plot-cross-section" viewBox="0 0 560 70" role="img" aria-label="Numerical horizontal cross-section" data-i18n-aria-label="Numerical horizontal cross-section"><g id="plot-cross-drawing"></g></svg>
-              <p class="visualization-note" data-i18n="Move the slider or click the plot to inspect a horizontal cross-section. Hollow endpoints are excluded; filled endpoints are included. Values are approximate.">Move the slider or click the plot to inspect a horizontal cross-section. Hollow endpoints are excluded; filled endpoints are included. Values are approximate.</p>
             </div>
-            <details id="plot-inspection" class="plot-inspection" hidden>
-              <summary data-i18n="Signs and logical structure">Signs and logical structure</summary>
-              <p class="visualization-note" data-i18n="Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.">Inspect the computed quantifier-free formula at a selected point. This numerical view does not certify membership. Values near zero remain undetermined.</p>
-              <label for="plot-inspect-slider"><span data-i18n="Inspection coordinate">Inspection coordinate</span><output id="plot-inspect-value" for="plot-inspect-slider"></output></label>
-              <input id="plot-inspect-slider" type="range" min="0" max="1000" step="1" value="500">
-              <p id="plot-inspect-point" class="plot-inspect-point"></p>
-              <p id="plot-inspect-status" role="status"></p>
-              <div class="inspection-table-wrap"><table class="inspection-table"><thead><tr><th data-i18n="Comparison">Comparison</th><th data-i18n="Sign of left minus right">Sign of left minus right</th><th data-i18n="Numerical truth">Numerical truth</th></tr></thead><tbody id="plot-inspect-rows"></tbody></table></div>
-              <div id="plot-inspect-tree" class="inspection-tree"></div>
-            </details>
+            <div class="plot-canvas">
+            <svg id="solution-plot" viewBox="0 0 560 340" role="img" aria-labelledby="solution-plot-title"><title id="solution-plot-title" data-i18n="Numerical view of the solution set">Numerical view of the solution set</title><g id="plot-drawing"></g></svg>
             <p id="plot-status" role="status"></p>
+            </div>
+            </div>
           </section>
           <details id="cad-map" class="cad-map" hidden>
             <summary data-i18n="CAD cell table">CAD cell table</summary>

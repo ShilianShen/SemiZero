@@ -242,9 +242,12 @@ function renderSteps() {
     const placements = [
       [stepVisuals.cad,'Truth evaluation'],
       [stepVisuals.result,'Quantifier elimination'],
-      [stepVisuals.geometry,lastResult.freeVariables.length ? 'Quantifier elimination' : 'Truth evaluation'],
+      [stepVisuals.geometry,'Quantifier elimination'],
     ];
-    for (const [element, title] of placements) if (step.title === title && step.state === 'done') stepNodes[index].append(element);
+    for (const [element, title] of placements) {
+      if (element === stepVisuals.geometry && !lastResult.freeVariables.length) continue;
+      if (step.title === title && step.state === 'done') stepNodes[index].append(element);
+    }
   }
 }
 function applyLocale(next, persist = true) {

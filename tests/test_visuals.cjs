@@ -22,31 +22,26 @@ assert.throws(()=>scan(geometry(['ex','v',['equal','u','v']]),'u',{},-3,3),'No u
 assert.throws(()=>scan(geometry(['equal',['expt','u','1000'],'0']),'u',{},-3,3),'Degree budget');
 assert.throws(()=>scan(geometry(['equal','u','unknown']),'u',{},-3,3),'Unknown coordinates');
 assert.throws(()=>scan(geometry(['equal','u','0']),'u',{},-3,3,{left:0}),'Work budget');
-// Numerical inspection preserves uncertainty and the complete Boolean structure.
-const inspect=context.SemiZeroVisuals.inspectFormula;
-for(const [op,predicate] of [['equal',x=>x*x===1],['neq',x=>x*x!==1],['lessp',x=>x*x<1],['leq',x=>x*x<=1],['greaterp',x=>x*x>1],['geq',x=>x*x>=1]]) {
- for(const x of [-2,-.5,0,.5,2])assert.equal(inspect(geometry([op,square,'1']),'u',{},x).truth,predicate(x));
- for(const x of [-1,1])assert.equal(inspect(geometry([op,square,'1']),'u',{},x).truth,null,'Numerical roots are not exact membership certificates');
-}
-const uncertain=['equal','u','0'];
-for(const [formula,expected] of [
- [['and','false',uncertain],false],[['and','true',uncertain],null],
- [['or','true',uncertain],true],[['or','false',uncertain],null],
- [['not',uncertain],null],[['impl','false',uncertain],true],
- [['impl','true',uncertain],null],[['equiv','true',uncertain],null],
- [['equiv','true','false'],false],
-])assert.equal(inspect(geometry(formula),'u',{},0).truth,expected,JSON.stringify(formula));
-const explained=inspect(geometry(['and',['lessp','u','0'],['greaterp','v','2']]),'u',{v:3},-1,{u:'alpha',v:'beta'});
-assert.equal(explained.truth,true);assert.equal(explained.rows.length,2);
-assert.equal(explained.rows[0].source,'alpha < 0');assert.equal(explained.rows[1].source,'beta > 2');
-assert.equal(explained.tree.children[0].index,1);assert.equal(explained.tree.children[1].index,2);
-assert.equal(inspect(geometry(['equal','u','0']),'u',{},1e-12).rows[0].sign,null,'Near-zero residuals remain undetermined');
-assert.throws(()=>inspect(geometry(['equal','u','0']),'u',{},1,{}, {left:0}));
-assert.throws(()=>inspect(geometry(['ex','v',['equal','u','v']]),'u',{},1));
-assert.throws(()=>inspect(geometry(['equal',['expt','u','64'],'0']),'u',{},1e100),'Nonfinite inspection fails explicitly');
+const automatic=context.SemiZeroVisuals.automaticBounds;
+const sampleData=(formula,coordinates=['u'])=>({computed:true,geometry:{formula,coordinates}});
+const fittedRoot=automatic(sampleData(['equal','u','1000000']),{xi:0,yi:-1});
+assert.ok(fittedRoot.lo<1000000&&fittedRoot.hi>1000000&&fittedRoot.lo>999000,'Large translated roots are fitted without starting near zero');
+const fittedRoots=automatic(sampleData(['equal',['plus',['expt','u','4'],['times','-5',square],'4'],'0']),{xi:0,yi:-1});
+assert.ok(fittedRoots.lo<-2&&fittedRoots.hi>2&&fittedRoots.hi<4,'All univariate roots fit with a margin');
+const shiftedDisk=['leq',['plus',['expt',['difference','u','100'],'2'],['expt',['difference','v','200'],'2']],'1'];
+const fittedDisk=automatic(sampleData(shiftedDisk,['u','v']),{xi:0,yi:1});
+assert.ok(fittedDisk.lo<99&&fittedDisk.hi>101&&fittedDisk.lo>95&&fittedDisk.hi<105,'Off-origin components are found even when neither axis crosses the disk');
+assert.ok(fittedDisk.ylo<199&&fittedDisk.yhi>201&&fittedDisk.ylo>195&&fittedDisk.yhi<205);
+const sphere=sampleData(['leq',['plus',['expt','u','2'],['expt','v','2'],['expt','w','2']],'4'],['u','v','w']);
+const fittedSlice=automatic(sphere,{xi:0,yi:1},{w:1});
+assert.ok(fittedSlice.lo<-Math.sqrt(3)&&fittedSlice.hi>Math.sqrt(3)&&fittedSlice.hi<3,'Fitting uses the fixed slice coordinates');
+for(const formula of ['true','false']) assert.deepEqual(JSON.parse(JSON.stringify(automatic(sampleData(formula),{xi:0,yi:-1}))),{lo:-3,hi:3,ylo:-3,yhi:3});
+const certifiedPoint=sampleData(['equal','u','1000000']);certifiedPoint.cad={cells:[{truth:true,samples:[['u',['difference','u','1000000'],'-1000001','1000001']]}]};
+assert.ok(automatic(certifiedPoint,{xi:0,yi:-1}).lo>999000,'CAD sample certificates can anchor the numerical window');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 assert.ok(html.includes(fs.readFileSync(path.join(root,'web/ui/visuals.js'),'utf8')));
 assert.ok(!html.includes('data-visual="roots"'),'Preset gallery removed');
+for(const id of ['plot-probe','plot-inspection','plot-cursor','plot-cross-section']) assert.ok(!html.includes(`id="${id}"`),'Removed visualization control: '+id);
 const source=['parser-source','solver-source'].map(id=>html.match(new RegExp(`<script id="${id}" type="text/plain">([\\s\\S]*?)</script>`))[1]).join('\n;\n');
 const worker=new Worker(`
  const {parentPort}=require('node:worker_threads');globalThis.self=globalThis;
@@ -81,14 +76,21 @@ function solve(formula,parameters='') {return new Promise((resolve,reject)=>{
   const coordinates=result.geometry.coordinates;
   const index=result.freeVariables.indexOf(axis),values=Object.fromEntries(Object.entries(fixed).map(([name,value])=>[coordinates[result.freeVariables.indexOf(name)],value]));
   const data=scan(result.geometry,coordinates[index],values,-3,3);
-  for(const x of yes)assert.notEqual(inspect(result.geometry,coordinates[index],values,x).truth,false,`${formula} inspection at ${x}`);
-  for(const x of no)assert.notEqual(inspect(result.geometry,coordinates[index],values,x).truth,true,`${formula} inspection at ${x}`);
   for(const x of yes)assert.ok(member(data,x),`${formula} includes ${x}`);
   for(const x of no)assert.ok(!member(data,x),`${formula} excludes ${x}`);
  }
  for(const [formula,truth] of [['forall t: t^2>=0',true],['exists t: t^2<0',false]]) {
   const result=await solve(formula);assert.equal(result.truth,truth);assert.deepEqual(result.geometry.coordinates,[]);
  }
+ const translated=await solve('(x-100)^2+(y-200)^2<=1');
+ const translatedBounds=automatic(translated,{xi:0,yi:1});
+ assert.ok(translatedBounds.lo<99&&translatedBounds.hi>101&&translatedBounds.lo>95&&translatedBounds.hi<105,'Shipped CAD sample certificates fit translated components tightly');
+ assert.ok(translatedBounds.ylo<199&&translatedBounds.yhi>201&&translatedBounds.ylo>195&&translatedBounds.yhi<205);
+ const distantRay=automatic(await solve('x>=1000000'),{xi:0,yi:-1});
+ assert.ok(distantRay.lo<1000000&&distantRay.hi>1000000&&distantRay.lo>999000,'Broad isolating brackets do not pull the viewport back to the origin');
+ const movingPoint=await solve('x=z and y=0');
+ const movingBounds=automatic(movingPoint,{xi:0,yi:2},{[movingPoint.geometry.coordinates[1]]:100});
+ assert.ok(movingBounds.lo>95&&movingBounds.hi<105,'Sample points from a different fixed slice do not distort the fitted window');
  console.log('Generic polynomial/Boolean views, even roots, open boundaries, resource limits, arbitrary names, quantified CAD output, algebraic parameters, four-dimensional slices, and truth values passed.');
 }finally{await worker.terminate();}})().catch(error=>{console.error(error);process.exitCode=1;});
 
@@ -109,86 +111,83 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/ui/cell-tree.js'),'utf8'),ui
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/visuals.js'),'utf8'),ui);
 (async()=>{
  const view=ui.SemiZeroVisuals;let lang='en';view.mount({t:(key,params={})=>`${lang}:${key.replace(/\{(\w+)\}/g,(_,name)=>params[name]??`{${name}}`)}`});
+ async function choose(x,y) {
+  node('plot-x').value=String(x);node('plot-y').value=String(y);
+  node('plot-x').handlers.change();await view.render();
+ }
  view.show({computed:true,freeVariables:['t'],geometry:{coordinates:['s0'],formula:['neq',['expt','s0','2'],'1']}});
  await view.render();assert.match(node('plot-drawing').innerHTML,/plot-excluded/);assert.equal(node('plot-y-control').hidden,true);
+ assert.equal(node('solution-plot').viewBox,'0 80 560 200');assert.equal(node('solution-plot').hidden,false);
  view.show({computed:true,freeVariables:['a','b','c','d'],geometry:{coordinates:['s0','s1','s2','s3'],formula:['leq',['plus','s0','s1','s2','s3'],'0']}});
- await view.render();assert.equal(node('plot-slices').querySelectorAll('input').length,2);
+ await view.render();
+ assert.equal(node('plot-x').value,'');assert.equal(node('plot-y').value,'');
+ assert.equal(node('solution-plot').hidden,true);assert.equal(node('plot-drawing').innerHTML,'');
+ assert.match(node('plot-status').textContent,/Select two different coordinates/);
+ assert.equal(node('plot-slices').querySelectorAll('input').length,0);
+ node('plot-x').value='2';node('plot-x').handlers.change();await view.render();
+ assert.equal(node('plot-y').value,'','The other axis is not silently selected');
+ assert.equal(node('solution-plot').hidden,true,'A single selected axis is insufficient');
+ await choose(2,2);assert.equal(node('solution-plot').hidden,true,'Duplicate axes are rejected');
+ assert.equal(node('plot-x').value,node('plot-y').value,'Invalid selections remain visible for correction');
+ await choose(2,0);
+ assert.equal(node('solution-plot').viewBox,'0 0 560 340');assert.equal(node('solution-plot').hidden,false);
  assert.match(node('plot-status').textContent,/not a projection/);
- node('plot-x').value='1';node('plot-x').handlers.change();await view.render();
- assert.notEqual(node('plot-x').value,node('plot-y').value,'Axes cannot coincide');
- view.show({computed:true,freeVariables:['x','y'],geometry:{coordinates:['s0','s1'],formula:['equal','s1','0']}});await view.render();
+ let slices=node('plot-slices').querySelectorAll('input');
+ assert.deepEqual(slices.map(input=>input.dataset.index),['1','3'],'Only non-axis coordinates need fixed values');
+ const oldDrawing=node('plot-drawing').innerHTML;
+ slices[0].value='2';await slices[0].handlers.input();
+ assert.notEqual(node('plot-drawing').innerHTML,oldDrawing,'Fixed coordinates affect the plotted slice');
+ await choose(0,3);slices=node('plot-slices').querySelectorAll('input');
+ assert.equal(slices.find(input=>input.dataset.index==='1').value,'2','Fixed values survive axis changes');
+ lang='de';await view.render();assert.equal(node('plot-x').value,'0');assert.equal(node('plot-y').value,'3');
+ assert.match(node('plot-x').children[0].textContent,/^de:/,'Axis prompts follow locale changes');
+ assert.match(node('plot-slices').children[0].children[0].textContent,/^de:/,'Fixed-coordinate labels follow locale changes without resetting values');
+ await choose(0,0);await choose(2,0);
+ assert.equal(node('plot-slices').querySelectorAll('input').find(input=>input.dataset.index==='1').value,'2','Fixed values survive an invalid axis selection');
+ view.show({computed:true,freeVariables:['x','y'],geometry:{coordinates:['s0','s1'],formula:['equal','s1','0']}});
+ await view.render();assert.equal(node('solution-plot').hidden,false,'Two variables select their axes automatically');
+ assert.equal(node('plot-x').value,'0');assert.equal(node('plot-y').value,'1');
+ assert.equal(node('plot-x').children[0].textContent,'x','Automatic axis labels keep their variable names');
+ await choose(0,1);
  assert.match(node('plot-drawing').innerHTML,/plot-boundary/,'Horizontal equality curves survive the transposed sweep');
  node('plot-min').value='4';node('plot-max').value='-4';await view.render();
- assert.match(node('plot-status').textContent,/minimum less than maximum/);assert.equal(node('plot-drawing').innerHTML,'');
- node('plot-min').value='-2';node('plot-max').value='2';lang='de';await view.render();
- assert.match(node('plot-status').textContent,/^de:/);
+ assert.match(node('plot-status').textContent,/minimum less than maximum/);assert.equal(node('solution-plot').hidden,true);
+ node('plot-min').value='-2';node('plot-max').value='2';await view.render();assert.equal(node('solution-plot').hidden,false);
  view.show({computed:true,truth:false,freeVariables:[]});await view.render();
- assert.match(node('plot-drawing').innerHTML,/plot-false/);assert.equal(node('plot-controls').hidden,true);
+ assert.equal(node('visualization').hidden,true,'Closed sentences retain exact truth results without geometry');
+ assert.equal(node('plot-settings').hidden,true);
  view.show({computed:true,freeVariables:['x'],geometry:{coordinates:['s0'],formula:['equal',['expt','s0','1000'],'0']}});await view.render();
  assert.match(node('plot-status').textContent,/unavailable/);assert.equal(node('plot-drawing').innerHTML,'');
  view.show({computed:true,freeVariables:['x','y'],geometry:{coordinates:['s0','s1'],formula:'true'}});
- const pending=view.render();view.show(null);await pending;
- assert.equal(node('visualization').hidden,true,'Editing hides the old view and cancels pending drawing');
+ node('plot-x').value='0';node('plot-y').value='1';const pending=view.render();view.show(null);await pending;
+ assert.equal(node('visualization').hidden,true,'Editing cancels pending drawing');
  view.show({computed:false,freeVariables:['x']});assert.equal(node('visualization').hidden,true,'Uncomputed formulas are never plotted');
- // Linked cross-sections are drawn from the same formula at the selected height.
  view.show({computed:true,freeVariables:['x','y'],geometry:{coordinates:['s0','s1'],formula:['leq',['plus',['expt','s0','2'],['expt','s1','2']],'1']}});
+ await view.render();
+ const initial={lo:Number(node('plot-min').value),hi:Number(node('plot-max').value),ylo:Number(node('plot-y-min').value),yhi:Number(node('plot-y-max').value)};
+ assert.ok(initial.lo<-1&&initial.hi>1&&initial.ylo<-1&&initial.yhi>1,'Both axes receive fitted bounds');
  node('plot-y-min').value='-1';node('plot-y-max').value='1';await view.render();
- assert.equal(node('plot-probe').hidden,false);
- assert.equal(node('plot-inspect-rows').children.length,0,'Inspection remains lazy while its disclosure is closed');
- node('plot-inspection').open=true;node('plot-inspection').handlers.toggle();
- assert.equal(node('plot-inspect-rows').children.length,1);
- const comparisonCell=node('plot-inspect-rows').children[0].children[0];
- assert.equal(comparisonCell.children[1].className,'inline-math');
- assert.equal(comparisonCell.children[0].textContent,'1. ');
- assert.match(node('plot-inspect-status').textContent,/True/,'The center of a disk is numerically inside');
- assert.match(node('plot-inspect-rows').children[0].children[1].textContent,/−/);
- assert.ok(node('plot-inspect-tree').children.length);
- const inspectedDrawing=node('plot-drawing').innerHTML;
- node('plot-inspect-slider').value='1000';node('plot-inspect-slider').handlers.input();
- assert.match(node('plot-inspect-status').textContent,/False/,'The selected point outside the disk is rejected');
- assert.equal(node('plot-drawing').innerHTML,inspectedDrawing,'Inspection reuses the main geometry');
- node('plot-inspect-slider').value='500';node('plot-inspect-slider').handlers.input();
- assert.equal((node('plot-cross-drawing').innerHTML.match(/plot-included/g)||[]).length,2,'Disk at height zero has two included endpoints');
- const baseDrawing=node('plot-drawing').innerHTML;
- node('plot-probe-slider').value='1000';node('plot-probe-slider').handlers.input();
- assert.equal((node('plot-cross-drawing').innerHTML.match(/plot-included/g)||[]).length,1,'Tangent cross-section is a singleton');
- assert.equal(node('plot-drawing').innerHTML,baseDrawing,'Probing reuses the main drawing');
- assert.match(node('plot-probe-overlay').innerHTML,/plot-probe-line/);
- assert.match(node('plot-probe-value').textContent,/y ≈ 1/);
- assert.match(node('plot-inspect-status').textContent,/Undetermined/,'A tangent point is not numerically certified');
- assert.match(node('plot-probe-overlay').innerHTML,/plot-inspect-line/);
- node('plot-inspection').open=false;node('plot-inspection').handlers.toggle();
- assert.doesNotMatch(node('plot-probe-overlay').innerHTML,/plot-inspect-line/,'Closing inspection removes its marker');
- node('solution-plot').getScreenCTM=()=>({inverse:()=>({})});
- node('solution-plot').createSVGPoint=()=>({matrixTransform(){return this;}});
- node('solution-plot').handlers.click({clientX:280,clientY:162});
- assert.equal(node('plot-probe-slider').value,'500','Plot click selects the corresponding height');
- assert.match(node('plot-cursor').textContent,/x ≈ 0.*y ≈ 0/);
+ assert.equal(node('plot-y-min').value,'-1','Rendering preserves manually adjusted bounds');
  node('plot-zoom-in').handlers.click();await view.render();
- assert.equal(node('plot-min').value,'-1.5');assert.equal(node('plot-max').value,'1.5');
- assert.equal(node('plot-y-min').value,'-0.5');
- node('plot-right').handlers.click();await view.render();
- assert.equal(node('plot-min').value,'-0.75');assert.equal(node('plot-y-min').value,'-0.5','Horizontal pan preserves vertical bounds');
- node('plot-up').handlers.click();await view.render();
- assert.equal(node('plot-y-min').value,'-0.25');
+ assert.equal(Number(node('plot-min').value),initial.lo/2);assert.equal(Number(node('plot-max').value),initial.hi/2);assert.equal(node('plot-y-min').value,'-0.5');
+ node('plot-right').handlers.click();await view.render();assert.equal(Number(node('plot-min').value),initial.lo/4);assert.equal(node('plot-y-min').value,'-0.5');
+ node('plot-up').handlers.click();await view.render();assert.equal(node('plot-y-min').value,'-0.25');
  node('plot-min').value='invalid';node('plot-reset').handlers.click();await view.render();
- assert.equal(node('plot-min').value,'-3');assert.equal(node('plot-y-max').value,'3');
- node('plot-inspection').open=true;await view.render();
- assert.match(node('plot-inspect-status').textContent,/^de:/,'Numerical inspection follows locale changes');
+ assert.equal(Number(node('plot-min').value),initial.lo);assert.equal(Number(node('plot-y-max').value),initial.yhi,'Reset restores the fitted window');
+ assert.equal(node('plot-x').value,'0');assert.equal(node('plot-y').value,'1','Navigation retains the selected axes');
  const cad={variables:['s0','s1'],cells:[...Array.from({length:70},(_,i)=>({id:String(i),depth:1,truth:i%2===0})),{id:'0,1',depth:2,truth:null}]};
  view.show({computed:true,freeVariables:[],truth:true,cad,mapping:{s0:{name:'alpha'},s1:{name:'beta'}}});
  assert.equal(node('cad-map').hidden,false);assert.equal(node('cad-cell-table').children.length,0,'Cell table stays lazy');
  node('cad-map').open=true;node('cad-map').handlers.toggle();
  const descendants=element=>element.children.flatMap(child=>[child,...descendants(child)]);
  const buttons=descendants(node('cad-cell-table')).filter(element=>element.dataset.cellPlaceholder==='false');
- assert.equal(buttons.length,71,'All recorded cells remain accessible beyond 64');
- assert.ok(buttons.some(button=>button.dataset.cellId==='69'));
- assert.ok(buttons.some(button=>button.dataset.cellId==='0,1'&&button.className.includes('cad-kept')),'An undetermined descendant stays visible and green');
- assert.equal(node('plot-navigation').hidden,true,'Truth values have no spatial navigation');
- assert.equal(node('plot-inspection').hidden,true,'Closed sentences retain their exact truth diagram');
+ assert.equal(buttons.length,71);assert.ok(buttons.some(button=>button.dataset.cellId==='69'));
+ assert.ok(buttons.some(button=>button.dataset.cellId==='0,1'&&button.className.includes('cad-kept')));
+ assert.equal(node('visualization').hidden,true);
  view.show(null);assert.equal(node('cad-map').hidden,true);assert.equal(node('cad-cell-table').children.length,0);
- assert.equal(view.plotCoordinate(10,20,{lo:-3,hi:3,ylo:-1,yhi:1}),null);
- assert.deepEqual(JSON.parse(JSON.stringify(view.plotCoordinate(280,162,{lo:-3,hi:3,ylo:-1,yhi:1}))),{x:0,y:0});
- assert.throws(()=>view.moveBounds({lo:-1e308,hi:1e308,ylo:-1,yhi:1},2),'Nonfinite navigation is rejected');
- console.log('Generic UI, independent bounds, navigation, linked sections, singleton sections, pointer coordinates, lazy trace cells, clipping notices, locale refresh, and cancellation passed.');
+ assert.throws(()=>view.moveBounds({lo:-1e308,hi:1e308,ylo:-1,yhi:1},2));
+ assert.equal(view.inspectFormula,undefined);assert.equal(view.plotCoordinate,undefined);
+ assert.ok([...nodes.keys()].every(id=>!/^plot-(?:probe|inspect|cross|cursor)/.test(id)),'Removed controls have no runtime references');
+ assert.equal(node('solution-plot').handlers.click,undefined,'Plot clicks do not open point inspectors');
+ console.log('Explicit distinct axes, fixed slice values, number lines, coordinate changes, navigation, locale refresh, lazy CAD cells, removed inspectors, and cancellation passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

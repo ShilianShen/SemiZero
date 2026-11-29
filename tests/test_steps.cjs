@@ -117,7 +117,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/ui/app.js'),'utf8'),context)
   assert.equal(disclosures.length,2);
   for(const disclosure of disclosures){disclosure.open=true;await disclosure.fire('toggle');}
   assert.deepEqual(renders,['D','B','A','C']);
-  cadMap.open=false;select('#plot-min').value='-1.25';select('#plot-probe-slider').value='725';
+  cadMap.open=false;select('#plot-min').value='-1.25';
   await select('#next-step').fire('click');
   const truthStep=list.children[0];assert.equal(active(),3);assert.equal(cadMap.parent,truthStep);assert.equal(cadMap.open,true,'The cell table opens on the first visit to truth evaluation');assert.equal(geometry.parent,parking);
   assert.ok(!renders.includes('CELL_TRUTH'),'The cell table replaces the duplicate truth listing');
@@ -138,7 +138,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/ui/app.js'),'utf8'),context)
   assert.equal(geometry.parent,parking);assert.equal(cadMap.parent,parking);assert.equal(card.parent,parking);
   assert.equal(form.elements.formula.value,'x=0');
   await go(4);assert.equal(list.children[0],finalStep);assert.equal(geometry.parent,finalStep);assert.equal(select('#qe-result').open,true);
-  assert.equal(select('#plot-min').value,'-1.25');assert.equal(select('#plot-probe-slider').value,'725');
+  assert.equal(select('#plot-min').value,'-1.25');
   assert.equal(renders.length,0,'Returning to a stage reuses its formulas and controls');
   await go(1);assert.equal(list.children[0],first);assert.equal(extractionDetails.parent,first,'Extraction equations remain mounted when revisiting the step');assert.equal(renders.length,0);await go(4);
   await tabs()[4].fire('keydown',{key:'ArrowLeft'});assert.equal(active(),3);assert.equal(tabs()[3].focused,true);
@@ -176,9 +176,9 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/ui/app.js'),'utf8'),context)
   assert.equal(select('#result-status').textContent,context.SemiZeroI18n.t('Computation incomplete','zh-CN'));
   await go(4);assert.equal(list.children.length,1);assert.equal(geometry.parent,parking);assert.equal(card.parent,parking);
   mode='closed';await form.fire('submit');await go(3);
-  const closedTruth=list.children[0];assert.equal(geometry.parent,closedTruth,'Closed truth diagrams belong to truth evaluation');assert.equal(cadMap.parent,closedTruth,'Closed truth and recorded cells share the same step');
+  const closedTruth=list.children[0];assert.equal(geometry.parent,parking,'Closed sentences have no solution geometry');assert.equal(cadMap.parent,closedTruth,'Closed truth and recorded cells share the same step');
   await go(4);assert.equal(geometry.parent,parking);assert.equal(card.parent,list.children[0]);
-  await go(3);assert.equal(geometry.parent,closedTruth);
+  await go(3);assert.equal(geometry.parent,parking);
   mode='approx';await form.fire('submit');
   assert.ok(renders.includes('{x_{1}}_{1}\\approx 1.2\\times10^{-8}'),'Approximate roots use scientific notation and preserve variable subscripts');
   assert.ok(select('#approximations').textContent.includes(context.SemiZeroI18n.t('See the exact value','zh-CN')),'Nonnumeric approximation notices stay localized');

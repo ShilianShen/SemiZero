@@ -91,101 +91,167 @@ globalThis.SemiZeroVisuals = (() => {
       return {x,included,boundary:(i>0&&accepted[i-1]!==included)||(i<accepted.length&&accepted[i]!==included)};
     })};
   }
-  function inspectFormula(geometry,axis,values,x,names={},budget={left:100000}) {
-    const rows=[];let nodes=0;
-    const negate=a=>a===null?null:!a;
-    const conjunction=a=>a.includes(false)?false:a.includes(null)?null:true;
-    const disjunction=a=>a.includes(true)?true:a.includes(null)?null:false;
-    function source(term) {
-      if(--budget.left<0)throw Error('budget');
-      if(!Array.isArray(term))return names[term]||String(term);
-      const [op,...args]=term,children=args.map(source);
-      if(op==='minus')return `(-${children[0]})`;
-      const operator={plus:' + ',difference:' - ',times:' * ',quotient:' / ',expt:' ^ '}[op];
-      if(!operator)throw Error('operation');
-      return `(${children.join(operator)})`;
+  function automaticBounds(data,{xi,yi},fixed={}) {
+    const coordinates=data.geometry?.coordinates||[],indices=yi<0?[xi]:[xi,yi],points=indices.map(()=>[]),anchors=indices.map(()=>[0]);
+    const budget={left:200000},atoms=[];
+    function constant(term) {const p=polynomial(term,'',{},budget);if(p.length!==1)throw Error('constant');return p[0];}
+    // Refine sample certificates before using their points as viewport hints.
+    // Their isolating brackets can be much wider than the solution geometry.
+    const sampleCache=new Map();
+    for(const cell of data.cad?.cells||[]) if(cell.truth===true) {
+      const values={};
+      for(const [name,defining,lower,upper] of cell.samples||[]) {
+        try {
+          const key=JSON.stringify([name,defining,lower,upper,values]);
+          let value=sampleCache.get(key);
+          if(value===undefined) {
+            const lo=constant(lower),hi=constant(upper);
+            if(lo===hi)value=lo;
+            else {
+              const isolated=roots(polynomial(defining,name,values,budget),lo,hi,budget);
+              if(isolated.length!==1)break;
+              value=isolated[0];
+            }
+            sampleCache.set(key,value);
+          }
+          values[name]=value;
+        } catch {break;}
+      }
+      const sameSlice=Object.entries(fixed).every(([name,value])=>!Object.hasOwn(values,name)||Math.abs(values[name]-value)<=Math.max(1e-8,Math.abs(value)*1e-12));
+      if(sameSlice)indices.forEach((index,axis)=>{if(Object.hasOwn(values,coordinates[index]))points[axis].push(values[coordinates[index]]);});
     }
     function visit(node) {
-      if(--budget.left<0||++nodes>1024)throw Error('budget');
-      if(node==='true'||node==='false')return {kind:'constant',truth:node==='true',children:[]};
-      if(!Array.isArray(node))throw Error('formula');
-      const [op,...args]=node,relation={equal:'=',neq:'!=',lessp:'<',leq:'<=',greaterp:'>',geq:'>='}[op];
-      if(relation) {
-        if(rows.length>=128||args.length!==2)throw Error('atoms');
-        const p=add(polynomial(args[0],axis,values,budget),polynomial(args[1],axis,values,budget),-1);
-        const value=at(p,x),sign=near(p,x)?null:Math.sign(value);
-        const truth=sign===null?null:{equal:false,neq:true,lessp:sign<0,leq:sign<0,greaterp:sign>0,geq:sign>0}[op];
-        const index=rows.length+1;rows.push({index,formula:node,source:`${source(args[0])} ${relation} ${source(args[1])}`,sign,truth,value});
-        return {kind:'comparison',index,truth,children:[]};
-      }
-      const children=args.map(visit),truths=children.map(child=>child.truth);let truth;
-      if(op==='and')truth=conjunction(truths);
-      else if(op==='or')truth=disjunction(truths);
-      else if(op==='not'&&children.length===1)truth=negate(truths[0]);
-      else if(op==='impl'&&children.length===2)truth=disjunction([negate(truths[0]),truths[1]]);
-      else if(op==='equiv'&&children.length===2)truth=truths.includes(null)?null:truths[0]===truths[1];
-      else throw Error('formula');
-      return {kind:op,truth,children};
+      if(!Array.isArray(node))return;
+      if(['equal','neq','lessp','leq','greaterp','geq'].includes(node[0]))atoms.push(node);
+      else node.slice(1).forEach(visit);
     }
-    const tree=visit(geometry.formula);return {rows,tree,truth:tree.truth};
+    visit(data.geometry?.formula);
+    function windowFor(axis,values,critical=false) {
+      let limit=1;
+      for(const atom of atoms) {
+        const p=add(polynomial(atom[1],axis,values,budget),polynomial(atom[2],axis,values,budget),-1);
+        if(p.length<2)continue;
+        const bound=finite(1+Math.max(...p.slice(0,-1).map(c=>Math.abs(c/p.at(-1)))));
+        limit=Math.max(limit,bound);
+        if(critical) {
+          const derivative=p.slice(1).map((c,i)=>finite(c*(i+1)));
+          // Critical points seed off-origin components even when an axis misses them.
+          anchors[indices.findIndex(index=>coordinates[index]===axis)].push(...roots(p,-bound,bound,budget),...roots(derivative,-bound,bound,budget));
+        }
+      }
+      return limit;
+    }
+    const probes=values=>{
+      const sorted=[...new Set(values.filter(Number.isFinite))].sort((a,b)=>a-b);
+      return sorted.length<=7?sorted:Array.from({length:7},(_,i)=>sorted[Math.round(i*(sorted.length-1)/6)]);
+    };
+    try {
+      for(let axis=0;axis<indices.length;axis++) {
+        const values={...fixed};if(yi>=0)values[coordinates[indices[1-axis]]]=0;
+        windowFor(coordinates[indices[axis]],values,true);
+      }
+      for(let round=0;round<(yi<0?1:2);round++) for(let axis=0;axis<indices.length;axis++) {
+        const others=yi<0?[0]:probes([...anchors[1-axis],...points[1-axis]]);
+        for(const value of others) {
+          const values={...fixed};if(yi>=0)values[coordinates[indices[1-axis]]]=value;
+          const name=coordinates[indices[axis]],limit=windowFor(name,values);
+          const section=scan(data.geometry,name,values,-limit,limit,budget);
+          points[axis].push(...section.points.filter(point=>point.boundary).map(point=>point.x));
+        }
+      }
+    } catch { /* Retain sample hints or the neutral window when numerical fitting reaches a limit. */ }
+    function padded(values) {
+      values=values.filter(Number.isFinite);if(!values.length)return [-3,3];
+      const lo=Math.min(...values),hi=Math.max(...values),span=hi-lo;
+      const margin=span?Math.max(span*.15,Math.max(Math.abs(lo),Math.abs(hi))*Number.EPSILON*16):Math.max(1,Math.abs(lo)*1e-6);
+      const bounds=[lo-margin,hi+margin];
+      if(!bounds.every(Number.isFinite)||!(bounds[1]>bounds[0]))return [-3,3];
+      const rounded=bounds.map(value=>Number(value.toPrecision(8)));
+      return rounded[1]>rounded[0]?rounded:bounds;
+    }
+    const [lo,hi]=padded(points[0]),[ylo,yhi]=yi<0?[lo,hi]:padded(points[1]);
+    return {lo,hi,ylo,yhi};
   }
-  let result=null,t=key=>key,generation=0,currentView=null;
+  let result=null,t=key=>key,generation=0,sliceValues=new Map();
   const $=id=>document.getElementById(id);
   const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const label=(x,y,value)=>`<text x="${x}" y="${y}">${typeof value==='number'?globalThis.SemiZeroMath.svgNumber(value):escape(value)}</text>`;
   const line=(x1,y1,x2,y2,cls)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}"/>`;
   const dot=(x,y,on)=>`<circle cx="${x}" cy="${y}" r="3" class="${on?'plot-included':'plot-excluded'}"/>`;
-  function axes(lo,hi,xname,yname,ylo=lo,yhi=hi) {
+  function drawAxes(lo,hi,xname,yname,ylo=lo,yhi=hi) {
     let out='';
     for(let i=0;i<=6;i++) {
       const v=lo+(hi-lo)*i/6,x=48+464*i/6,y=294-264*i/6;
-      out+=line(x,30,x,294,'plot-grid')+label(x,315,Number(v.toPrecision(4)));
+      out+=line(x,yname?30:130,x,yname?294:190,'plot-grid')+label(x,yname?315:214,Number(v.toPrecision(4)));
       if(yname)out+=line(48,y,512,y,'plot-grid')+label(25,y+4,Number((ylo+(yhi-ylo)*i/6).toPrecision(4)));
     }
-    return out+label(505,335,xname)+(yname?label(25,17,yname):'');
+    return out+label(505,yname?335:238,xname)+(yname?label(25,17,yname):'');
+  }
+  function selectedAxes() {
+    const n=result?.freeVariables.length||0;
+    if(n===1) return {xi:0,yi:-1};
+    const x=$('plot-x').value,y=$('plot-y').value,xi=Number(x),yi=Number(y);
+    return n>1&&x!==''&&y!==''&&Number.isInteger(xi)&&Number.isInteger(yi)&&xi>=0&&yi>=0&&xi<n&&yi<n&&xi!==yi?{xi,yi}:null;
   }
   function sliceControls() {
-    const names=result.freeVariables,x=Number($('plot-x').value),y=names.length>1?Number($('plot-y').value):-1;
-    const container=$('plot-slices'),old=new Map(Array.from(container.querySelectorAll('input')).map(n=>[n.dataset.index,n.value]));
+    const container=$('plot-slices');
+    for(const input of container.querySelectorAll('input')) sliceValues.set(input.dataset.index,input.value);
     container.replaceChildren();
-    names.forEach((name,i)=>{
-      if(i===x||i===y)return;
+    const axes=selectedAxes();if(!axes)return;
+    result.freeVariables.forEach((name,i)=>{
+      if(i===axes.xi||i===axes.yi)return;
       const label=document.createElement('label'),input=document.createElement('input'),caption=document.createElement('span');
       caption.textContent=`${t('Slice coordinate')}: ${name}`;
-      input.type='number';input.step='any';input.value=old.get(String(i))||'0';input.dataset.index=String(i);
-      input.addEventListener('input',render);label.append(caption,input);container.append(label);
+      input.type='number';input.step='any';input.value=sliceValues.get(String(i))??'0';input.dataset.index=String(i);
+      input.addEventListener('input',()=>{fitView();return render();});label.append(caption,input);container.append(label);
     });
   }
+  function fitView() {
+    const axes=selectedAxes();if(!axes)return;
+    const fixed={};
+    for(const input of $('plot-slices').querySelectorAll('input')) {
+      if(!input.value||!Number.isFinite(Number(input.value)))return;
+      fixed[result.geometry.coordinates[Number(input.dataset.index)]]=Number(input.value);
+    }
+    const bounds=automaticBounds(result,axes,fixed);
+    for(const [id,value] of [['plot-min',bounds.lo],['plot-max',bounds.hi],['plot-y-min',bounds.ylo],['plot-y-max',bounds.yhi]])$(id).value=String(value);
+  }
   function show(next) {
-    generation++;currentView=null;result=next?.computed?next:null;
+    generation++;result=next?.computed?next:null;sliceValues=new Map();
     $('cad-map').hidden=!result?.cad?.cells?.length;
     globalThis.SemiZeroCellTree.setResult(result);
-    $('plot-inspect-rows').replaceChildren();$('plot-inspect-tree').replaceChildren();
-    $('visualization').hidden=!result;
+    $('visualization').hidden=!result?.freeVariables.length;
     if(!result)return;
     const names=result.freeVariables;
     for(const id of ['plot-x','plot-y']) {
       const select=$(id);select.replaceChildren();
+      if(names.length>2) {const option=document.createElement('option');option.value='';option.textContent=t('Choose a coordinate');select.append(option);}
       names.forEach((name,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=name;select.append(option);});
-      select.value=id==='plot-y'&&names.length>1?'1':'0';
+      select.value=names.length>2?'':id==='plot-y'&&names.length===2?'1':'0';
     }
     for(const id of ['plot-min','plot-y-min'])$(id).value='-3';
     for(const id of ['plot-max','plot-y-max'])$(id).value='3';
-    $('plot-probe-slider').value='500';$('plot-inspect-slider').value='500';
-    $('plot-slices').replaceChildren();sliceControls();render();
+    $('plot-slices').replaceChildren();sliceControls();fitView();render();
   }
   async function render() {
-    const current=++generation;currentView=null;if(!result)return;
-    $('plot-cursor').textContent='';$('plot-probe-overlay').innerHTML='';$('plot-probe').hidden=true;$('plot-inspection').hidden=true;
+    const current=++generation;if(!result)return;
+    $('plot-drawing').innerHTML='';$('solution-plot').hidden=true;
     renderCadMap();
     const names=result.freeVariables,n=names.length;
+    $('plot-settings').hidden=!n;
+    $('visualization').dataset.dimension=String(n);
+    $('solution-plot').setAttribute('viewBox',n===1?'0 80 560 200':'0 0 560 340');
     $('plot-controls').hidden=!n;$('plot-navigation').hidden=!n;
     for(const id of ['plot-y-control','plot-y-min-control','plot-y-max-control','plot-down','plot-up'])$(id).hidden=n<2;
-    if(!n) {
-      $('plot-drawing').innerHTML=`<circle cx="280" cy="155" r="68" class="${result.truth?'plot-true':'plot-false'}"/>`+label(280,166,t(result.truth?'True':'False'));
-      $('plot-status').textContent=t('Computed truth value');return;
+    if(!n) {$('plot-status').textContent='';return;}
+    for(const id of ['plot-x','plot-y']) if(n>2)$(id).children[0].textContent=t('Choose a coordinate');
+    for(const label of $('plot-slices').children) {
+      const [caption,input]=label.children;
+      caption.textContent=`${t('Slice coordinate')}: ${names[Number(input.dataset.index)]}`;
     }
-    $('plot-drawing').innerHTML='';
+    const axes=selectedAxes();
+    $('plot-navigation').hidden=!axes;
+    if(!axes) {$('plot-status').textContent=t('Select two different coordinates for the horizontal and vertical axes.');return;}
     try {
       if(!result.geometry)throw Error('missing');
       let bounds;
@@ -193,14 +259,14 @@ globalThis.SemiZeroVisuals = (() => {
         $('plot-status').textContent=t('Enter finite view bounds with minimum less than maximum.');return;
       }
       const {lo,hi,ylo,yhi}=bounds;
-      const xi=Number($('plot-x').value),yi=n>1?Number($('plot-y').value):-1;
+      const {xi,yi}=axes;
       const values={};
       for(const input of $('plot-slices').querySelectorAll('input')) {
         if(!input.value || !Number.isFinite(Number(input.value)))throw Error('slice');
         values[result.geometry.coordinates[Number(input.dataset.index)]]=Number(input.value);
       }
       const X=x=>48+464*(x-lo)/(hi-lo),Y=y=>294-264*(y-ylo)/(yhi-ylo);
-      let svg=axes(lo,hi,names[xi],n>1?names[yi]:null,ylo,yhi),body='';
+      let svg=drawAxes(lo,hi,names[xi],n>1?names[yi]:null,ylo,yhi),body='';
       const rows=n>1?180:1,budget={left:5000000};
       $('plot-status').textContent=t('Drawing the computed set...');
       // Sweep both directions so axis-parallel equality curves are visible.
@@ -224,8 +290,7 @@ globalThis.SemiZeroVisuals = (() => {
       if(n===1)svg+=line(48,162,512,162,'plot-axis');
       if(current!==generation)return;
       $('plot-drawing').innerHTML=svg+body;
-      currentView={...bounds,xi,yi,values:{...values},X,Y};
-      $('plot-probe').hidden=n<2;$('plot-inspection').hidden=false;drawProbe();
+      $('solution-plot').hidden=false;
       $('plot-status').textContent=t(n>2?'Numerical slice; other coordinates are fixed. This is not a projection.':'Numerical view; unmarked areas are not certified empty.');
     } catch {
       if(current!==generation)return;
@@ -246,91 +311,12 @@ globalThis.SemiZeroVisuals = (() => {
   }
   function navigate(scale,dx=0,dy=0,reset=false) {
     if(!result?.freeVariables.length)return;
+    if(reset) {fitView();render();return;}
     try {
-      const b=reset?{lo:-3,hi:3,ylo:-3,yhi:3}:moveBounds(readBounds(result.freeVariables.length),scale,dx,dy);
+      const b=moveBounds(readBounds(result.freeVariables.length),scale,dx,dy);
       for(const [id,value] of [['plot-min',b.lo],['plot-max',b.hi],['plot-y-min',b.ylo],['plot-y-max',b.yhi]])$(id).value=String(value);
       render();
     } catch {$('plot-status').textContent=t('Enter finite view bounds with minimum less than maximum.');}
-  }
-  function drawProbe() {
-    if(!currentView||!result)return;
-    $('plot-probe-overlay').innerHTML='';
-    if(result.freeVariables.length<2){drawInspection();return;}
-    const v=currentView,{lo,hi,ylo,yhi,xi,yi,X,Y}=v;
-    const value=ylo+(yhi-ylo)*Number($('plot-probe-slider').value)/1000;
-    globalThis.SemiZeroMath.render($('plot-probe-value'),`${globalThis.SemiZeroMath.identifier(result.freeVariables[yi])}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(value.toPrecision(6)))}`,{fallback:`${result.freeVariables[yi]} ≈ ${Number(value.toPrecision(6))}`});
-    try {
-      const values={...v.values,[result.geometry.coordinates[yi]]:value};
-      const data=scan(result.geometry,result.geometry.coordinates[xi],values,lo,hi);
-      $('plot-probe-overlay').innerHTML=line(48,Y(value),512,Y(value),'plot-probe-line');
-      let svg=line(48,28,512,28,'plot-axis');
-      for(const [a,b] of data.intervals)svg+=`<rect x="${X(a)}" y="24" width="${X(b)-X(a)}" height="8" class="plot-region"/>`;
-      for(const p of data.points)if(p.x!==lo&&p.x!==hi&&p.boundary)svg+=dot(X(p.x),28,p.included);
-      for(let i=0;i<=6;i++)svg+=label(48+464*i/6,55,Number((lo+(hi-lo)*i/6).toPrecision(4)));
-      $('plot-cross-drawing').innerHTML=svg;
-    } catch {$('plot-cross-drawing').innerHTML=label(280,35,t('Numerical cross-section unavailable.'));}
-    drawInspection();
-  }
-  function drawInspection() {
-    if(!currentView||!result||!$('plot-inspection').open)return;
-    const v=currentView,x=v.lo+(v.hi-v.lo)*Number($('plot-inspect-slider').value)/1000;
-    const values={...v.values};
-    if(v.yi>=0)values[result.geometry.coordinates[v.yi]]=v.ylo+(v.yhi-v.ylo)*Number($('plot-probe-slider').value)/1000;
-    const name=result.freeVariables[v.xi],names=Object.fromEntries(result.geometry.coordinates.map((key,i)=>[key,result.freeVariables[i]]));
-    globalThis.SemiZeroMath.render($('plot-inspect-value'),`${globalThis.SemiZeroMath.identifier(name)}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(x.toPrecision(6)))}`,{fallback:`${name} ≈ ${Number(x.toPrecision(6))}`});
-    const point={...values,[result.geometry.coordinates[v.xi]]:x};
-    globalThis.SemiZeroMath.render($('plot-inspect-point'),result.geometry.coordinates.map(key=>`${globalThis.SemiZeroMath.identifier(names[key])}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(point[key].toPrecision(6)))}`).join('\\quad '),{fallback:result.geometry.coordinates.map(key=>`${names[key]} ≈ ${Number(point[key].toPrecision(6))}`).join(' · ')});
-    $('plot-probe-overlay').innerHTML+=line(v.X(x),30,v.X(x),294,'plot-inspect-line');
-    const body=$('plot-inspect-rows'),tree=$('plot-inspect-tree');body.replaceChildren();tree.replaceChildren();
-    const state=truth=>truth===null?'Undetermined':truth?'True':'False';
-    const style=truth=>truth===null?'inspection-unknown':truth?'inspection-true':'inspection-false';
-    try {
-      const data=inspectFormula(result.geometry,result.geometry.coordinates[v.xi],values,x,names);
-      for(const row of data.rows) {
-        const tr=document.createElement('tr');
-        const comparison=document.createElement('td'),index=document.createElement('span'),formula=document.createElement('span');
-        comparison.className='inspection-source';index.className='comparison-number';index.textContent=`${row.index}. `;formula.className='inline-math';
-        globalThis.SemiZeroMath.render(formula,globalThis.SemiZeroMath.comparisonLatex(row.formula,names),{fallback:row.source});
-        comparison.append(index,formula);tr.append(comparison);
-        for(const [text,cls] of [[row.sign===null?t('Near zero'):row.sign<0?'−':'+',row.sign===null?'inspection-unknown':row.sign<0?'inspection-negative':'inspection-positive'],[t(state(row.truth)),style(row.truth)]]) {
-          const td=document.createElement('td');td.textContent=text;td.className=cls;tr.append(td);
-        }
-        body.append(tr);
-      }
-      function branch(node) {
-        const item=document.createElement('li'),heading=document.createElement('span');heading.className=style(node.truth);
-        const label=node.kind==='comparison'?t('Comparison {number}',{number:node.index}):node.kind==='constant'?t('Constant'):({and:'AND',or:'OR',not:'NOT',impl:'⇒',equiv:'⇔'}[node.kind]);
-        if(node.children.length) {
-          const operator=document.createElement('span'),value=document.createElement('span');operator.className='inline-math';
-          globalThis.SemiZeroMath.render(operator,{and:'\\land',or:'\\lor',not:'\\neg',impl:'\\Rightarrow',equiv:'\\Leftrightarrow'}[node.kind],{fallback:label});
-          value.textContent=` · ${t(state(node.truth))}`;heading.append(operator,value);
-        } else heading.textContent=`${label} · ${t(state(node.truth))}`;
-        item.append(heading);
-        if(node.children.length){const list=document.createElement('ul');node.children.forEach(child=>list.append(branch(child)));item.append(list);}
-        return item;
-      }
-      const list=document.createElement('ul');list.append(branch(data.tree));tree.append(list);
-      $('plot-inspect-status').textContent=t('Numerical formula value: {truth}',{truth:t(state(data.truth))});
-    } catch {$('plot-inspect-status').textContent=t('Numerical inspection unavailable at this point.');}
-  }
-  function plotCoordinate(px,py,bounds) {
-    if(px<48||px>512||py<30||py>294)return null;
-    return {x:bounds.lo+(bounds.hi-bounds.lo)*(px-48)/464,y:bounds.ylo+(bounds.yhi-bounds.ylo)*(294-py)/264};
-  }
-  function pointer(event,select=false) {
-    if(!currentView)return;
-    const svg=$('solution-plot'),matrix=svg.getScreenCTM();if(!matrix)return;
-    const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;
-    const local=point.matrixTransform(matrix.inverse()),coordinates=plotCoordinate(local.x,local.y,currentView);
-    if(!coordinates){$('plot-cursor').textContent='';return;}
-    const {xi,yi,ylo,yhi}=currentView;
-    const cursorLatex=`${globalThis.SemiZeroMath.identifier(result.freeVariables[xi])}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(coordinates.x.toPrecision(6)))}`+(yi<0?'':`\\quad ${globalThis.SemiZeroMath.identifier(result.freeVariables[yi])}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(coordinates.y.toPrecision(6)))}`);
-    globalThis.SemiZeroMath.render($('plot-cursor'),cursorLatex,{fallback:`${result.freeVariables[xi]} ≈ ${Number(coordinates.x.toPrecision(6))}`+(yi<0?'':` · ${result.freeVariables[yi]} ≈ ${Number(coordinates.y.toPrecision(6))}`)});
-    if(select){
-      $('plot-inspect-slider').value=String(Math.round(1000*(coordinates.x-currentView.lo)/(currentView.hi-currentView.lo)));
-      if(yi>=0)$('plot-probe-slider').value=String(Math.round(1000*(coordinates.y-ylo)/(yhi-ylo)));
-      drawProbe();
-    }
   }
   function renderCadMap() {
     globalThis.SemiZeroCellTree.render();
@@ -340,20 +326,11 @@ globalThis.SemiZeroVisuals = (() => {
     for(const id of ['plot-min','plot-max','plot-y-min','plot-y-max'])$(id).addEventListener('input',render);
     for(const id of ['plot-x','plot-y'])$(id).addEventListener('change',()=>{
       if(!result)return;
-      if(result.freeVariables.length>1 && $('plot-x').value===$('plot-y').value) {
-        $(id==='plot-x'?'plot-y':'plot-x').value=String((Number($(id).value)+1)%result.freeVariables.length);
-      }
-      sliceControls();render();
+      sliceControls();fitView();render();
     });
     for(const [id,scale,dx,dy] of [['plot-zoom-in',.5,0,0],['plot-zoom-out',2,0,0],['plot-left',1,-.25,0],['plot-right',1,.25,0],['plot-down',1,0,-.25],['plot-up',1,0,.25]])$(id).addEventListener('click',()=>navigate(scale,dx,dy));
     $('plot-reset').addEventListener('click',()=>navigate(1,0,0,true));
-    $('plot-probe-slider').addEventListener('input',drawProbe);
-    $('plot-inspect-slider').addEventListener('input',drawProbe);
-    $('plot-inspection').addEventListener('toggle',drawProbe);
-    $('solution-plot').addEventListener('pointermove',event=>pointer(event));
-    $('solution-plot').addEventListener('pointerleave',()=>{$('plot-cursor').textContent='';});
-    $('solution-plot').addEventListener('click',event=>pointer(event,true));
     $('cad-map').addEventListener('toggle',renderCadMap);
   }
-  return {mount,show,render,scan,roots,moveBounds,plotCoordinate,inspectFormula};
+  return {mount,show,render,scan,roots,moveBounds,automaticBounds};
 })();
