@@ -108,13 +108,52 @@ globalThis.SemiZeroCellTree = (() => {
   }
   const $=id=>document.getElementById(id);
   const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let result=null,model=null,expanded=new Set(['']),selected='',zoom=1,t=key=>key,tableStamp=null;
+  let result=null,model=null,expanded=new Set(['']),selected='',zoom=1,t=key=>key,tableStamp=null,hovered=null,focused=null,roots=new Map();
+  let formulaCells=[],fitPending=false;
   const state=value=>value===null||value===undefined?'Undetermined':value?'True':'False';
   function setResult(next) {
     if(next===result)return;
-    result=next;model=null;tableStamp=null;expanded=new Set(['']);selected='';zoom=1;
+    result=next;model=null;tableStamp=null;expanded=new Set(['']);selected='';zoom=1;hovered=focused=null;formulaCells=[];
+    roots=new Map((result?.cad?.boundaryRoots||[]).map(root=>[String(root[0]),root]));
     $('cad-cell-table').replaceChildren();$('cad-table-status').textContent='';
     $('cad-tree-drawing').innerHTML='';$('cad-cell-detail').replaceChildren();$('cad-tree-count').textContent='';
+    renderPreview();
+  }
+  function fitCellFormulas() {
+    const visible=formulaCells.map(entry=>({...entry,width:entry.button.clientWidth-4,height:entry.button.clientHeight-2}));
+    const candidates=[];
+    for(const entry of visible) {
+      const {formula,node,width,height}=entry;
+      if(!(width>0&&height>0)){formula.hidden=true;continue;}
+      const latex=intervalLatex(node.cell,roots,result.mapping||{});
+      if(!latex){formula.hidden=true;continue;}
+      formula.hidden=false;formula.style.visibility='hidden';
+      globalThis.SemiZeroMath.render(formula,latex);
+      candidates.push(entry);
+    }
+    const measurements=candidates.map(entry=>({...entry,size:entry.formula.getBoundingClientRect()}));
+    for(const {formula,width,height,size} of measurements) {
+      formula.hidden=!(size.width>0&&size.height>0&&size.width<=width&&size.height<=height);
+      formula.style.visibility='';
+    }
+  }
+  function scheduleFit() {
+    if(fitPending)return;
+    fitPending=true;
+    const fit=()=>{fitPending=false;fitCellFormulas();};
+    if(globalThis.requestAnimationFrame)globalThis.requestAnimationFrame(fit);else fit();
+  }
+  function renderPreview() {
+    const target=hovered||focused,node=target&&model?.nodes.get(target.id),formula=$('cad-cell-preview-formula');
+    $('cad-cell-preview-label').textContent='';$('cad-cell-preview-status').textContent='';
+    if(!node){formula.textContent=t('Hover over a cell or focus it to view its interval.');return;}
+    if(target.placeholder){formula.textContent=t('No recorded cell at this level');return;}
+    const variable=result.cad.variables[node.depth-1],coordinate=result.mapping?.[variable]?.name||variable;
+    $('cad-cell-preview-label').textContent=t('Depth {depth}: {coordinate}',{depth:node.depth,coordinate});
+    $('cad-cell-preview-status').textContent=t(state(node.cell.truth))+(node.cell.earlyTermination?` · ${t('Early termination')}`:'');
+    const bounds=intervalLatex(node.cell,roots,result.mapping||{});
+    if(bounds)globalThis.SemiZeroMath.render(formula,`${result.mapping?.[variable]?.latex||globalThis.SemiZeroMath.identifier(variable)}\\in ${bounds}`);
+    else formula.textContent=t('Exact bounds not recorded');
   }
   const termLatex=(term,mapping)=>globalThis.SemiZeroMath.termLatex(term,mapping);
   function detail() {
@@ -146,10 +185,10 @@ globalThis.SemiZeroCellTree = (() => {
   function renderTable() {
     const language=t('CAD cell table');
     if(tableStamp?.model===model&&tableStamp.selected===selected&&tableStamp.language===language)return;
-    const table=$('cad-cell-table'),levels=result.cad.variables,layout=layoutTable(model.root,levels.length),roots=new Map((result.cad.boundaryRoots||[]).map(root=>[String(root[0]),root]));
+    const table=$('cad-cell-table'),levels=result.cad.variables,layout=layoutTable(model.root,levels.length);
     $('cad-table-status').textContent='';
+    formulaCells=[];
     table.replaceChildren();table.setAttribute('aria-rowcount',String(layout.columns+1));table.setAttribute('aria-colcount',String(levels.length));
-    table.style.minWidth=`${levels.length*180}px`;
     const head=document.createElement('thead'),heading=document.createElement('tr'),body=document.createElement('tbody');
     heading.setAttribute('aria-rowindex','1');head.append(heading);
     const rows=Array.from({length:layout.columns},(_,index)=>{
@@ -166,35 +205,35 @@ globalThis.SemiZeroCellTree = (() => {
       const count=document.createElement('span');count.className='cad-cell-rowcount';count.textContent=t('Recorded cells: {count}',{count:entries.filter(entry=>!entry.placeholder).length});
       header.append(prefix,count);heading.append(header);
       for(const entry of entries) {
-        const node=entry.node,cell=document.createElement('td'),button=document.createElement('button'),symbol=document.createElement('span'),caption=document.createElement('span');
+        const node=entry.node,cell=document.createElement('td'),button=document.createElement('button');
         cell.className=entry.placeholder?'cad-table-gap':'cad-table-cell';cell.setAttribute('aria-colindex',String(index+1));cell.setAttribute('rowspan',String(entry.span));cell.setAttribute('aria-rowspan',String(entry.span));
         button.type='button';button.dataset.cellId=node.id;button.setAttribute('data-cell-id',node.id);
+        button.dataset.cellPlaceholder=String(entry.placeholder);button.setAttribute('data-cell-placeholder',String(entry.placeholder));
+        button.setAttribute('aria-describedby','cad-cell-preview-formula');
         const truth=t(state(node.cell.truth));
         const excluded=node.cell.truth===false;
         button.className=`cad-cell-button${entry.placeholder?'':excluded?' cad-excluded':' cad-kept'}${selected===node.id?' selected':ancestry.has(node.id)?' ancestor':''}${node.cell.earlyTermination?' early-termination':''}`;
         button.setAttribute('aria-pressed',String(selected===node.id));
         if(entry.placeholder) {
-          symbol.textContent=t(node.cell.earlyTermination?'Early termination':'Not lifted');
-          caption.textContent=t('No recorded cell at this level');
-          button.setAttribute('aria-label',`${t('Cell {cell}',{cell:node.id})} · ${symbol.textContent} · ${caption.textContent}`);
+          button.setAttribute('aria-label',`${t('Cell {cell}',{cell:node.id})} · ${t(node.cell.earlyTermination?'Early termination':'Not lifted')} · ${t('No recorded cell at this level')}`);
         } else {
-          symbol.className='cad-cell-interval inline-math';
-          const bounds=intervalLatex(node.cell,roots,result.mapping||{});
-          if(bounds)globalThis.SemiZeroMath.render(symbol,bounds);else symbol.textContent=t('Exact bounds not recorded');
-          caption.textContent=node.cell.earlyTermination?t('Early termination'):'';
-          button.setAttribute('aria-label',`${t('Cell {cell}: {truth}',{cell:node.id,truth})} · ${t(excluded?'Excluded':'Not excluded')}${caption.textContent?` · ${caption.textContent}`:''}`);
+          button.setAttribute('aria-label',`${t('Cell {cell}: {truth}',{cell:node.id,truth})} · ${t(excluded?'Excluded':'Not excluded')}${node.cell.earlyTermination?` · ${t('Early termination')}`:''}`);
+          const formula=document.createElement('span');formula.className='cad-cell-formula';formula.hidden=true;formula.setAttribute('aria-hidden','true');
+          button.append(formula);formulaCells.push({button,formula,node});
         }
-        caption.className='cad-cell-caption';button.title=button.getAttribute('aria-label');button.append(symbol,caption);cell.append(button);rows[entry.start].append(cell);
+        cell.append(button);rows[entry.start].append(cell);
       }
     });
     table.append(head,body);
     tableStamp={model,selected,language};
+    scheduleFit();
   }
   function render(focus=false) {
     if(!$('cad-map').open||!result?.cad?.cells?.length)return;
     try {
       if(!model)model=buildTree(result.cad.cells);
       renderTable();
+      renderPreview();
       const diagram=layoutTree(model.root,expanded),path=new Set();let ancestor=model.nodes.get(selected);
       while(ancestor){path.add(ancestor.id);ancestor=ancestor.parent;}
       let svg='';
@@ -219,6 +258,8 @@ globalThis.SemiZeroCellTree = (() => {
       if(focus)drawing.querySelector(`[data-cell-id="${selected}"]`)?.focus();
     } catch {
       tableStamp=null;
+      formulaCells=[];
+      hovered=focused=null;renderPreview();
       $('cad-cell-table').replaceChildren();$('cad-tree-drawing').innerHTML='';$('cad-cell-detail').replaceChildren();$('cad-tree-count').textContent=t('The recorded cell tree could not be displayed.');$('cad-table-status').textContent=t('The recorded cell tree could not be displayed.');
     }
   }
@@ -230,6 +271,18 @@ globalThis.SemiZeroCellTree = (() => {
   }
   function mount({t:translate}) {
     t=translate;
+    if(globalThis.ResizeObserver)new globalThis.ResizeObserver(scheduleFit).observe($('cad-cell-table'));
+    globalThis.addEventListener?.('resize',scheduleFit);
+    document.fonts?.ready.then(scheduleFit);
+    document.fonts?.addEventListener('loadingdone',scheduleFit);
+    const previewTarget=event=>{
+      const button=event.target.closest('[data-cell-id]');
+      return button&&model?.nodes.has(button.dataset.cellId)?{id:button.dataset.cellId,placeholder:button.dataset.cellPlaceholder==='true'}:null;
+    };
+    $('cad-cell-table').addEventListener('mouseover',event=>{hovered=previewTarget(event);renderPreview();});
+    $('cad-cell-table').addEventListener('mouseleave',()=>{hovered=null;renderPreview();});
+    $('cad-cell-table').addEventListener('focusin',event=>{focused=previewTarget(event);hovered=null;renderPreview();});
+    $('cad-cell-table').addEventListener('focusout',()=>{focused=null;renderPreview();});
     $('cad-cell-table').addEventListener('click',event=>{
       const node=event.target.closest('[data-cell-id]');if(!node||!model?.nodes.has(node.dataset.cellId))return;
       selected=node.dataset.cellId;render();
