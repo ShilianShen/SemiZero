@@ -39906,15 +39906,14 @@ globalThis.SemiZeroVisuals = (() => {
       return {x,included,boundary:(i>0&&accepted[i-1]!==included)||(i<accepted.length&&accepted[i]!==included)};
     })};
   }
-  function automaticBounds(data,{xi,yi},fixed={}) {
-    const coordinates=data.geometry?.coordinates||[],indices=yi<0?[xi]:[xi,yi],points=indices.map(()=>[]),anchors=indices.map(()=>[0]);
-    const budget={left:200000},atoms=[];
+  const viewAnalyses=new WeakMap();
+  function refineSamples(data) {
+    const budget={left:200000},sampleCache=new Map(),samples=[];
     function constant(term) {const p=polynomial(term,'',{},budget);if(p.length!==1)throw Error('constant');return p[0];}
-    // Refine sample certificates before using their points as viewport hints.
-    // Their isolating brackets can be much wider than the solution geometry.
-    const sampleCache=new Map();
+    // Certificates belong to an immutable solver result and can be reused across views.
     for(const cell of data.cad?.cells||[]) if(cell.truth===true) {
-      const values={};
+      if(budget.left<=0)break;
+      const values={};let complete=true;
       for(const [name,defining,lower,upper] of cell.samples||[]) {
         try {
           const key=JSON.stringify([name,defining,lower,upper,values]);
@@ -39924,15 +39923,31 @@ globalThis.SemiZeroVisuals = (() => {
             if(lo===hi)value=lo;
             else {
               const isolated=roots(polynomial(defining,name,values,budget),lo,hi,budget);
-              if(isolated.length!==1)break;
+              if(isolated.length!==1){complete=false;break;}
               value=isolated[0];
             }
             sampleCache.set(key,value);
           }
           values[name]=value;
-        } catch {break;}
+        } catch {complete=false;break;}
       }
-      const sameSlice=Object.entries(fixed).every(([name,value])=>!Object.hasOwn(values,name)||Math.abs(values[name]-value)<=Math.max(1e-8,Math.abs(value)*1e-12));
+      if(complete&&Object.keys(values).length)samples.push(values);
+    }
+    return samples;
+  }
+  function automaticBounds(data,{xi,yi},fixed={}) {
+    let analysis=viewAnalyses.get(data);
+    if(!analysis) {analysis={samples:refineSamples(data),fits:new Map()};viewAnalyses.set(data,analysis);}
+    const fixedEntries=Object.entries(fixed).sort(([a],[b])=>a.localeCompare(b));
+    const key=JSON.stringify([xi,yi,fixedEntries]);
+    if(analysis.fits.has(key)) {
+      const bounds=analysis.fits.get(key);analysis.fits.delete(key);analysis.fits.set(key,bounds);return {...bounds};
+    }
+    const coordinates=data.geometry?.coordinates||[],indices=yi<0?[xi]:[xi,yi],points=indices.map(()=>[]),anchors=indices.map(()=>[0]);
+    const budget={left:200000},atoms=[];
+    // Sample points guide a finite viewport; isolating brackets are not cell bounds.
+    for(const values of analysis.samples) {
+      const sameSlice=fixedEntries.every(([name,value])=>!Object.hasOwn(values,name)||Math.abs(values[name]-value)<=Math.max(1e-8,Math.abs(value)*1e-12));
       if(sameSlice)indices.forEach((index,axis)=>{if(Object.hasOwn(values,coordinates[index]))points[axis].push(values[coordinates[index]]);});
     }
     function visit(node) {
@@ -39985,9 +40000,11 @@ globalThis.SemiZeroVisuals = (() => {
       return rounded[1]>rounded[0]?rounded:bounds;
     }
     const [lo,hi]=padded(points[0]),[ylo,yhi]=yi<0?[lo,hi]:padded(points[1]);
-    return {lo,hi,ylo,yhi};
+    const bounds={lo,hi,ylo,yhi};
+    if(analysis.fits.size>=16)analysis.fits.delete(analysis.fits.keys().next().value);
+    analysis.fits.set(key,bounds);return {...bounds};
   }
-  let result=null,t=key=>key,generation=0,sliceValues=new Map();
+  let result=null,t=key=>key,generation=0,sliceValues=new Map(),lastDrawing=null;
   const $=id=>document.getElementById(id);
   const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const label=(x,y,value)=>`<text x="${x}" y="${y}">${typeof value==='number'?globalThis.SemiZeroMath.svgNumber(value):escape(value)}</text>`;
@@ -40032,7 +40049,7 @@ globalThis.SemiZeroVisuals = (() => {
     for(const [id,value] of [['plot-min',bounds.lo],['plot-max',bounds.hi],['plot-y-min',bounds.ylo],['plot-y-max',bounds.yhi]])$(id).value=String(value);
   }
   function show(next) {
-    generation++;result=next?.computed?next:null;sliceValues=new Map();
+    generation++;result=next?.computed?next:null;sliceValues=new Map();lastDrawing=null;
     $('cad-map').hidden=!result?.cad?.cells?.length;
     globalThis.SemiZeroCellTree.setResult(result);
     $('visualization').hidden=!result?.freeVariables.length;
@@ -40048,9 +40065,13 @@ globalThis.SemiZeroVisuals = (() => {
     for(const id of ['plot-max','plot-y-max'])$(id).value='3';
     $('plot-slices').replaceChildren();sliceControls();fitView();render();
   }
+  function clearPlot() {$('plot-drawing').innerHTML='';$('solution-plot').hidden=true;}
+  function revealPlot(n) {
+    $('solution-plot').hidden=false;
+    $('plot-status').textContent=t(n>2?'Numerical slice; other coordinates are fixed. This is not a projection.':'Numerical view; unmarked areas are not certified empty.');
+  }
   async function render() {
     const current=++generation;if(!result)return;
-    $('plot-drawing').innerHTML='';$('solution-plot').hidden=true;
     renderCadMap();
     const names=result.freeVariables,n=names.length;
     $('plot-settings').hidden=!n;
@@ -40058,7 +40079,7 @@ globalThis.SemiZeroVisuals = (() => {
     $('solution-plot').setAttribute('viewBox',n===1?'0 80 560 200':'0 0 560 340');
     $('plot-controls').hidden=!n;$('plot-navigation').hidden=!n;
     for(const id of ['plot-y-control','plot-y-min-control','plot-y-max-control','plot-down','plot-up'])$(id).hidden=n<2;
-    if(!n) {$('plot-status').textContent='';return;}
+    if(!n) {clearPlot();$('plot-status').textContent='';return;}
     for(const id of ['plot-x','plot-y']) if(n>2)$(id).children[0].textContent=t('Choose a coordinate');
     for(const label of $('plot-slices').children) {
       const [caption,input]=label.children;
@@ -40066,12 +40087,12 @@ globalThis.SemiZeroVisuals = (() => {
     }
     const axes=selectedAxes();
     $('plot-navigation').hidden=!axes;
-    if(!axes) {$('plot-status').textContent=t('Select two different coordinates for the horizontal and vertical axes.');return;}
+    if(!axes) {clearPlot();$('plot-status').textContent=t('Select two different coordinates for the horizontal and vertical axes.');return;}
     try {
       if(!result.geometry)throw Error('missing');
       let bounds;
       try {bounds=readBounds(n);} catch {
-        $('plot-status').textContent=t('Enter finite view bounds with minimum less than maximum.');return;
+        clearPlot();$('plot-status').textContent=t('Enter finite view bounds with minimum less than maximum.');return;
       }
       const {lo,hi,ylo,yhi}=bounds;
       const {xi,yi}=axes;
@@ -40080,6 +40101,13 @@ globalThis.SemiZeroVisuals = (() => {
         if(!input.value || !Number.isFinite(Number(input.value)))throw Error('slice');
         values[result.geometry.coordinates[Number(input.dataset.index)]]=Number(input.value);
       }
+      const key=JSON.stringify([xi,yi,lo,hi,ylo,yhi,Object.entries(values)]);
+      const drawing=$('plot-drawing');
+      if(lastDrawing?.geometry===result.geometry&&lastDrawing.key===key) {
+        if(drawing.innerHTML!==lastDrawing.dom) {drawing.innerHTML=lastDrawing.markup;lastDrawing.dom=drawing.innerHTML;}
+        revealPlot(n);return;
+      }
+      clearPlot();
       const X=x=>48+464*(x-lo)/(hi-lo),Y=y=>294-264*(y-ylo)/(yhi-ylo);
       let svg=drawAxes(lo,hi,names[xi],n>1?names[yi]:null,ylo,yhi),body='';
       const rows=n>1?180:1,budget={left:5000000};
@@ -40104,12 +40132,14 @@ globalThis.SemiZeroVisuals = (() => {
       }
       if(n===1)svg+=line(48,162,512,162,'plot-axis');
       if(current!==generation)return;
-      $('plot-drawing').innerHTML=svg+body;
-      $('solution-plot').hidden=false;
-      $('plot-status').textContent=t(n>2?'Numerical slice; other coordinates are fixed. This is not a projection.':'Numerical view; unmarked areas are not certified empty.');
+      const markup=svg+body;drawing.innerHTML=markup;
+      const dom=drawing.innerHTML;
+      // Retain at most one drawing, with a 1 MiB combined string budget.
+      lastDrawing=2*(key.length+markup.length+dom.length)<=1048576?{geometry:result.geometry,key,markup,dom}:null;
+      revealPlot(n);
     } catch {
       if(current!==generation)return;
-      $('plot-drawing').innerHTML='';$('plot-status').textContent=t('Numerical view unavailable at these settings. The exact result remains valid.');
+      clearPlot();$('plot-status').textContent=t('Numerical view unavailable at these settings. The exact result remains valid.');
     }
   }
   function readBounds(n) {

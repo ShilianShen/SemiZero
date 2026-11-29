@@ -38,6 +38,21 @@ assert.ok(fittedSlice.lo<-Math.sqrt(3)&&fittedSlice.hi>Math.sqrt(3)&&fittedSlice
 for(const formula of ['true','false']) assert.deepEqual(JSON.parse(JSON.stringify(automatic(sampleData(formula),{xi:0,yi:-1}))),{lo:-3,hi:3,ylo:-3,yhi:3});
 const certifiedPoint=sampleData(['equal','u','1000000']);certifiedPoint.cad={cells:[{truth:true,samples:[['u',['difference','u','1000000'],'-1000001','1000001']]}]};
 assert.ok(automatic(certifiedPoint,{xi:0,yi:-1}).lo>999000,'CAD sample certificates can anchor the numerical window');
+let sampleReads=0,formulaReads=0;
+const cachedGeometry={coordinates:['u']};
+Object.defineProperty(cachedGeometry,'formula',{get(){formulaReads++;return ['equal','u','1000000'];}});
+const reusable={geometry:cachedGeometry};
+Object.defineProperty(reusable,'cad',{get(){sampleReads++;return certifiedPoint.cad;}});
+const fitted=automatic(reusable,{xi:0,yi:-1}),readsAfterFit=formulaReads;
+const expectedLo=fitted.lo;fitted.lo=0;
+assert.equal(automatic(reusable,{xi:0,yi:-1}).lo,expectedLo,'Callers cannot mutate the cached fitted window');
+assert.equal(formulaReads,readsAfterFit,'An identical fitted view does not repeat numerical searches');
+automatic(reusable,{xi:0,yi:-1},{v:1});
+assert.equal(sampleReads,1,'Changing a slice reuses the refined CAD samples');
+assert.ok(formulaReads>readsAfterFit,'Different fixed coordinates trigger a fresh boundary search');
+const partialSample=sampleData('true',['u','v']);
+partialSample.cad={cells:[{truth:true,samples:[['u','u','1000000','1000000'],['v',['unsupported','v'],'-1','1']]}]};
+assert.deepEqual(JSON.parse(JSON.stringify(automatic(partialSample,{xi:0,yi:1}))),{lo:-3,hi:3,ylo:-3,yhi:3},'A partially decoded certificate cannot shift the viewport');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 assert.ok(html.includes(fs.readFileSync(path.join(root,'web/ui/visuals.js'),'utf8')));
 assert.ok(!html.includes('data-visual="roots"'),'Preset gallery removed');
@@ -105,7 +120,8 @@ class Element {
  getAttribute(key){return this[key];}
 }
 const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
-const ui={document:{getElementById:node,createElement:()=>new Element()},setTimeout};vm.createContext(ui);
+let drawingYields=0;
+const ui={document:{getElementById:node,createElement:()=>new Element()},setTimeout:(callback,delay)=>{drawingYields++;return setTimeout(callback,delay);}};vm.createContext(ui);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),ui);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/cell-tree.js'),'utf8'),ui);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/visuals.js'),'utf8'),ui);
@@ -166,7 +182,15 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/ui/visuals.js'),'utf8'),ui);
  await view.render();
  const initial={lo:Number(node('plot-min').value),hi:Number(node('plot-max').value),ylo:Number(node('plot-y-min').value),yhi:Number(node('plot-y-max').value)};
  assert.ok(initial.lo<-1&&initial.hi>1&&initial.ylo<-1&&initial.yhi>1,'Both axes receive fitted bounds');
+ const completedDrawing=node('plot-drawing').innerHTML,yieldsAfterDrawing=drawingYields;
+ lang='ja';await view.render();
+ assert.equal(drawingYields,yieldsAfterDrawing,'Changing locale reuses the completed geometry without sweeping again');
+ assert.equal(node('plot-drawing').innerHTML,completedDrawing);assert.match(node('plot-status').textContent,/^ja:/);
+ node('plot-drawing').innerHTML='';await view.render();
+ assert.equal(node('plot-drawing').innerHTML,completedDrawing,'Cleared drawing nodes recover from cached markup');
+ assert.equal(drawingYields,yieldsAfterDrawing,'Restoring a cleared drawing does not repeat root searches');
  node('plot-y-min').value='-1';node('plot-y-max').value='1';await view.render();
+ assert.ok(drawingYields>yieldsAfterDrawing,'Changing view bounds recomputes the geometry');
  assert.equal(node('plot-y-min').value,'-1','Rendering preserves manually adjusted bounds');
  node('plot-zoom-in').handlers.click();await view.render();
  assert.equal(Number(node('plot-min').value),initial.lo/2);assert.equal(Number(node('plot-max').value),initial.hi/2);assert.equal(node('plot-y-min').value,'-0.5');
