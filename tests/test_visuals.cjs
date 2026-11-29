@@ -95,12 +95,13 @@ function solve(formula,parameters='') {return new Promise((resolve,reject)=>{
 
 // Exercise the real UI renderer and controls with a minimal DOM.
 class Element {
- constructor(){this.children=[];this.dataset={};this.value='';this.textContent='';this.hidden=false;this.handlers={};}
+ constructor(){this.children=[];this.dataset={};this.style={};this.value='';this.textContent='';this.hidden=false;this.handlers={};}
  append(...nodes){this.children.push(...nodes);}
  replaceChildren(...nodes){this.children=nodes;}
  querySelectorAll(tag){return this.children.flatMap(n=>[...(n.type==='number'&&tag==='input'?[n]:[]),...n.querySelectorAll(tag)]);}
  addEventListener(type,handler){this.handlers[type]=handler;}
  setAttribute(key,value){this[key]=value;}
+ getAttribute(key){return this[key];}
 }
 const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
 const ui={document:{getElementById:node,createElement:()=>new Element()},setTimeout};vm.createContext(ui);

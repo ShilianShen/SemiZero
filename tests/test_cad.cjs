@@ -19,6 +19,7 @@ const worker=new Worker(`
 const rendering={};vm.createContext(rendering);
 const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g));
 vm.runInContext(scripts[0][1],rendering);vm.runInContext(scripts[1][1],rendering);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/cell-tree.js'),'utf8'),rendering);
 let cases=0,formulas=0;
 function request(data,preview=false) {
  return new Promise((resolve,reject)=>{
@@ -133,6 +134,13 @@ async function sentence(formula,truth,parameters='') {
   }
   const annulus=await solve('(x^2+y^2 >= 1) and (x^2+y^2 <= 4)');
   assert.deepEqual(annulus.cad.visitedCounts,[9,39]);
+  const cellModel=rendering.SemiZeroCellTree.buildTree(annulus.cad.cells);
+  const cellTable=rendering.SemiZeroCellTree.layoutTable(cellModel.root,annulus.cad.variables.length);
+  assert.equal(cellTable.columns,41);
+  assert.deepEqual(Array.from(cellTable.rows[0],entry=>entry.span),[1,3,5,7,9,7,5,3,1]);
+  assert.deepEqual(Array.from(cellTable.rows[0],entry=>entry.node.id),annulus.cad.cells.filter(cell=>cell.depth===1).map(cell=>cell.id),'Columns retain exported stack order');
+  assert.equal(cellTable.rows[1].filter(entry=>!entry.placeholder).length,39);
+  assert.equal(cellTable.rows[1].filter(entry=>entry.placeholder).length,2,'The two exterior slots are placeholders, not extra generated cells');
   assert.deepEqual(annulus.cad.levelStats[1],{level:2,recorded:39,base:9,expanded:7,early:2,unexpanded:0});
   const early=annulus.cad.cells.filter(cell=>cell.earlyTermination);
   assert.equal(early.length,2);assert.ok(early.every(cell=>cell.depth===1&&cell.truth===false));

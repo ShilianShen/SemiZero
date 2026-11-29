@@ -1304,6 +1304,9 @@ html:lang(ja) body{font-family:Arial,"Hiragino Sans","Yu Gothic",Meiryo,sans-ser
 
 /* A known-truth leaf below the final coordinate is an early-ended branch. */
 .cad-tree-node.early-termination rect{stroke-dasharray:4 3}.cad-early-legend:before{background:transparent!important;border:1px dashed #edc881;width:14px!important}.cad-legend{flex-wrap:wrap}.steps .cell-count-note{font-size:11px;color:#d6c8a8;margin:6px 0 10px;border-left:2px solid #776747;padding-left:10px}
+
+/* Each row uses the same leaf-slot proportions, including unlifted placeholders. */
+.cad-cell-table{width:100%;margin:16px 0;border:1px solid var(--line);background:#111214}.cad-cell-row{display:flex;align-items:stretch}.cad-cell-rowhead{flex:0 0 128px;padding:12px;border:1px solid var(--line);background:#202328;display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0}.cad-cell-rowhead .inline-math{line-height:1.8}.cad-cell-rowcount{font-size:10px;line-height:1.6;color:var(--muted)}.cad-cell-rowbody{display:flex;flex:1;min-width:0}.cad-table-cell,.cad-table-gap{min-width:0;border:1px solid var(--line);display:flex;padding:3px}.cad-cell-button{width:100%;min-height:82px;border:1px solid transparent;background:#1a1e23;color:var(--cell-color);padding:9px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;overflow-wrap:anywhere;font-size:11px}.cad-cell-button:hover{background:#2a2e35}.cad-cell-button.ancestor{border-color:#8d7f56;background:#28271f}.cad-cell-button.selected{border-color:#edc881;box-shadow:inset 0 0 0 1px #edc881;background:#302b20}.cad-cell-button.early-termination{border-style:dashed}.cad-cell-button .cad-cell-symbol{font:16px "KaTeX_Main",Georgia,serif;color:var(--white);max-width:100%}.cad-cell-symbol sub{font-size:10px;font-style:normal;overflow-wrap:anywhere}.cad-cell-caption{font-size:9px;color:var(--muted);line-height:1.7}.cad-table-gap{background:repeating-linear-gradient(135deg,#181a1e 0,#181a1e 5px,#25282d 5px,#25282d 6px)}.cad-table-gap .cad-cell-button{background:transparent;color:var(--muted);font-size:10px}.cad-tree-view{margin:18px 0 0}.cad-tree-view>summary{font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1413,14 +1416,19 @@ html:lang(ja) body{font-family:Arial,"Hiragino Sans","Yu Gothic",Meiryo,sans-ser
             <p id="plot-status" role="status"></p>
           </section>
           <details id="cad-map" class="cad-map" hidden>
-            <summary data-i18n="CAD cell tree">CAD cell tree</summary>
-            <p class="visualization-note" data-i18n="Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.">Edges connect recorded cells to their parent cells. Levels follow the backend coordinate order, including auxiliary coordinates. Partial CAD may end a branch early; unvisited cells are not shown.</p>
+            <summary data-i18n="CAD cell table">CAD cell table</summary>
+            <p class="visualization-note" data-i18n="Rows follow the real-root isolation order: (x), (x,y), and so on. Each upper cell spans its recorded descendants below. Lower cells decompose the cylinder over their parent; widths show hierarchy, not geometric size.">Rows follow the real-root isolation order: (x), (x,y), and so on. Each upper cell spans its recorded descendants below. Lower cells decompose the cylinder over their parent; widths show hierarchy, not geometric size.</p>
             <div class="cad-legend"><span class="cad-yes" data-i18n="True">True</span><span class="cad-no" data-i18n="False">False</span><span class="cad-unknown" data-i18n="Undetermined">Undetermined</span><span class="cad-early-legend" data-i18n="Early termination">Early termination</span></div>
             <div id="cad-map-body">
+              <p class="visualization-note" data-i18n="Select a cell to inspect its data. Hatched slots mark levels with no recorded cell; they are not additional cells and are excluded from counts.">Select a cell to inspect its data. Hatched slots mark levels with no recorded cell; they are not additional cells and are excluded from counts.</p>
+              <p id="cad-table-status" class="visualization-note" role="status"></p>
+              <div id="cad-cell-table" class="cad-cell-table" role="table" aria-label="CAD cell table" data-i18n-aria-label="CAD cell table"></div>
+              <details id="cad-tree-view" class="cad-tree-view"><summary data-i18n="CAD cell tree">CAD cell tree</summary>
               <div class="cad-tree-toolbar"><button type="button" id="cad-tree-expand" data-i18n="Expand all cells">Expand all cells</button><button type="button" id="cad-tree-collapse" data-i18n="Collapse branches">Collapse branches</button><button type="button" id="cad-tree-zoom-out" aria-label="Zoom out" data-i18n-aria-label="Zoom out">−</button><output id="cad-tree-zoom-value">100%</output><button type="button" id="cad-tree-zoom-in" aria-label="Zoom in" data-i18n-aria-label="Zoom in">+</button></div>
               <p id="cad-tree-count" class="visualization-note" role="status"></p>
               <p class="visualization-note" data-i18n="Select a cell to inspect its data and toggle its children. Enter or Space also selects a focused node.">Select a cell to inspect its data and toggle its children. Enter or Space also selects a focused node.</p>
               <div id="cad-tree-container" class="cad-tree-container" role="region" aria-label="CAD cell tree" data-i18n-aria-label="CAD cell tree"><svg id="cad-tree-drawing" aria-label="CAD cell tree" data-i18n-aria-label="CAD cell tree" role="group"></svg></div>
+              </details>
               <div id="cad-cell-detail" class="cad-cell-detail" aria-live="polite"></div>
             </div>
           </details>
@@ -1439,6 +1447,12 @@ html:lang(ja) body{font-family:Arial,"Hiragino Sans","Yu Gothic",Meiryo,sans-ser
 globalThis.SemiZeroI18n = (() => {
   'use strict';
   const chinese = {
+  "CAD cell table": "CAD \u80de\u8154\u8868",
+  "Rows follow the real-root isolation order: (x), (x,y), and so on. Each upper cell spans its recorded descendants below. Lower cells decompose the cylinder over their parent; widths show hierarchy, not geometric size.": "\u5404\u884c\u9075\u5faa\u5b9e\u6839\u9694\u79bb\u987a\u5e8f\uff1a(x)\u3001(x,y) \u7b49\u3002\u4e0a\u5c42\u80de\u8154\u6a2a\u8de8\u5176\u4e0b\u65b9\u5df2\u8bb0\u5f55\u7684\u540e\u4ee3\u80de\u8154\u3002\u4e0b\u5c42\u80de\u8154\u5212\u5206\u7236\u80de\u8154\u4e0a\u65b9\u7684\u67f1\u4f53\uff1b\u5bbd\u5ea6\u8868\u793a\u5c42\u7ea7\u5173\u7cfb\uff0c\u4e0d\u8868\u793a\u51e0\u4f55\u5927\u5c0f\u3002",
+  "Select a cell to inspect its data. Hatched slots mark levels with no recorded cell; they are not additional cells and are excluded from counts.": "\u9009\u62e9\u80de\u8154\u53ef\u67e5\u770b\u6570\u636e\u3002\u659c\u7ebf\u683c\u8868\u793a\u8be5\u5c42\u6ca1\u6709\u8bb0\u5f55\u80de\u8154\uff1b\u5b83\u4eec\u4e0d\u662f\u989d\u5916\u80de\u8154\uff0c\u4e0d\u8ba1\u5165\u6570\u91cf\u3002",
+  "Recorded cells: {count}": "\u5df2\u8bb0\u5f55\u80de\u8154\uff1a{count}",
+  "Not lifted": "\u672a\u63d0\u5347",
+  "No recorded cell at this level": "\u672c\u5c42\u65e0\u5df2\u8bb0\u5f55\u80de\u8154",
   "Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.": "\u7edf\u8ba1\u672c\u6b21\u90e8\u5206 CAD \u5df2\u8bb0\u5f55\u7684\u80de\u8154\uff0c\u4e0d\u8868\u793a\u5b8c\u6574\u63d0\u5347\u540e\u7684\u80de\u8154\u603b\u6570\u3002",
   "Recorded cells: {count}. Of {base} recorded base cells, {expanded} have children at this level, {early} end early with known truth, and {unexpanded} have no recorded children with undetermined truth.": "\u5df2\u8bb0\u5f55\u80de\u8154\uff1a{count}\u3002\u5728\u5df2\u8bb0\u5f55\u7684 {base} \u4e2a\u57fa\u80de\u8154\u4e2d\uff0c{expanded} \u4e2a\u5728\u672c\u5c42\u6709\u5b50\u80de\u8154\uff0c{early} \u4e2a\u56e0\u771f\u503c\u786e\u5b9a\u800c\u63d0\u524d\u7ec8\u6b62\uff0c{unexpanded} \u4e2a\u6ca1\u6709\u8bb0\u5f55\u5b50\u80de\u8154\u4e14\u771f\u503c\u672a\u786e\u5b9a\u3002",
   "Early termination": "\u63d0\u524d\u7ec8\u6b62",
@@ -1717,6 +1731,12 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u4f7f\u7528 and\u3001or\u3001not\u3001-> \u6216 =>\u3001<->\uff1b\u91cf\u8bcd\u5199\u4f5c exists y: (...) \u6216 forall y: (...)\u3002"
 };
   const german = {
+  "CAD cell table": "CAD-Zelltabelle",
+  "Rows follow the real-root isolation order: (x), (x,y), and so on. Each upper cell spans its recorded descendants below. Lower cells decompose the cylinder over their parent; widths show hierarchy, not geometric size.": "Die Zeilen folgen der Reihenfolge der reellen Nullstellenisolation: (x), (x,y) usw. Jede obere Zelle \u00fcberspannt ihre aufgezeichneten Nachkommen. Untere Zellen zerlegen den Zylinder \u00fcber ihrer Elternzelle; die Breite zeigt Hierarchie, keine geometrische Gr\u00f6\u00dfe.",
+  "Select a cell to inspect its data. Hatched slots mark levels with no recorded cell; they are not additional cells and are excluded from counts.": "W\u00e4hlen Sie eine Zelle, um ihre Daten zu pr\u00fcfen. Schraffierte Felder markieren Ebenen ohne aufgezeichnete Zelle; sie sind keine zus\u00e4tzlichen Zellen und werden nicht mitgez\u00e4hlt.",
+  "Recorded cells: {count}": "Aufgezeichnete Zellen: {count}",
+  "Not lifted": "Nicht angehoben",
+  "No recorded cell at this level": "Keine aufgezeichnete Zelle auf dieser Ebene",
   "Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.": "Gez\u00e4hlt werden die aufgezeichneten Zellen dieser partiellen CAD, nicht die Zellen einer vollst\u00e4ndig angehobenen Zerlegung.",
   "Recorded cells: {count}. Of {base} recorded base cells, {expanded} have children at this level, {early} end early with known truth, and {unexpanded} have no recorded children with undetermined truth.": "Aufgezeichnete Zellen: {count}. Von {base} aufgezeichneten Basiszellen haben {expanded} Kinder auf dieser Ebene; {early} enden vorzeitig mit bekanntem Wahrheitswert; {unexpanded} haben keine aufgezeichneten Kinder und einen unbestimmten Wahrheitswert.",
   "Early termination": "Vorzeitig beendet",
@@ -1995,6 +2015,12 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u0056\u0065\u0072\u0077\u0065\u006e\u0064\u0065\u006e\u0020\u0053\u0069\u0065\u0020\u0061\u006e\u0064\u002c\u0020\u006f\u0072\u002c\u0020\u006e\u006f\u0074\u002c\u0020\u002d\u003e\u0020\u006f\u0064\u0065\u0072\u0020\u003d\u003e\u002c\u0020\u003c\u002d\u003e\u003b\u0020\u0073\u0063\u0068\u0072\u0065\u0069\u0062\u0065\u006e\u0020\u0053\u0069\u0065\u0020\u0051\u0075\u0061\u006e\u0074\u006f\u0072\u0065\u006e\u0020\u0061\u006c\u0073\u0020\u0065\u0078\u0069\u0073\u0074\u0073\u0020\u0079\u003a\u0020\u0028\u002e\u002e\u002e\u0029\u0020\u006f\u0064\u0065\u0072\u0020\u0066\u006f\u0072\u0061\u006c\u006c\u0020\u0079\u003a\u0020\u0028\u002e\u002e\u002e\u0029\u002e"
 };
   const russian = {
+  "CAD cell table": "\u0422\u0430\u0431\u043b\u0438\u0446\u0430 \u044f\u0447\u0435\u0435\u043a CAD",
+  "Rows follow the real-root isolation order: (x), (x,y), and so on. Each upper cell spans its recorded descendants below. Lower cells decompose the cylinder over their parent; widths show hierarchy, not geometric size.": "\u0421\u0442\u0440\u043e\u043a\u0438 \u0441\u043b\u0435\u0434\u0443\u044e\u0442 \u043f\u043e\u0440\u044f\u0434\u043a\u0443 \u0438\u0437\u043e\u043b\u044f\u0446\u0438\u0438 \u0432\u0435\u0449\u0435\u0441\u0442\u0432\u0435\u043d\u043d\u044b\u0445 \u043a\u043e\u0440\u043d\u0435\u0439: (x), (x,y) \u0438 \u0434\u0430\u043b\u0435\u0435. \u0412\u0435\u0440\u0445\u043d\u044f\u044f \u044f\u0447\u0435\u0439\u043a\u0430 \u043e\u0445\u0432\u0430\u0442\u044b\u0432\u0430\u0435\u0442 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043d\u044b\u0445 \u043f\u043e\u0442\u043e\u043c\u043a\u043e\u0432 \u043f\u043e\u0434 \u043d\u0435\u0439. \u041d\u0438\u0436\u043d\u0438\u0435 \u044f\u0447\u0435\u0439\u043a\u0438 \u0440\u0430\u0437\u0431\u0438\u0432\u0430\u044e\u0442 \u0446\u0438\u043b\u0438\u043d\u0434\u0440 \u043d\u0430\u0434 \u0440\u043e\u0434\u0438\u0442\u0435\u043b\u044c\u0441\u043a\u043e\u0439; \u0448\u0438\u0440\u0438\u043d\u0430 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0438\u0435\u0440\u0430\u0440\u0445\u0438\u044e, \u0430 \u043d\u0435 \u0433\u0435\u043e\u043c\u0435\u0442\u0440\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0440\u0430\u0437\u043c\u0435\u0440.",
+  "Select a cell to inspect its data. Hatched slots mark levels with no recorded cell; they are not additional cells and are excluded from counts.": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u044f\u0447\u0435\u0439\u043a\u0443 \u0434\u043b\u044f \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440\u0430 \u0434\u0430\u043d\u043d\u044b\u0445. \u0428\u0442\u0440\u0438\u0445\u043e\u0432\u043a\u0430 \u043e\u0442\u043c\u0435\u0447\u0430\u0435\u0442 \u0443\u0440\u043e\u0432\u043d\u0438 \u0431\u0435\u0437 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043d\u043e\u0439 \u044f\u0447\u0435\u0439\u043a\u0438; \u044d\u0442\u043e \u043d\u0435 \u0434\u043e\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c\u043d\u044b\u0435 \u044f\u0447\u0435\u0439\u043a\u0438, \u0438 \u0432 \u043f\u043e\u0434\u0441\u0447\u0451\u0442 \u043e\u043d\u0438 \u043d\u0435 \u0432\u0445\u043e\u0434\u044f\u0442.",
+  "Recorded cells: {count}": "\u0417\u0430\u043f\u0438\u0441\u0430\u043d\u043e \u044f\u0447\u0435\u0435\u043a: {count}",
+  "Not lifted": "\u041f\u043e\u0434\u043d\u044f\u0442\u0438\u0435 \u043d\u0435 \u0432\u044b\u043f\u043e\u043b\u043d\u0435\u043d\u043e",
+  "No recorded cell at this level": "\u041d\u0430 \u044d\u0442\u043e\u043c \u0443\u0440\u043e\u0432\u043d\u0435 \u044f\u0447\u0435\u0439\u043a\u0430 \u043d\u0435 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u0430",
   "Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.": "\u041f\u043e\u0434\u0441\u0447\u0438\u0442\u0430\u043d\u044b \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043d\u044b\u0435 \u044f\u0447\u0435\u0439\u043a\u0438 \u044d\u0442\u043e\u0439 \u0447\u0430\u0441\u0442\u0438\u0447\u043d\u043e\u0439 CAD, \u0430 \u043d\u0435 \u044f\u0447\u0435\u0439\u043a\u0438 \u043f\u043e\u0441\u043b\u0435 \u043f\u043e\u043b\u043d\u043e\u0433\u043e \u043f\u043e\u0434\u043d\u044f\u0442\u0438\u044f.",
   "Recorded cells: {count}. Of {base} recorded base cells, {expanded} have children at this level, {early} end early with known truth, and {unexpanded} have no recorded children with undetermined truth.": "\u0417\u0430\u043f\u0438\u0441\u0430\u043d\u043e \u044f\u0447\u0435\u0435\u043a: {count}. \u0418\u0437 {base} \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043d\u044b\u0445 \u0431\u0430\u0437\u043e\u0432\u044b\u0445 \u044f\u0447\u0435\u0435\u043a \u0443 {expanded} \u0435\u0441\u0442\u044c \u0434\u043e\u0447\u0435\u0440\u043d\u0438\u0435 \u044f\u0447\u0435\u0439\u043a\u0438 \u043d\u0430 \u044d\u0442\u043e\u043c \u0443\u0440\u043e\u0432\u043d\u0435, {early} \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u044b \u0434\u043e\u0441\u0440\u043e\u0447\u043d\u043e \u0441 \u0438\u0437\u0432\u0435\u0441\u0442\u043d\u043e\u0439 \u0438\u0441\u0442\u0438\u043d\u043d\u043e\u0441\u0442\u044c\u044e, \u0430 \u0443 {unexpanded} \u043d\u0435\u0442 \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043d\u044b\u0445 \u0434\u0435\u0442\u0435\u0439 \u0438 \u0438\u0441\u0442\u0438\u043d\u043d\u043e\u0441\u0442\u044c \u043d\u0435 \u043e\u043f\u0440\u0435\u0434\u0435\u043b\u0435\u043d\u0430.",
   "Early termination": "\u0414\u043e\u0441\u0440\u043e\u0447\u043d\u043e\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0438\u0435",
@@ -2273,6 +2299,12 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 and, or, not, -> \u0438\u043b\u0438 =>, <->; \u0437\u0430\u043f\u0438\u0441\u044b\u0432\u0430\u0439\u0442\u0435 \u043a\u0432\u0430\u043d\u0442\u043e\u0440\u044b \u043a\u0430\u043a exists y: (...) \u0438\u043b\u0438 forall y: (...)."
 };
   const japanese = {
+  "CAD cell table": "CAD \u30bb\u30eb\u8868",
+  "Rows follow the real-root isolation order: (x), (x,y), and so on. Each upper cell spans its recorded descendants below. Lower cells decompose the cylinder over their parent; widths show hierarchy, not geometric size.": "\u884c\u306f\u5b9f\u6839\u306e\u5206\u96e2\u9806\u5e8f\u306b\u5f93\u3044\u3001(x)\u3001(x,y) \u3068\u7d9a\u304d\u307e\u3059\u3002\u4e0a\u4f4d\u30bb\u30eb\u306f\u3001\u305d\u306e\u4e0b\u306e\u8a18\u9332\u3055\u308c\u305f\u5b50\u5b6b\u30bb\u30eb\u5168\u4f53\u306b\u307e\u305f\u304c\u308a\u307e\u3059\u3002\u4e0b\u4f4d\u30bb\u30eb\u306f\u89aa\u30bb\u30eb\u4e0a\u306e\u67f1\u4f53\u3092\u5206\u89e3\u3057\u307e\u3059\u3002\u5e45\u306f\u968e\u5c64\u95a2\u4fc2\u3092\u8868\u3057\u3001\u5e7e\u4f55\u5b66\u7684\u306a\u5927\u304d\u3055\u306f\u8868\u3057\u307e\u305b\u3093\u3002",
+  "Select a cell to inspect its data. Hatched slots mark levels with no recorded cell; they are not additional cells and are excluded from counts.": "\u30bb\u30eb\u3092\u9078\u629e\u3059\u308b\u3068\u30c7\u30fc\u30bf\u3092\u78ba\u8a8d\u3067\u304d\u307e\u3059\u3002\u659c\u7dda\u306e\u67a0\u306f\u3001\u305d\u306e\u968e\u5c64\u306b\u8a18\u9332\u3055\u308c\u305f\u30bb\u30eb\u304c\u306a\u3044\u3053\u3068\u3092\u793a\u3057\u307e\u3059\u3002\u8ffd\u52a0\u306e\u30bb\u30eb\u3067\u306f\u306a\u304f\u3001\u30bb\u30eb\u6570\u306b\u3082\u542b\u3081\u307e\u305b\u3093\u3002",
+  "Recorded cells: {count}": "\u8a18\u9332\u3055\u308c\u305f\u30bb\u30eb\u6570\uff1a{count}",
+  "Not lifted": "\u672a\u6301\u3061\u4e0a\u3052",
+  "No recorded cell at this level": "\u3053\u306e\u968e\u5c64\u306b\u8a18\u9332\u3055\u308c\u305f\u30bb\u30eb\u306f\u3042\u308a\u307e\u305b\u3093",
   "Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.": "\u3053\u306e\u90e8\u5206 CAD \u3067\u8a18\u9332\u3055\u308c\u305f\u30bb\u30eb\u6570\u3067\u3059\u3002\u5b8c\u5168\u306a\u6301\u3061\u4e0a\u3052\u5f8c\u306e\u5206\u89e3\u306e\u30bb\u30eb\u7dcf\u6570\u3067\u306f\u3042\u308a\u307e\u305b\u3093\u3002",
   "Recorded cells: {count}. Of {base} recorded base cells, {expanded} have children at this level, {early} end early with known truth, and {unexpanded} have no recorded children with undetermined truth.": "\u8a18\u9332\u3055\u308c\u305f\u30bb\u30eb\u6570\uff1a{count}\u3002\u8a18\u9332\u6e08\u307f\u306e\u57fa\u5e95\u30bb\u30eb {base} \u500b\u306e\u3046\u3061\u3001\u3053\u306e\u968e\u5c64\u306b\u5b50\u30bb\u30eb\u304c\u3042\u308b\u3082\u306e\u306f {expanded} \u500b\u3001\u771f\u507d\u5024\u304c\u78ba\u5b9a\u3057\u3066\u65e9\u671f\u7d42\u4e86\u3057\u305f\u3082\u306e\u306f {early} \u500b\u3001\u5b50\u30bb\u30eb\u304c\u8a18\u9332\u3055\u308c\u305a\u771f\u507d\u5024\u3082\u672a\u78ba\u5b9a\u306e\u3082\u306e\u306f {unexpanded} \u500b\u3067\u3059\u3002",
   "Early termination": "\u65e9\u671f\u7d42\u4e86",
@@ -39443,7 +39475,6 @@ globalThis.SemiZeroCellTree = (() => {
       parent.children.push(node);node.parent=parent;
     }
     function visit(node) {
-      node.children.sort((a,b)=>a.index-b.index);
       for(const child of node.children){child.dimension=node.dimension+(child.index%2===0?1:0);visit(child);}
     }
     visit(root);return {root,nodes};
@@ -39460,13 +39491,33 @@ globalThis.SemiZeroCellTree = (() => {
     }
     visit(root);return {nodes,edges,width:244+maxDepth*220,height:Math.max(140,next)};
   }
+  function layoutTable(root,levelCount) {
+    const spans=new Map(),rows=Array.from({length:levelCount},()=>[]);
+    function measure(node) {
+      const span=node.children.length?node.children.reduce((total,child)=>total+measure(child),0):1;
+      spans.set(node.id,span);return span;
+    }
+    const columns=measure(root);
+    function place(node,start) {
+      const span=spans.get(node.id);
+      if(node.cell)rows[node.depth-1].push({node,start,span,placeholder:false});
+      if(node.children.length) {
+        let position=start;
+        for(const child of node.children){place(child,position);position+=spans.get(child.id);}
+      } else if(node.cell) {
+        for(let depth=node.depth;depth<levelCount;depth++)rows[depth].push({node,start,span,placeholder:true});
+      }
+    }
+    place(root,0);return {columns,rows};
+  }
   const $=id=>document.getElementById(id);
   const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let result=null,model=null,expanded=new Set(['']),selected='',zoom=1,t=key=>key;
+  let result=null,model=null,expanded=new Set(['']),selected='',zoom=1,t=key=>key,tableStamp=null;
   const state=value=>value===null||value===undefined?'Undetermined':value?'True':'False';
   function setResult(next) {
     if(next===result)return;
-    result=next;model=null;expanded=new Set(['']);selected='';zoom=1;
+    result=next;model=null;tableStamp=null;expanded=new Set(['']);selected='';zoom=1;
+    $('cad-cell-table').replaceChildren();$('cad-table-status').textContent='';
     $('cad-tree-drawing').innerHTML='';$('cad-cell-detail').replaceChildren();$('cad-tree-count').textContent='';
   }
   const termLatex=(term,mapping)=>globalThis.SemiZeroMath.termLatex(term,mapping);
@@ -39496,10 +39547,53 @@ globalThis.SemiZeroCellTree = (() => {
       container.append(row);
     }
   }
+  function renderTable() {
+    const language=t('CAD cell table');
+    if(tableStamp?.model===model&&tableStamp.selected===selected&&tableStamp.language===language)return;
+    const table=$('cad-cell-table'),levels=result.cad.variables,layout=layoutTable(model.root,levels.length);
+    $('cad-table-status').textContent='';
+    table.replaceChildren();table.setAttribute('aria-rowcount',String(levels.length));table.setAttribute('aria-colcount',String(layout.columns+1));
+    const headerWidth=Math.max(128,...levels.map(key=>(result.mapping?.[key]?.name||key).length*14+32));
+    table.style.minWidth=`${headerWidth+layout.columns*78}px`;
+    const ancestry=new Set();let ancestor=model.nodes.get(selected);
+    while(ancestor){ancestry.add(ancestor.id);ancestor=ancestor.parent;}
+    layout.rows.forEach((entries,index)=>{
+      const row=document.createElement('div');row.className='cad-cell-row';row.setAttribute('role','row');row.setAttribute('aria-rowindex',String(index+1));
+      const header=document.createElement('div');header.className='cad-cell-rowhead';header.style.flexBasis=`${headerWidth}px`;header.setAttribute('role','rowheader');header.setAttribute('aria-colindex','1');
+      const prefix=document.createElement('div');prefix.className='inline-math';
+      const names=levels.slice(0,index+1).map(key=>result.mapping?.[key]?.name||key);
+      const latex=levels.slice(0,index+1).map(key=>result.mapping?.[key]?.latex||globalThis.SemiZeroMath.identifier(key));
+      globalThis.SemiZeroMath.render(prefix,`(${latex.join(',\\allowbreak ')})`,{fallback:`(${names.join(', ')})`});
+      const count=document.createElement('span');count.className='cad-cell-rowcount';count.textContent=t('Recorded cells: {count}',{count:entries.filter(entry=>!entry.placeholder).length});
+      header.append(prefix,count);row.append(header);
+      const cells=document.createElement('div');cells.className='cad-cell-rowbody';cells.setAttribute('role','presentation');
+      for(const entry of entries) {
+        const node=entry.node,cell=document.createElement('div'),button=document.createElement('button'),symbol=document.createElement('span'),caption=document.createElement('span');
+        cell.className=entry.placeholder?'cad-table-gap':'cad-table-cell';cell.setAttribute('role','cell');cell.setAttribute('aria-colindex',String(entry.start+2));cell.setAttribute('aria-colspan',String(entry.span));cell.style.flex=`0 0 ${100*entry.span/layout.columns}%`;
+        button.type='button';button.dataset.cellId=node.id;button.setAttribute('data-cell-id',node.id);
+        const truth=t(state(node.cell.truth));
+        button.className=`cad-cell-button ${node.cell.truth===true?'cad-yes':node.cell.truth===false?'cad-no':'cad-unknown'}${selected===node.id?' selected':ancestry.has(node.id)?' ancestor':''}${node.cell.earlyTermination?' early-termination':''}`;
+        button.setAttribute('aria-pressed',String(selected===node.id));
+        if(entry.placeholder) {
+          symbol.textContent=t(node.cell.earlyTermination?'Early termination':'Not lifted');
+          caption.textContent=t('No recorded cell at this level');
+          button.setAttribute('aria-label',`${t('Cell {cell}',{cell:node.id})} · ${symbol.textContent} · ${caption.textContent}`);
+        } else {
+          const letter=document.createElement('i'),path=document.createElement('sub');letter.textContent='C';path.textContent=node.id;symbol.append(letter,path);symbol.className='cad-cell-symbol';
+          caption.textContent=node.cell.earlyTermination?t('Early termination'):`${t(node.index%2?'Section':'Sector')} · d=${node.dimension}`;
+          button.setAttribute('aria-label',`${t('Cell {cell}: {truth}',{cell:node.id,truth})} · ${caption.textContent}`);
+        }
+        caption.className='cad-cell-caption';button.title=button.getAttribute('aria-label');button.append(symbol,caption);cell.append(button);cells.append(cell);
+      }
+      row.append(cells);table.append(row);
+    });
+    tableStamp={model,selected,language};
+  }
   function render(focus=false) {
     if(!$('cad-map').open||!result?.cad?.cells?.length)return;
     try {
       if(!model)model=buildTree(result.cad.cells);
+      renderTable();
       const diagram=layoutTree(model.root,expanded),path=new Set();let ancestor=model.nodes.get(selected);
       while(ancestor){path.add(ancestor.id);ancestor=ancestor.parent;}
       let svg='';
@@ -39523,7 +39617,8 @@ globalThis.SemiZeroCellTree = (() => {
       detail();
       if(focus)drawing.querySelector(`[data-cell-id="${selected}"]`)?.focus();
     } catch {
-      $('cad-tree-drawing').innerHTML='';$('cad-cell-detail').replaceChildren();$('cad-tree-count').textContent=t('The recorded cell tree could not be displayed.');
+      tableStamp=null;
+      $('cad-cell-table').replaceChildren();$('cad-tree-drawing').innerHTML='';$('cad-cell-detail').replaceChildren();$('cad-tree-count').textContent=t('The recorded cell tree could not be displayed.');$('cad-table-status').textContent=t('The recorded cell tree could not be displayed.');
     }
   }
   function activate(id,focus=false) {
@@ -39534,6 +39629,11 @@ globalThis.SemiZeroCellTree = (() => {
   }
   function mount({t:translate}) {
     t=translate;
+    $('cad-cell-table').addEventListener('click',event=>{
+      const node=event.target.closest('[data-cell-id]');if(!node||!model?.nodes.has(node.dataset.cellId))return;
+      selected=node.dataset.cellId;render();
+      $('cad-cell-table').querySelector(`[data-cell-id="${selected}"]`)?.focus();
+    });
     $('cad-tree-drawing').addEventListener('click',event=>{const node=event.target.closest('[data-cell-id]');if(node)activate(node.dataset.cellId);});
     $('cad-tree-drawing').addEventListener('keydown',event=>{
       if(!['Enter',' '].includes(event.key))return;
@@ -39544,7 +39644,7 @@ globalThis.SemiZeroCellTree = (() => {
     $('cad-tree-collapse').addEventListener('click',()=>{expanded=new Set(['']);selected='';render();});
     for(const [id,factor] of [['cad-tree-zoom-in',1.25],['cad-tree-zoom-out',.8]])$(id).addEventListener('click',()=>{zoom=Math.min(2,Math.max(.25,zoom*factor));render();});
   }
-  return {buildTree,layoutTree,setResult,render,mount};
+  return {buildTree,layoutTree,layoutTable,setResult,render,mount};
 })();
 </script>
 <script>/* Approximate views of validated CAD formulas. No editor text is executed. */

@@ -2,11 +2,11 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'web/ui/cell-tree.js'),'utf8');
 const context={};vm.createContext(context);vm.runInContext(source,context);
-const {buildTree,layoutTree}=context.SemiZeroCellTree;
+const {buildTree,layoutTree,layoutTable}=context.SemiZeroCellTree;
 const cell=(id,truth=null)=>({id,index:Number(id.split(',').at(-1)),depth:id.split(',').length,truth,samples:[]});
 const cells=['0,1,0','10','1,0','0,2','1','0,1','0'].map(id=>cell(id));
 const model=buildTree(cells);
-assert.deepEqual(Array.from(model.root.children,n=>n.id),['0','1','10'],'Stack indices sort numerically');
+assert.deepEqual(Array.from(model.root.children,n=>n.id),['10','1','0'],'Stack order follows the recorded trace, not insertion indices');
 assert.equal(model.nodes.get('0,1,0').parent.id,'0,1');assert.equal(model.nodes.get('0,1').parent.id,'0');
 assert.equal(model.nodes.get('0').parent,model.root);
 for(const [id,dimension] of [['0',1],['1',0],['0,1',1],['0,2',2],['0,1,0',2]])assert.equal(model.nodes.get(id).dimension,dimension);
@@ -20,6 +20,18 @@ for(const edge of all.edges) {
 for(const placed of all.nodes)assert.ok(placed.x>=0&&placed.y>=0&&placed.x+180<=all.width&&placed.y+26<=all.height);
 const leafYs=all.nodes.filter(p=>!p.node.children.length).map(p=>p.y);
 assert.equal(new Set(leafYs).size,leafYs.length,'Leaf boxes never overlap');
+const bands=layoutTable(model.root,3);
+assert.equal(bands.rows.length,3);
+for(const row of bands.rows) {
+ assert.equal(row.reduce((sum,entry)=>sum+entry.span,0),bands.columns,'Every row covers the same horizontal slots');
+ let boundary=0;for(const entry of row){assert.equal(entry.start,boundary);boundary+=entry.span;}
+}
+assert.equal(bands.rows.flat().filter(entry=>!entry.placeholder).length,cells.length,'Each actual cell occurs exactly once');
+for(let i=1;i<bands.rows.length;i++)for(const entry of bands.rows[i]) {
+ const parent=bands.rows[i-1].find(candidate=>candidate.start<=entry.start&&candidate.start+candidate.span>=entry.start+entry.span);
+ assert.ok(parent,'A lower cell is horizontally contained in its ancestor band');
+ if(!entry.placeholder)assert.equal(entry.node.parent.id,parent.node.id);
+}
 assert.throws(()=>buildTree([cell('0,1')]),/parent/);
 assert.throws(()=>buildTree([cell('0'),cell('0')]),/path/);
 assert.throws(()=>buildTree([{...cell('0'),depth:2}]),/depth/);
@@ -29,13 +41,18 @@ for(let i=0;i<4096;i++){const id=queue[i];large.push(cell(id));queue.push(`${id}
 const big=buildTree(large),bigLayout=layoutTree(big.root,new Set(big.nodes.keys()));
 assert.equal(bigLayout.nodes.length,4097);assert.equal(bigLayout.edges.length,4096);
 assert.equal(new Set(bigLayout.nodes.map(n=>n.node.id)).size,4097,'All recorded cells remain reachable');
+const bigBands=layoutTable(big.root,Math.max(...large.map(c=>c.depth)));
+assert.equal(bigBands.rows.flat().filter(entry=>!entry.placeholder).length,4096);
+for(const row of bigBands.rows)assert.equal(row.reduce((sum,entry)=>sum+entry.span,0),bigBands.columns);
+assert.ok(bigBands.rows.some(row=>row.some(entry=>entry.span>1000)),'Large spans remain supported without native colspan clamping');
 assert.deepEqual(cells.map(c=>Object.keys(c)),cells.map(()=>['id','index','depth','truth','samples']),'Backend records remain unmodified');
 
 class Element {
- constructor(){this.children=[];this.handlers={};this.innerHTML='';this.textContent='';this.open=false;this.scrollTop=0;this.scrollLeft=0;}
+ constructor(){this.children=[];this.handlers={};this.style={};this.dataset={};this.innerHTML='';this.textContent='';this.open=false;this.scrollTop=0;this.scrollLeft=0;}
  append(...children){this.children.push(...children);}
  replaceChildren(...children){this.children=children;this.textContent='';}
  setAttribute(key,value){this[key]=value;}
+ getAttribute(key){return this[key];}
  addEventListener(key,handler){this.handlers[key]=handler;}
  querySelector(){return {focus:()=>{this.focused=true;}};}
 }
@@ -58,6 +75,11 @@ const result={cad:{variables:['sx','sy'],partial:true,cells:[
 ]},mapping:{sx:{name:'alpha',latex:'\\alpha'},sy:{name:'beta',latex:'\\beta'}}};
 tree.setResult(result);tree.render();assert.equal(node('cad-tree-drawing').innerHTML,'','Closed disclosure stays lazy');
 node('cad-map').open=true;tree.render();
+const table=node('cad-cell-table');assert.equal(table.children.length,2);
+assert.equal(table['aria-rowcount'],'2');assert.equal(table['aria-colcount'],'3');
+assert.ok(table.children[1].children[0].children[0].textContent.includes('\\beta'),'Row headers contain coordinate prefixes');
+assert.equal(table.children[1].children[0].children[1].textContent,'Recorded cells: 1');
+assert.equal(table.children[1].children[1].children.filter(cell=>cell.className==='cad-table-gap').length,1,'Early leaves receive non-cell continuation slots');
 assert.match(node('cad-tree-count').textContent,/2 of 3/);assert.match(node('cad-tree-drawing').innerHTML,/early-termination/);assert.match(node('cad-tree-drawing').innerHTML,/Early termination/);assert.doesNotMatch(node('cad-tree-drawing').innerHTML,/data-cell-id="0,1"/);
 const event=(id,key)=>({target:{closest:()=>({dataset:{cellId:id}})},key,preventDefault(){}});
 node('cad-tree-drawing').handlers.click(event('1'));
@@ -74,6 +96,13 @@ assert.ok(rendered.some(latex=>latex.includes('\\sigma_{0,1}')&&latex.includes('
 assert.match(node('cad-tree-drawing').innerHTML,/on-path/);assert.equal(node('cad-tree-drawing').focused,true);
 node('cad-tree-drawing').handlers.keydown(event('0',' '));
 assert.match(node('cad-tree-count').textContent,/2 of 3/);assert.equal(node('cad-cell-detail').children[0].textContent,'Cell 0');
+const expandedBefore=node('cad-tree-count').textContent;
+node('cad-cell-table').handlers.click(event('0,1'));
+assert.equal(node('cad-cell-detail').children[0].textContent,'Cell 0,1');
+assert.equal(node('cad-tree-count').textContent,expandedBefore,'Table selection does not collapse tree branches');
+assert.equal(table.focused,true);
+assert.ok(table.children[0].children[1].children[0].children[0].className.includes('ancestor'));
+node('cad-cell-table').handlers.click(event('0'));
 node('cad-tree-expand').handlers.click();assert.match(node('cad-tree-count').textContent,/3 of 3/);
 node('cad-tree-zoom-in').handlers.click();assert.equal(node('cad-tree-zoom-value').textContent,'125%');
 const priorWidth=Number(node('cad-tree-drawing').width);
@@ -88,5 +117,6 @@ node('cad-tree-collapse').handlers.click();assert.match(node('cad-tree-count').t
 assert.equal(node('cad-cell-detail').children[0].textContent,'R^0 中的基点');
 tree.setResult(null);assert.equal(node('cad-tree-drawing').innerHTML,'');assert.equal(node('cad-cell-detail').children.length,0);
 tree.setResult({cad:{cells:[cell('0,1')],variables:['sx','sy']}});tree.render();assert.match(node('cad-tree-count').textContent,/无法显示/);
+assert.equal(node('cad-cell-table').children.length,0);assert.ok(node('cad-table-status').textContent);
 assert.ok(html.includes(source),'Standalone bundles the current cell-tree renderer');
-console.log('CAD parent paths, all 4096 cells, dimensions, layout, lazy branches, selection, keyboard activation, exact samples, zoom, locale preservation, and recovery passed.');
+console.log('CAD aligned table spans, placeholders, selection, parent paths, all 4096 cells, dimensions, layout, lazy branches, selection, keyboard activation, exact samples, zoom, locale preservation, and recovery passed.');
