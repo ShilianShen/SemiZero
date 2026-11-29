@@ -148,24 +148,26 @@ globalThis.SemiZeroCellTree = (() => {
     if(tableStamp?.model===model&&tableStamp.selected===selected&&tableStamp.language===language)return;
     const table=$('cad-cell-table'),levels=result.cad.variables,layout=layoutTable(model.root,levels.length),roots=new Map((result.cad.boundaryRoots||[]).map(root=>[String(root[0]),root]));
     $('cad-table-status').textContent='';
-    table.replaceChildren();table.setAttribute('aria-rowcount',String(levels.length));table.setAttribute('aria-colcount',String(layout.columns+1));
-    const headerWidth=Math.max(128,...levels.map(key=>(result.mapping?.[key]?.name||key).length*14+32));
-    table.style.minWidth=`${headerWidth+layout.columns*150}px`;
+    table.replaceChildren();table.setAttribute('aria-rowcount',String(layout.columns+1));table.setAttribute('aria-colcount',String(levels.length));
+    table.style.minWidth=`${levels.length*180}px`;
+    const head=document.createElement('thead'),heading=document.createElement('tr'),body=document.createElement('tbody');
+    heading.setAttribute('aria-rowindex','1');head.append(heading);
+    const rows=Array.from({length:layout.columns},(_,index)=>{
+      const row=document.createElement('tr');row.className='cad-cell-data-row';row.setAttribute('aria-rowindex',String(index+2));body.append(row);return row;
+    });
     const ancestry=new Set();let ancestor=model.nodes.get(selected);
     while(ancestor){ancestry.add(ancestor.id);ancestor=ancestor.parent;}
     layout.rows.forEach((entries,index)=>{
-      const row=document.createElement('div');row.className='cad-cell-row';row.setAttribute('role','row');row.setAttribute('aria-rowindex',String(index+1));
-      const header=document.createElement('div');header.className='cad-cell-rowhead';header.style.flexBasis=`${headerWidth}px`;header.setAttribute('role','rowheader');header.setAttribute('aria-colindex','1');
+      const header=document.createElement('th');header.className='cad-cell-colhead';header.setAttribute('scope','col');header.setAttribute('aria-colindex',String(index+1));
       const prefix=document.createElement('div');prefix.className='inline-math';
       const names=levels.slice(0,index+1).map(key=>result.mapping?.[key]?.name||key);
       const latex=levels.slice(0,index+1).map(key=>result.mapping?.[key]?.latex||globalThis.SemiZeroMath.identifier(key));
       globalThis.SemiZeroMath.render(prefix,`(${latex.join(',\\allowbreak ')})`,{fallback:`(${names.join(', ')})`});
       const count=document.createElement('span');count.className='cad-cell-rowcount';count.textContent=t('Recorded cells: {count}',{count:entries.filter(entry=>!entry.placeholder).length});
-      header.append(prefix,count);row.append(header);
-      const cells=document.createElement('div');cells.className='cad-cell-rowbody';cells.setAttribute('role','presentation');
+      header.append(prefix,count);heading.append(header);
       for(const entry of entries) {
-        const node=entry.node,cell=document.createElement('div'),button=document.createElement('button'),symbol=document.createElement('span'),caption=document.createElement('span');
-        cell.className=entry.placeholder?'cad-table-gap':'cad-table-cell';cell.setAttribute('role','cell');cell.setAttribute('aria-colindex',String(entry.start+2));cell.setAttribute('aria-colspan',String(entry.span));cell.style.flex=`0 0 ${100*entry.span/layout.columns}%`;
+        const node=entry.node,cell=document.createElement('td'),button=document.createElement('button'),symbol=document.createElement('span'),caption=document.createElement('span');
+        cell.className=entry.placeholder?'cad-table-gap':'cad-table-cell';cell.setAttribute('aria-colindex',String(index+1));cell.setAttribute('rowspan',String(entry.span));cell.setAttribute('aria-rowspan',String(entry.span));
         button.type='button';button.dataset.cellId=node.id;button.setAttribute('data-cell-id',node.id);
         const truth=t(state(node.cell.truth));
         button.className=`cad-cell-button ${node.cell.truth===true?'cad-yes':node.cell.truth===false?'cad-no':'cad-unknown'}${selected===node.id?' selected':ancestry.has(node.id)?' ancestor':''}${node.cell.earlyTermination?' early-termination':''}`;
@@ -181,10 +183,10 @@ globalThis.SemiZeroCellTree = (() => {
           caption.textContent=node.cell.earlyTermination?t('Early termination'):'';
           button.setAttribute('aria-label',`${t('Cell {cell}: {truth}',{cell:node.id,truth})} · ${caption.textContent}`);
         }
-        caption.className='cad-cell-caption';button.title=button.getAttribute('aria-label');button.append(symbol,caption);cell.append(button);cells.append(cell);
+        caption.className='cad-cell-caption';button.title=button.getAttribute('aria-label');button.append(symbol,caption);cell.append(button);rows[entry.start].append(cell);
       }
-      row.append(cells);table.append(row);
     });
+    table.append(head,body);
     tableStamp={model,selected,language};
   }
   function render(focus=false) {

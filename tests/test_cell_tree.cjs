@@ -61,7 +61,7 @@ assert.equal(intervalLatex({samples:[['y','y','0','0']]},new Map(),mapping),null
 assert.equal(intervalLatex({bounds:['interval','minf',42]},new Map(),mapping),null,'Missing boundary definitions are not guessed');
 
 class Element {
- constructor(){this.children=[];this.handlers={};this.style={};this.dataset={};this.innerHTML='';this.textContent='';this.open=false;this.scrollTop=0;this.scrollLeft=0;}
+ constructor(tagName){this.tagName=tagName;this.children=[];this.handlers={};this.style={};this.dataset={};this.innerHTML='';this.textContent='';this.open=false;this.scrollTop=0;this.scrollLeft=0;}
  append(...children){this.children.push(...children);}
  replaceChildren(...children){this.children=children;this.textContent='';}
  setAttribute(key,value){this[key]=value;}
@@ -70,7 +70,7 @@ class Element {
  querySelector(){return {focus:()=>{this.focused=true;}};}
 }
 const elements=new Map(),node=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
-const ui={document:{getElementById:node,createElement:()=>new Element()}};vm.createContext(ui);
+const ui={document:{getElementById:node,createElement:tagName=>new Element(tagName)}};vm.createContext(ui);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/i18n.js'),'utf8'),ui);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),ui);
 vm.runInContext(source,ui);
@@ -89,10 +89,13 @@ const result={cad:{variables:['sx','sy'],partial:true,cells:[
 tree.setResult(result);tree.render();assert.equal(node('cad-tree-drawing').innerHTML,'','Closed disclosure stays lazy');
 node('cad-map').open=true;tree.render();
 const table=node('cad-cell-table');assert.equal(table.children.length,2);
-assert.equal(table['aria-rowcount'],'2');assert.equal(table['aria-colcount'],'3');
-assert.ok(table.children[1].children[0].children[0].textContent.includes('\\beta'),'Row headers contain coordinate prefixes');
-assert.equal(table.children[1].children[0].children[1].textContent,'Recorded cells: 1');
-assert.equal(table.children[1].children[1].children.filter(cell=>cell.className==='cad-table-gap').length,1,'Early leaves receive non-cell continuation slots');
+const headings=()=>table.children[0].children[0].children,bodyRows=()=>table.children[1].children;
+assert.equal(table['aria-rowcount'],'3');assert.equal(table['aria-colcount'],'2');
+assert.ok(headings()[1].children[0].textContent.includes('\\beta'),'Column headers contain coordinate prefixes');
+assert.equal(headings()[1].children[1].textContent,'Recorded cells: 1');
+assert.ok(Array.from(headings()).every(header=>header.tagName==='th'&&header.scope==='col'));
+assert.equal(bodyRows().length,2);
+assert.equal(bodyRows()[1].children.filter(cell=>cell.className==='cad-table-gap').length,1,'Early leaves receive non-cell continuation slots');
 assert.match(node('cad-tree-count').textContent,/2 of 3/);assert.match(node('cad-tree-drawing').innerHTML,/early-termination/);assert.match(node('cad-tree-drawing').innerHTML,/Early termination/);assert.doesNotMatch(node('cad-tree-drawing').innerHTML,/data-cell-id="0,1"/);
 const event=(id,key)=>({target:{closest:()=>({dataset:{cellId:id}})},key,preventDefault(){}});
 node('cad-tree-drawing').handlers.click(event('1'));
@@ -114,7 +117,7 @@ node('cad-cell-table').handlers.click(event('0,1'));
 assert.equal(node('cad-cell-detail').children[0].textContent,'Cell 0,1');
 assert.equal(node('cad-tree-count').textContent,expandedBefore,'Table selection does not collapse tree branches');
 assert.equal(table.focused,true);
-assert.ok(table.children[0].children[1].children[0].children[0].className.includes('ancestor'));
+assert.ok(bodyRows()[0].children[0].children[0].className.includes('ancestor'));
 node('cad-cell-table').handlers.click(event('0'));
 node('cad-tree-expand').handlers.click();assert.match(node('cad-tree-count').textContent,/3 of 3/);
 node('cad-tree-zoom-in').handlers.click();assert.equal(node('cad-tree-zoom-value').textContent,'125%');
@@ -128,8 +131,15 @@ locale='zh-CN';tree.render();assert.match(node('cad-cell-detail').children[0].te
 assert.match(node('cad-tree-count').textContent,/3 \/ 3/);assert.equal(Number(node('cad-tree-drawing').width),priorWidth);
 node('cad-tree-collapse').handlers.click();assert.match(node('cad-tree-count').textContent,/2 \/ 3/);
 assert.equal(node('cad-cell-detail').children[0].textContent,'R^0 中的基点');
+tree.setResult({cad:{variables:['sx','sy'],cells:['0','0,0','0,1','0,2','1'].map(id=>cell(id))},mapping:result.mapping});tree.render();
+assert.equal(table['aria-rowcount'],'5');assert.equal(table['aria-colcount'],'2');
+assert.equal(bodyRows()[0].children[0].rowspan,'3','Parent cells span the vertical rows occupied by descendants');
+assert.equal(bodyRows()[0].children[0]['aria-rowspan'],'3');
+assert.equal(bodyRows()[1].children.length,1,'A spanning parent is not repeated in subsequent rows');
+assert.equal(bodyRows()[1].children[0]['aria-colindex'],'2');
+assert.equal(bodyRows()[3].children.length,2,'The next parent starts after the previous descendant group');
 tree.setResult(null);assert.equal(node('cad-tree-drawing').innerHTML,'');assert.equal(node('cad-cell-detail').children.length,0);
 tree.setResult({cad:{cells:[cell('0,1')],variables:['sx','sy']}});tree.render();assert.match(node('cad-tree-count').textContent,/无法显示/);
 assert.equal(node('cad-cell-table').children.length,0);assert.ok(node('cad-table-status').textContent);
 assert.ok(html.includes(source),'Standalone bundles the current cell-tree renderer');
-console.log('CAD aligned table spans, placeholders, selection, parent paths, all 4096 cells, dimensions, layout, lazy branches, selection, keyboard activation, exact samples, zoom, locale preservation, and recovery passed.');
+console.log('CAD transposed table headers, vertical spans, placeholders, selection, parent paths, all 4096 cells, dimensions, layout, lazy branches, selection, keyboard activation, exact samples, zoom, locale preservation, and recovery passed.');
