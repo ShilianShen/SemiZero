@@ -19,6 +19,28 @@ for(const latex of [
 }
 for(const latex of ['\\begin{aligned}x&=1\\\\y&=2\\end{aligned}', '\\left. x \\right)'+String.raw`\quad `.repeat(30)]) assert.equal(layout(latex),latex);
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const fontDirectory=path.join(root,'web/vendor/fonts');
+const fontFiles=fs.readdirSync(fontDirectory).filter(name=>name.endsWith('.woff2'));
+const sourceCss=fs.readFileSync(path.join(root,'web/vendor/katex.min.css'),'utf8');
+const embeddedCss=Array.from(html.matchAll(/<style>([\s\S]*?)<\/style>/g),match=>match[1]).find(css=>css.includes('.katex .mathnormal'));
+for(const [label,css] of [['source',sourceCss],['standalone',embeddedCss]]) {
+ const faces=Array.from(css.matchAll(/@font-face\{([^}]+)\}/g),match=>match[1]);
+ assert.equal(faces.length,fontFiles.length,`${label}: each bundled font needs its own font-face rule`);
+ const declarations=new Map();
+ for(const face of faces) {
+  for(const property of ['font-family','font-style','font-weight','src'])assert.equal(face.split(`${property}:`).length-1,1,`${label}: font descriptors must not be merged`);
+  const family=face.match(/font-family:([^;]+)/)[1].replaceAll('"',''),style=face.match(/font-style:([^;]+)/)[1],weight=face.match(/font-weight:([^;]+)/)[1];
+  const identity=`${family}-${weight==='700'?'Bold':''}${style==='italic'?'Italic':''}`;
+  assert.ok(!declarations.has(identity),`${label}: duplicate font variant`);declarations.set(identity,face);
+ }
+ for(const name of fontFiles) {
+  const [family,variant]=name.replace('.woff2','').split('-'),identity=`${family}-${variant==='Regular'?'':variant}`;
+  const face=declarations.get(identity);assert.ok(face,`${label}: missing ${name}`);
+  const font=fs.readFileSync(path.join(fontDirectory,name));assert.equal(font.subarray(0,4).toString(),'wOF2');
+  assert.ok(face.includes(label==='source'?`url(fonts/${name})`:`url(data:font/woff2;base64,${font.toString('base64')})`),`${label}: incorrect font resource for ${name}`);
+ }
+ assert.match(css,/\.katex\{font:normal 1\.21em KaTeX_Main,Times New Roman,serif;/,`${label}: the base math font must be declared`);
+}
 assert.ok(!html.includes('class="empty-symbol"'),'An uncomputed state must not use the empty-set symbol');
 assert.match(html,/<details id="qe-result"/);
 assert.match(html,/<details id="parameter-section"/);
