@@ -95,6 +95,9 @@ const solve = data => {
   cases++;
   return result;
 };
+const exampleFormulas=Array.from(html.matchAll(/<button\b[^>]*data-example="[^"]+"[^>]*>[\s\S]*?<code>([\s\S]*?)<\/code>/g),match=>decodeAttribute(match[1]));
+assert.equal(exampleFormulas.length,6);
+for(const formula of exampleFormulas) context.SemiZero.preview({formula});
 const finite = (formula, expected, options={}) => {
   const actual=solve({formula,...options});
   assert.equal(actual.finite,true,formula);
@@ -295,7 +298,25 @@ finite('t^2-1=0 and t>0',['1']);
 finite('exists y: (y^2=2 and x=3)',['3']);
 finite('(exists x: (x>0)) and x=2',['2']);
 finite('x=2 and (forall x: (x^2>=0))',['2']);
-finite('x1^2=1 and x1>0',['1']);
+finite('x_1^2=1 and x_{1}>0',['1']);
+finite('y_{2}+y_2=2',['1']);
+const indexedPreview=context.SemiZero.preview({formula:'y_2=y_{2}'});
+assert.deepEqual(Array.from(indexedPreview.freeVariables),['y_2'],'Subscript aliases share a single free variable');
+assert.equal(indexedPreview.signature,'\\Phi(y_{2})');
+const indexedInput=context.SemiZero.cadInput({formula:'exists y_{2}: y_2^2=x'});
+assert.equal(indexedInput.input,context.SemiZero.cadInput({formula:'exists y_2: y_{2}^2=x'}).input,'Backend bindings do not depend on the subscript spelling');
+assert.deepEqual(Array.from(indexedInput.boundVariables),['y_2']);
+assert.ok(Object.values(indexedInput.mapping).some(variable=>variable.name==='y_2'&&variable.latex==='y_{2}'));
+const indexedShadow=context.SemiZero.cadInput({formula:'(exists y_{2}: y_2>0) and y_2=3'});
+assert.deepEqual(Array.from(indexedShadow.freeVariables),['y_2']);
+assert.deepEqual(Array.from(indexedShadow.boundVariables),['y_2']);
+assert.equal(Object.values(indexedShadow.mapping).filter(variable=>variable.name==='y_2').length,2,'Shadowed bindings keep distinct internal identities');
+for(const formula of ['y2=0','exists y2: y2=0','forall y2: true','y2_3=0','y_{2}3=0','y_{2}z=0','y_{}=0','y_{-2}=0','y_{2=0','exists y_2,y_{2}: true']) {
+  assert.throws(()=>context.SemiZero.preview({formula}),undefined,formula);
+  assert.throws(()=>context.SemiZero.cadInput({formula}),undefined,formula);
+}
+try {context.SemiZero.preview({formula:'y2=0'});assert.fail('Expected an invalid variable name');}
+catch(error) {assert.match(error.key,/Variable name/);assert.equal(error.params.name,'y2');checkTranslation(error.key);}
 finite('pos_x=3',['3']);
 region('x>0 and (forall x: (x^2>=0))',ray('0','\\infty'));
 region('forall y: (y^2>=0 and x>0)',ray('0','\\infty'));
@@ -317,6 +338,10 @@ assert.equal(solve({formula:'x>0 and x<0 and y=0'}).empty,true);
 assert.equal(solve({formula:'a^2>=0',parameters:'a=sqrt(2)'}).truth,true);
 assert.equal(solve({formula:'x=1',parameters:'x=1'}).truth,true);
 finite('t-a1=0',['2'],{parameters:'a1=2'});
+finite('t-a_2=0',['2'],{parameters:'a_{2}=2'});
+finite('t-b=0',['3'],{parameters:'a_2=2\nb=a_{2}+1'});
+assert.throws(()=>solve({formula:'true',parameters:'a_2=2\na_{2}=3'}),'Subscript aliases cannot define the same parameter twice');
+assert.throws(()=>solve({formula:'exists a_{2}: true',parameters:'a_2=2'}),'A parameter cannot be rebound through a subscript alias');
 const namedParameter=solve({formula:'t-a_b=0',parameters:'a_b=2'});
 context.katex.renderToString(`${namedParameter.parameters[0].latexName}=${namedParameter.parameters[0].latex}`,{throwOnError:true});
 
@@ -337,12 +362,12 @@ for (const formula of ['exists a: (a=0)','forall a: (a>0)']) {
 for (const formula of ['x^x=0','x^33=0','x/(y+1)=0','sin(x)=0','exp(x)=1','exists : (true)','forall x,: (x=0)','x<->y']) {
   assert.throws(()=>solve({formula}));cases++;
 }
-const largeGrid=solve({formula:Array.from({length:8},(_,i)=>`x${i+1}!=0`).join(' and ')});
+const largeGrid=solve({formula:Array.from({length:8},(_,i)=>`x_${i+1}!=0`).join(' and ')});
 assert.equal(largeGrid.computed,false);
 assert.match(largeGrid.reason,/4096/);
 assert.equal(largeGrid.steps[1].state,'blocked');
 assert.equal(largeGrid.steps[2].state,'pending');
-assert.throws(()=>solve({formula:Array.from({length:9},(_,i)=>`x${i+1}=0`).join(' and ')}));cases++;
+assert.throws(()=>solve({formula:Array.from({length:9},(_,i)=>`x_${i+1}=0`).join(' and ')}));cases++;
 // Check alternating quantifiers against an independent Boolean truth table.
 for (const connective of ['and','or','->','=>','<->']) {
   for (const outer of ['exists','forall']) for (const inner of ['exists','forall']) {

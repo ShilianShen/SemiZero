@@ -8,8 +8,11 @@ globalThis.SemiZeroMath = (() => {
     return /\\(?:left|right)\b/.test(fixed)?latex:fixed;
   }
   function identifier(name) {
+    name=name.replace(/_\{(\d+)\}$/,'_$1');
     if(!/^[A-Za-z][A-Za-z0-9_]*$/.test(name))throw Error('Invalid mathematical identifier');
-    return name.length===1?name:`\\mathrm{${name.replaceAll('_','\\_')}}`;
+    const literal=value=>value.length===1?value:`\\mathrm{${value.replaceAll('_','\\_')}}`;
+    const indexed=/^(.+)_(\d+)$/.exec(name);
+    return indexed?`${literal(indexed[1])}_{${indexed[2]}}`:literal(name);
   }
   function termLatex(term,mapping={}) {
     if(!Array.isArray(term)) {

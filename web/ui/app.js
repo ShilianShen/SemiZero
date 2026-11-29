@@ -12,7 +12,7 @@ const examples = {
   elimination: {formula:'exists y: (y^2+x^2 <= 1) and (y > x)',parameters:''},
   alternation: {formula:'forall u: exists v: (u^2 <= 1) => (v^2 = x+y*u)',parameters:''},
   degeneration: {formula:'exists z: (x*z+y = 0) and (z > 0)',parameters:''},
-  stress: {formula:'exists y1: exists y2: exists y3:\n    (y1 = 2*x^2-1) and\n    (y2 = 2*y1^2-1) and\n    (y3 = 2*y2^2-1) and\n    (y3 = 0)',parameters:''},
+  stress: {formula:'exists y_1: exists y_2: exists y_3:\n    (y_1 = 2*x^2-1) and\n    (y_2 = 2*y_1^2-1) and\n    (y_3 = 2*y_2^2-1) and\n    (y_3 = 0)',parameters:''},
 };
 let lastPreview = null;
 let previewTimer, previewRequest, solveRequest, revision = 0, lastResult = null, activeStep = 0;
@@ -88,7 +88,8 @@ function renderApproximations() {
     const name=lastResult.freeVariables[0]||'',decimal=t(root.decimal);
     const fallback=`${name}${lastResult.approximations.length>1?index+1:''} ≈ ${decimal}`;
     try {
-      const variable=name?window.SemiZeroMath.identifier(name)+(lastResult.approximations.length>1?`_{${index+1}}`:''):'';
+      const symbol=name?window.SemiZeroMath.identifier(name):'';
+      const variable=symbol&&lastResult.approximations.length>1?`{${symbol}}_{${index+1}}`:symbol;
       window.SemiZeroMath.render(item,`${variable?variable+'\\approx ':''}${window.SemiZeroMath.numberLatex(decimal)}`,{fallback});
     } catch {item.textContent=fallback;}
     container.append(item);

@@ -165,10 +165,13 @@ globalThis.SemiZero = (() => {
     return op('/',r.n[0],r.d[0]);
   };
 
+  // Canonicalize complete numeric subscripts before either expression tokenizer.
+  // A suffix after a closing brace is invalid rather than another part of the index.
+  const normalizeSubscripts = source => source.replace(/\b([A-Za-z][A-Za-z_]*?)_\{(\d+)\}(?![A-Za-z0-9_{}])/g,'$1_$2');
   class Parser {
     constructor(source,symbols) {
       if (typeof source!=='string' || source.length>600) fail('The expression must be text with at most 600 characters.');
-      source=source.trim(); this.tokens=[];
+      source=normalizeSubscripts(source.trim()); this.tokens=[];
       while (source) {
         const m=/^\s*(\d+(?:\.\d+)?|[A-Za-z][A-Za-z0-9_]*|\*\*|[+*/^()\-])/.exec(source);
         if (!m) fail('Unrecognized character. Use explicit * for multiplication and standard parentheses.');
@@ -290,7 +293,7 @@ globalThis.SemiZero = (() => {
     const lines=source.split('\n').map(s=>s.trim()).filter(Boolean);
     if (lines.length>6) fail('This version supports at most 6 parameters.');
     for (const line of lines) {
-      const match=/^([A-Za-z][A-Za-z0-9_]{0,23})\s*=\s*(.+)$/.exec(line);
+      const match=/^([A-Za-z][A-Za-z0-9_]{0,23})\s*=\s*(.+)$/.exec(normalizeSubscripts(line));
       if (!match) fail('Define one parameter per line, such as a = sqrt(2).');
       const [,name,value]=match;
       if (symbols.has(name) || ['sqrt','and','or','not','true','false','exists','forall'].includes(name)) fail('Parameter name {name} is duplicated or reserved.',{name});
@@ -324,11 +327,15 @@ globalThis.SemiZero = (() => {
   const pconstant = p => p.size===0 || (p.size===1 && p.has(''));
   const pvalue = p => p.get('')||ZERO;
   const reserved = new Set(['sqrt','and','or','not','true','false','exists','forall']);
-  const nameTex = name => name.length===1 ? name : `\\mathrm{${name.replaceAll('_','\\_')}}`;
+  const nameTex = name => {
+    const literal = value => value.length===1 ? value : `\\mathrm{${value.replaceAll('_','\\_')}}`;
+    const indexed=/^(.+)_(\d+)$/.exec(name);
+    return indexed ? `${literal(indexed[1])}_{${indexed[2]}}` : literal(name);
+  };
   class FirstOrderParser {
     constructor(source,symbols) {
       if (typeof source!=='string' || !source.trim() || source.length>2400) fail('Enter a first-order formula with at most 2400 characters.');
-      source=source.replaceAll('≥','>=').replaceAll('≤','<=').replaceAll('≠','!=').replaceAll('∧',' and ').replaceAll('∨',' or ').replaceAll('¬',' not ').replaceAll('∀',' forall ').replaceAll('∃',' exists ').replaceAll('→',' -> ').replaceAll('↔',' <-> ').trim();
+      source=normalizeSubscripts(source).replaceAll('≥','>=').replaceAll('≤','<=').replaceAll('≠','!=').replaceAll('∧',' and ').replaceAll('∨',' or ').replaceAll('¬',' not ').replaceAll('∀',' forall ').replaceAll('∃',' exists ').replaceAll('→',' -> ').replaceAll('↔',' <-> ').trim();
       this.tokens=[];
       while (source) {
         const match=/^\s*(\d+(?:\.\d+)?|[A-Za-z][A-Za-z0-9_]*|<->|->|=>|<=|>=|!=|==|&&|\|\||\*\*|[,:=<>!+*/^()\-])/.exec(source);
@@ -342,6 +349,7 @@ globalThis.SemiZero = (() => {
     take(token) {if (this.peek()===token) {this.i++;return true;} return false;}
     expect(token) {if (!this.take(token)) fail('Expected {token} in the formula.',{token});}
     variable(name,bound=false) {
+      if (!/^[A-Za-z]+(?:_[A-Za-z0-9_]+)?$/.test(name)) fail('Variable name {name} is invalid. Write numeric subscripts with an underscore, such as y_2.',{name});
       if (this.variables.length>=8) fail('This version supports at most 8 variable bindings.');
       const variable={id:`v${this.variables.length}`,name,bound};this.variables.push(variable);return variable;
     }

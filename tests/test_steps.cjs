@@ -180,7 +180,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/ui/app.js'),'utf8'),context)
   await go(4);assert.equal(geometry.parent,parking);assert.equal(card.parent,list.children[0]);
   await go(3);assert.equal(geometry.parent,closedTruth);
   mode='approx';await form.fire('submit');
-  assert.ok(renders.includes('\\mathrm{x\\_1}_{1}\\approx 1.2\\times10^{-8}'),'Approximate roots use scientific notation and preserve literal identifier underscores');
+  assert.ok(renders.includes('{x_{1}}_{1}\\approx 1.2\\times10^{-8}'),'Approximate roots use scientific notation and preserve variable subscripts');
   assert.ok(select('#approximations').textContent.includes(context.SemiZeroI18n.t('See the exact value','zh-CN')),'Nonnumeric approximation notices stay localized');
   mode='error';await form.fire('submit');
   assert.equal(active(),0);assert.equal(select('#error-box').hidden,false);assert.equal(select('#input-step').hidden,false);

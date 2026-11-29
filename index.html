@@ -1376,11 +1376,11 @@ html:lang(ja) body{font-family:Arial,"Hiragino Sans","Yu Gothic",Meiryo,sans-ser
           <button type="button" data-example="elimination"><span data-i18n="Level 3: Quantifier Elimination">Level 3: Quantifier Elimination</span><code>exists y: (y^2+x^2 &lt;= 1) and (y &gt; x)</code></button>
           <button type="button" data-example="alternation"><span data-i18n="Level 4: Quantifier Alternation">Level 4: Quantifier Alternation</span><code>forall u: exists v: (u^2 &lt;= 1) =&gt; (v^2 = x+y*u)</code></button>
           <button type="button" data-example="degeneration"><span data-i18n="Level 5: Polynomial Degeneration">Level 5: Polynomial Degeneration</span><code>exists z: (x*z+y = 0) and (z &gt; 0)</code></button>
-          <button type="button" data-example="stress"><span data-i18n="Level 6: Performance Stress Test">Level 6: Performance Stress Test</span><code>exists y1: exists y2: exists y3:
-    (y1 = 2*x^2-1) and
-    (y2 = 2*y1^2-1) and
-    (y3 = 2*y2^2-1) and
-    (y3 = 0)</code></button>
+          <button type="button" data-example="stress"><span data-i18n="Level 6: Performance Stress Test">Level 6: Performance Stress Test</span><code>exists y_1: exists y_2: exists y_3:
+    (y_1 = 2*x^2-1) and
+    (y_2 = 2*y_1^2-1) and
+    (y_3 = 2*y_2^2-1) and
+    (y_3 = 0)</code></button>
         </div></div>
       </div>
 
@@ -1457,6 +1457,7 @@ html:lang(ja) body{font-family:Arial,"Hiragino Sans","Yu Gothic",Meiryo,sans-ser
 globalThis.SemiZeroI18n = (() => {
   'use strict';
   const chinese = {
+  "Variable name {name} is invalid. Write numeric subscripts with an underscore, such as y_2.": "\u53d8\u91cf\u540d {name} \u65e0\u6548\u3002\u6570\u5b57\u4e0b\u6807\u524d\u5fc5\u987b\u6709\u4e0b\u5212\u7ebf\uff0c\u4f8b\u5982 y_2\u3002",
   "Transpose table": "\u8f6c\u7f6e",
   "Cell interval": "\u80de\u8154\u533a\u95f4",
   "Hover over a cell or focus it to view its interval.": "\u5c06\u9f20\u6807\u60ac\u505c\u5728\u683c\u5b50\u4e0a\u6216\u7528\u952e\u76d8\u805a\u7126\uff0c\u5373\u53ef\u67e5\u770b\u533a\u95f4\u3002",
@@ -1737,6 +1738,7 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u4f7f\u7528 and\u3001or\u3001not\u3001-> \u6216 =>\u3001<->\uff1b\u91cf\u8bcd\u5199\u4f5c exists y: (...) \u6216 forall y: (...)\u3002"
 };
   const german = {
+  "Variable name {name} is invalid. Write numeric subscripts with an underscore, such as y_2.": "Der Variablenname {name} ist ung\u00fcltig. Schreiben Sie numerische Indizes mit einem Unterstrich, etwa y_2.",
   "Transpose table": "Tabelle transponieren",
   "Cell interval": "Zellintervall",
   "Hover over a cell or focus it to view its interval.": "Bewegen Sie den Mauszeiger \u00fcber eine Zelle oder fokussieren Sie sie, um ihr Intervall anzuzeigen.",
@@ -2017,6 +2019,7 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u0056\u0065\u0072\u0077\u0065\u006e\u0064\u0065\u006e\u0020\u0053\u0069\u0065\u0020\u0061\u006e\u0064\u002c\u0020\u006f\u0072\u002c\u0020\u006e\u006f\u0074\u002c\u0020\u002d\u003e\u0020\u006f\u0064\u0065\u0072\u0020\u003d\u003e\u002c\u0020\u003c\u002d\u003e\u003b\u0020\u0073\u0063\u0068\u0072\u0065\u0069\u0062\u0065\u006e\u0020\u0053\u0069\u0065\u0020\u0051\u0075\u0061\u006e\u0074\u006f\u0072\u0065\u006e\u0020\u0061\u006c\u0073\u0020\u0065\u0078\u0069\u0073\u0074\u0073\u0020\u0079\u003a\u0020\u0028\u002e\u002e\u002e\u0029\u0020\u006f\u0064\u0065\u0072\u0020\u0066\u006f\u0072\u0061\u006c\u006c\u0020\u0079\u003a\u0020\u0028\u002e\u002e\u002e\u0029\u002e"
 };
   const russian = {
+  "Variable name {name} is invalid. Write numeric subscripts with an underscore, such as y_2.": "\u041d\u0435\u0434\u043e\u043f\u0443\u0441\u0442\u0438\u043c\u043e\u0435 \u0438\u043c\u044f \u043f\u0435\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 {name}. \u0427\u0438\u0441\u043b\u043e\u0432\u043e\u0439 \u0438\u043d\u0434\u0435\u043a\u0441 \u043f\u0438\u0448\u0435\u0442\u0441\u044f \u043f\u043e\u0441\u043b\u0435 \u043f\u043e\u0434\u0447\u0451\u0440\u043a\u0438\u0432\u0430\u043d\u0438\u044f, \u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440 y_2.",
   "Transpose table": "\u0422\u0440\u0430\u043d\u0441\u043f\u043e\u043d\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0442\u0430\u0431\u043b\u0438\u0446\u0443",
   "Cell interval": "\u0418\u043d\u0442\u0435\u0440\u0432\u0430\u043b \u044f\u0447\u0435\u0439\u043a\u0438",
   "Hover over a cell or focus it to view its interval.": "\u041d\u0430\u0432\u0435\u0434\u0438\u0442\u0435 \u0443\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u044c \u043d\u0430 \u044f\u0447\u0435\u0439\u043a\u0443 \u0438\u043b\u0438 \u0432\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0435\u0451 \u0441 \u043a\u043b\u0430\u0432\u0438\u0430\u0442\u0443\u0440\u044b, \u0447\u0442\u043e\u0431\u044b \u0443\u0432\u0438\u0434\u0435\u0442\u044c \u0438\u043d\u0442\u0435\u0440\u0432\u0430\u043b.",
@@ -2297,6 +2300,7 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 and, or, not, -> \u0438\u043b\u0438 =>, <->; \u0437\u0430\u043f\u0438\u0441\u044b\u0432\u0430\u0439\u0442\u0435 \u043a\u0432\u0430\u043d\u0442\u043e\u0440\u044b \u043a\u0430\u043a exists y: (...) \u0438\u043b\u0438 forall y: (...)."
 };
   const japanese = {
+  "Variable name {name} is invalid. Write numeric subscripts with an underscore, such as y_2.": "\u5909\u6570\u540d {name} \u306f\u7121\u52b9\u3067\u3059\u3002\u6570\u5024\u306e\u6dfb\u5b57\u306b\u306f y_2 \u306e\u3088\u3046\u306b\u30a2\u30f3\u30c0\u30fc\u30b9\u30b3\u30a2\u3092\u4f7f\u7528\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
   "Transpose table": "\u8868\u3092\u8ee2\u7f6e",
   "Cell interval": "\u30bb\u30eb\u306e\u533a\u9593",
   "Hover over a cell or focus it to view its interval.": "\u30bb\u30eb\u306b\u30de\u30a6\u30b9\u3092\u91cd\u306d\u308b\u304b\u3001\u30ad\u30fc\u30dc\u30fc\u30c9\u3067\u30d5\u30a9\u30fc\u30ab\u30b9\u3059\u308b\u3068\u533a\u9593\u3092\u8868\u793a\u3057\u307e\u3059\u3002",
@@ -33511,10 +33515,13 @@ globalThis.SemiZero = (() => {
     return op('/',r.n[0],r.d[0]);
   };
 
+  // Canonicalize complete numeric subscripts before either expression tokenizer.
+  // A suffix after a closing brace is invalid rather than another part of the index.
+  const normalizeSubscripts = source => source.replace(/\b([A-Za-z][A-Za-z_]*?)_\{(\d+)\}(?![A-Za-z0-9_{}])/g,'$1_$2');
   class Parser {
     constructor(source,symbols) {
       if (typeof source!=='string' || source.length>600) fail('The expression must be text with at most 600 characters.');
-      source=source.trim(); this.tokens=[];
+      source=normalizeSubscripts(source.trim()); this.tokens=[];
       while (source) {
         const m=/^\s*(\d+(?:\.\d+)?|[A-Za-z][A-Za-z0-9_]*|\*\*|[+*/^()\-])/.exec(source);
         if (!m) fail('Unrecognized character. Use explicit * for multiplication and standard parentheses.');
@@ -33636,7 +33643,7 @@ globalThis.SemiZero = (() => {
     const lines=source.split('\n').map(s=>s.trim()).filter(Boolean);
     if (lines.length>6) fail('This version supports at most 6 parameters.');
     for (const line of lines) {
-      const match=/^([A-Za-z][A-Za-z0-9_]{0,23})\s*=\s*(.+)$/.exec(line);
+      const match=/^([A-Za-z][A-Za-z0-9_]{0,23})\s*=\s*(.+)$/.exec(normalizeSubscripts(line));
       if (!match) fail('Define one parameter per line, such as a = sqrt(2).');
       const [,name,value]=match;
       if (symbols.has(name) || ['sqrt','and','or','not','true','false','exists','forall'].includes(name)) fail('Parameter name {name} is duplicated or reserved.',{name});
@@ -33670,11 +33677,15 @@ globalThis.SemiZero = (() => {
   const pconstant = p => p.size===0 || (p.size===1 && p.has(''));
   const pvalue = p => p.get('')||ZERO;
   const reserved = new Set(['sqrt','and','or','not','true','false','exists','forall']);
-  const nameTex = name => name.length===1 ? name : `\\mathrm{${name.replaceAll('_','\\_')}}`;
+  const nameTex = name => {
+    const literal = value => value.length===1 ? value : `\\mathrm{${value.replaceAll('_','\\_')}}`;
+    const indexed=/^(.+)_(\d+)$/.exec(name);
+    return indexed ? `${literal(indexed[1])}_{${indexed[2]}}` : literal(name);
+  };
   class FirstOrderParser {
     constructor(source,symbols) {
       if (typeof source!=='string' || !source.trim() || source.length>2400) fail('Enter a first-order formula with at most 2400 characters.');
-      source=source.replaceAll('≥','>=').replaceAll('≤','<=').replaceAll('≠','!=').replaceAll('∧',' and ').replaceAll('∨',' or ').replaceAll('¬',' not ').replaceAll('∀',' forall ').replaceAll('∃',' exists ').replaceAll('→',' -> ').replaceAll('↔',' <-> ').trim();
+      source=normalizeSubscripts(source).replaceAll('≥','>=').replaceAll('≤','<=').replaceAll('≠','!=').replaceAll('∧',' and ').replaceAll('∨',' or ').replaceAll('¬',' not ').replaceAll('∀',' forall ').replaceAll('∃',' exists ').replaceAll('→',' -> ').replaceAll('↔',' <-> ').trim();
       this.tokens=[];
       while (source) {
         const match=/^\s*(\d+(?:\.\d+)?|[A-Za-z][A-Za-z0-9_]*|<->|->|=>|<=|>=|!=|==|&&|\|\||\*\*|[,:=<>!+*/^()\-])/.exec(source);
@@ -33688,6 +33699,7 @@ globalThis.SemiZero = (() => {
     take(token) {if (this.peek()===token) {this.i++;return true;} return false;}
     expect(token) {if (!this.take(token)) fail('Expected {token} in the formula.',{token});}
     variable(name,bound=false) {
+      if (!/^[A-Za-z]+(?:_[A-Za-z0-9_]+)?$/.test(name)) fail('Variable name {name} is invalid. Write numeric subscripts with an underscore, such as y_2.',{name});
       if (this.variables.length>=8) fail('This version supports at most 8 variable bindings.');
       const variable={id:`v${this.variables.length}`,name,bound};this.variables.push(variable);return variable;
     }
@@ -39385,8 +39397,11 @@ globalThis.SemiZeroMath = (() => {
     return /\\(?:left|right)\b/.test(fixed)?latex:fixed;
   }
   function identifier(name) {
+    name=name.replace(/_\{(\d+)\}$/,'_$1');
     if(!/^[A-Za-z][A-Za-z0-9_]*$/.test(name))throw Error('Invalid mathematical identifier');
-    return name.length===1?name:`\\mathrm{${name.replaceAll('_','\\_')}}`;
+    const literal=value=>value.length===1?value:`\\mathrm{${value.replaceAll('_','\\_')}}`;
+    const indexed=/^(.+)_(\d+)$/.exec(name);
+    return indexed?`${literal(indexed[1])}_{${indexed[2]}}`:literal(name);
   }
   function termLatex(term,mapping={}) {
     if(!Array.isArray(term)) {
@@ -40082,7 +40097,7 @@ const examples = {
   elimination: {formula:'exists y: (y^2+x^2 <= 1) and (y > x)',parameters:''},
   alternation: {formula:'forall u: exists v: (u^2 <= 1) => (v^2 = x+y*u)',parameters:''},
   degeneration: {formula:'exists z: (x*z+y = 0) and (z > 0)',parameters:''},
-  stress: {formula:'exists y1: exists y2: exists y3:\n    (y1 = 2*x^2-1) and\n    (y2 = 2*y1^2-1) and\n    (y3 = 2*y2^2-1) and\n    (y3 = 0)',parameters:''},
+  stress: {formula:'exists y_1: exists y_2: exists y_3:\n    (y_1 = 2*x^2-1) and\n    (y_2 = 2*y_1^2-1) and\n    (y_3 = 2*y_2^2-1) and\n    (y_3 = 0)',parameters:''},
 };
 let lastPreview = null;
 let previewTimer, previewRequest, solveRequest, revision = 0, lastResult = null, activeStep = 0;
@@ -40158,7 +40173,8 @@ function renderApproximations() {
     const name=lastResult.freeVariables[0]||'',decimal=t(root.decimal);
     const fallback=`${name}${lastResult.approximations.length>1?index+1:''} ≈ ${decimal}`;
     try {
-      const variable=name?window.SemiZeroMath.identifier(name)+(lastResult.approximations.length>1?`_{${index+1}}`:''):'';
+      const symbol=name?window.SemiZeroMath.identifier(name):'';
+      const variable=symbol&&lastResult.approximations.length>1?`{${symbol}}_{${index+1}}`:symbol;
       window.SemiZeroMath.render(item,`${variable?variable+'\\approx ':''}${window.SemiZeroMath.numberLatex(decimal)}`,{fallback});
     } catch {item.textContent=fallback;}
     container.append(item);

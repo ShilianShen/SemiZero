@@ -67,6 +67,7 @@ async function sentence(formula,truth,parameters='') {
 }
 (async()=>{
  try {
+  await assert.rejects(request({formula:'y2=0'}),/Variable name y2 is invalid/);
   const square=await solve('exists y: (y^2=x)');
   assert.equal(square.empty,false);
   assert.match(square.quantifierFreeSource,/x/);
@@ -74,6 +75,14 @@ async function sentence(formula,truth,parameters='') {
   assert.ok(square.cad.factors[1].some(p=>JSON.stringify(p).includes('szv0')&&JSON.stringify(p).includes('szv1')));
   assert.ok(square.cad.cells.some(c=>c.depth===2));
   assert.ok(square.cad.cells.every(c=>c.samples.length===c.depth));
+  const indexedSquare=await solve('exists y_{2}: (y_2^2=x)');
+  assert.equal(indexedSquare.quantifierFreeSource,square.quantifierFreeSource);
+  assert.deepEqual(indexedSquare.boundVariables,['y_2']);
+  assert.ok(Object.values(indexedSquare.mapping).some(variable=>variable.name==='y_2'&&variable.latex==='y_{2}'));
+  const indexedFree=await solve('y_{2}=x and y_2>=0');
+  assert.deepEqual(indexedFree.freeVariables,['y_2','x']);
+  await sentence('exists y_{2}: (y_2!=y_{2})',false);
+  await sentence('exists y_2: (y_{2}=1 and (forall y_{2}: y_2^2>=0) and y_2=1)',true);
   await sentence('forall x: exists y: (y>x)',true);
   await sentence('exists x: forall y: (x>y)',false);
   await sentence('forall x: exists y: (y^2=x)',false);
@@ -193,7 +202,7 @@ async function sentence(formula,truth,parameters='') {
     ['lifting','y',[]],['isolation','x, y',[]],
    ]],['lifting','z',[]],['isolation','x, y, z',[]],
   ]);
-  const limited=await request({formula:'a*x1+x2+x3+x4+x5+x6+x7+x8=0',parameters:'a=sqrt(2)+sqrt(3)+sqrt(5)+sqrt(7)+sqrt(11)+sqrt(13)+sqrt(17)+sqrt(19)+sqrt(23)'});
+  const limited=await request({formula:'a*x_1+x_2+x_3+x_4+x_5+x_6+x_7+x_8=0',parameters:'a=sqrt(2)+sqrt(3)+sqrt(5)+sqrt(7)+sqrt(11)+sqrt(13)+sqrt(17)+sqrt(19)+sqrt(23)'});
   assert.equal(limited.computed,false);
   assert.match(limited.reason,/limits/);
   assert.equal(limited.truth,null);

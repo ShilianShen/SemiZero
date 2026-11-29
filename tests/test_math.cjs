@@ -48,7 +48,13 @@ console.log('Breakable math preserves symbols, Boolean scope, intervals, and exi
 
 const math=context.SemiZeroMath;
 assert.equal(math.identifier('x'),'x');
-assert.equal(math.identifier('x_1'),'\\mathrm{x\\_1}','Underscores in identifiers remain literal');
+assert.equal(math.identifier('x_1'),'x_{1}','Numeric suffixes render as subscripts');
+assert.equal(math.identifier('x_{1}'),math.identifier('x_1'),'Subscript aliases share the same rendering');
+for(const name of ['y_2','y_{2}','alpha_12','pos_x_2']) {
+  const latex=math.identifier(name);
+  assert.match(context.katex.renderToString(latex,{output:'mathml',throwOnError:true}),/<msub>/,'Numeric indices use mathematical subscripts');
+  context.katex.renderToString(`{${latex}}_{1}\\approx1`,{throwOnError:true});
+}
 assert.equal(math.identifier('alpha'),'\\mathrm{alpha}','Named variables do not become Greek symbols');
 assert.throws(()=>math.identifier('x<script>'));
 for(const node of [
@@ -99,4 +105,4 @@ const budgetBefore=budgetCalls;math.render(new MathElement(),'z+0');assert.equal
 delete context.katex;const fallback=new MathElement();math.render(fallback,'x^2',{fallback:'x squared'});
 assert.equal(fallback.textContent,'x squared');
 context.katex=original;math.render(fallback,'x^2',{fallback:'x squared'});assert.ok(fallback.innerHTML.includes('katex'),'A newly available renderer replaces fallback text');
-console.log('Inline powers, fractions, comparisons, literal identifiers, SVG scripts, scientific notation, safe rendering, cache bounds, and cleared-node recovery passed.');
+console.log('Inline powers, fractions, comparisons, numeric subscripts, literal names, SVG scripts, scientific notation, safe rendering, cache bounds, and cleared-node recovery passed.');
