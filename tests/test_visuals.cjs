@@ -2,9 +2,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {Worker}=require('node:worker_threads');
 const root=path.resolve(__dirname,'..'),context={};vm.createContext(context);
-vm.runInContext(fs.readFileSync(path.join(root,'web/math.js'),'utf8'),context);
-vm.runInContext(fs.readFileSync(path.join(root,'web/cell-tree.js'),'utf8'),context);
-vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/cell-tree.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/visuals.js'),'utf8'),context);
 const {scan,roots}=context.SemiZeroVisuals;
 const geometry=formula=>({formula});
 const member=(data,x)=>{const point=data.points.find(p=>Math.abs(p.x-x)<1e-7);return point?point.included:data.intervals.some(([a,b])=>x>a&&x<b);};
@@ -45,7 +45,7 @@ assert.throws(()=>inspect(geometry(['equal','u','0']),'u',{},1,{}, {left:0}));
 assert.throws(()=>inspect(geometry(['ex','v',['equal','u','v']]),'u',{},1));
 assert.throws(()=>inspect(geometry(['equal',['expt','u','64'],'0']),'u',{},1e100),'Nonfinite inspection fails explicitly');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-assert.ok(html.includes(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8')));
+assert.ok(html.includes(fs.readFileSync(path.join(root,'web/ui/visuals.js'),'utf8')));
 assert.ok(!html.includes('data-visual="roots"'),'Preset gallery removed');
 const source=['parser-source','solver-source'].map(id=>html.match(new RegExp(`<script id="${id}" type="text/plain">([\\s\\S]*?)</script>`))[1]).join('\n;\n');
 const worker=new Worker(`
@@ -104,9 +104,9 @@ class Element {
 }
 const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
 const ui={document:{getElementById:node,createElement:()=>new Element()},setTimeout};vm.createContext(ui);
-vm.runInContext(fs.readFileSync(path.join(root,'web/math.js'),'utf8'),ui);
-vm.runInContext(fs.readFileSync(path.join(root,'web/cell-tree.js'),'utf8'),ui);
-vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),ui);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),ui);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/cell-tree.js'),'utf8'),ui);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/visuals.js'),'utf8'),ui);
 (async()=>{
  const view=ui.SemiZeroVisuals;let lang='en';view.mount({t:(key,params={})=>`${lang}:${key.replace(/\{(\w+)\}/g,(_,name)=>params[name]??`{${name}}`)}`});
  view.show({computed:true,freeVariables:['t'],geometry:{coordinates:['s0'],formula:['neq',['expt','s0','2'],'1']}});

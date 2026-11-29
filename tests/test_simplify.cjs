@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const context = {performance};
 vm.createContext(context);
-vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/simplify.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/engine/simplify.js'),'utf8'),context);
 const simplify = context.SemiZeroSimplify.simplify;
 const atom = (relation,name) => [relation,name,'0'];
 const same = (a,b) => assert.equal(JSON.stringify(a),JSON.stringify(b));

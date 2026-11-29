@@ -148,6 +148,7 @@ Small quadratic outputs with two or three free variables also receive bounded si
 ```sh
 python3 build_standalone.py
 node tests/test_standalone.cjs
+node tests/test_source.cjs
 node tests/test_cad.cjs
 node tests/test_worker_client.cjs
 node tests/test_simplify.cjs
@@ -157,19 +158,31 @@ node tests/test_cell_tree.cjs
 node tests/test_math.cjs
 ```
 
-`test_standalone.cjs` checks the parser, compact formatter, formulas, translations, packaging, lightweight preview, and an isolated CAD worker. `test_cad.cjs` exercises the actual shipped WebAssembly engine, with network access disabled, including coupled comparisons, alternating quantifiers, higher degrees, algebraic constants, degeneracy, recursive trace order, resource failure, and equivalence checks on emitted formulas and simplifications. `test_worker_client.cjs` checks worker reuse, preview isolation, cancellation, timeout, failure recovery, bounded result caching, real progress messages, cleanup, and offline integration with the shipped engine. `test_simplify.cjs` checks sign merging against exhaustive sign assignments, zero boundaries, batch budgets, dependent constraint removal, and rejection or budget fallback behavior. `test_steps.cjs` checks horizontal stage navigation, one visible stage, input-first ordering, keyboard controls, lazy rendering, node reuse, locale updates, copy actions, multiline input, progress, stop, and incomplete-result states through the app's actual event handlers using a minimal DOM. `test_cell_tree.cjs` verifies parent paths, section/sector dimensions, all 4096 recorded cells, branch navigation, keyboard activation, exact sample rendering, zoom, locale preservation, and invalid-data recovery. `test_math.cjs` verifies mathematical symbols and grouping, inline term rendering, literal identifiers, SVG scripts, scientific notation, bounded markup caching, and recovery after formula content is cleared.
+`test_source.cjs` checks the source page asset paths and runs both source workers, including the actual CAD engine, with local assets and network access disabled. `test_standalone.cjs` checks the parser, compact formatter, formulas, translations, packaging, lightweight preview, and an isolated CAD worker. `test_cad.cjs` exercises the actual shipped WebAssembly engine, with network access disabled, including coupled comparisons, alternating quantifiers, higher degrees, algebraic constants, degeneracy, recursive trace order, resource failure, and equivalence checks on emitted formulas and simplifications. `test_worker_client.cjs` checks worker reuse, preview isolation, cancellation, timeout, failure recovery, bounded result caching, real progress messages, cleanup, and offline integration with the shipped engine. `test_simplify.cjs` checks sign merging against exhaustive sign assignments, zero boundaries, batch budgets, dependent constraint removal, and rejection or budget fallback behavior. `test_steps.cjs` checks horizontal stage navigation, one visible stage, input-first ordering, keyboard controls, lazy rendering, node reuse, locale updates, copy actions, multiline input, progress, stop, and incomplete-result states through the app's actual event handlers using a minimal DOM. `test_cell_tree.cjs` verifies parent paths, section/sector dimensions, all 4096 recorded cells, branch navigation, keyboard activation, exact sample rendering, zoom, locale preservation, and invalid-data recovery. `test_math.cjs` verifies mathematical symbols and grouping, inline term rendering, literal identifiers, SVG scripts, scientific notation, bounded markup caching, and recovery after formula content is cleared.
 
-- `web/solver.js`: bounded input parser, exact constant preprocessing, safe CAD serialization, and optional compact interval formatting.
-- `web/cad.red`: Redlog CAD entry point, bounded trace export, and derivative-factor augmentation.
-- `web/cad.js`: WebAssembly bridge, result validation, exact formula rendering, and recursive trace presentation.
-- `web/simplify.js`: bounded simplification candidates with exact CAD certification.
-- `web/worker.js`: computation-thread entry point.
-- `web/preview-worker.js`, `web/worker-client.js`: lightweight preview entry point and reusable worker management.
-- `web/math.js`: breakable formula display without changing copied LaTeX or computation.
-- `web/cell-tree.js`: interactive parent-child tree of recorded CAD cells and exact sample inspection.
-- `web/visuals.js`: generic numerical visualization of computed solution sets.
-- `web/app.js`, `web/style.css`, `web/index.html`, `web/i18n.js`: interface, styling, and Unicode-escaped translation resources.
-- `web/vendor/`: pinned CAD runtime and binary, KaTeX, Algebrite, license notices, and provenance.
-- `index.html`: standalone offline application.
+- `web/index.html`: source-mode browser entry point.
+- `web/ui/`: application flow, translations, mathematical rendering, solution plots, and the CAD cell tree.
+- `web/engine/`: bounded formula parser, CAD bridge, Redlog program, and certified simplification.
+- `web/workers/`: preview and computation worker entry points, plus worker lifecycle management.
+- `web/styles/`: application styles.
+- `web/vendor/`: pinned third-party runtimes, fonts, licenses, and provenance; kept together for reproducibility.
+- `tests/`: browser application, numerical display, worker, and standalone regression tests.
+- `legacy/`: earlier Python solver, reference HTTP API, its requirements, and its tests.
+- `build_standalone.py`: bundles the browser source into the root `index.html`.
+- `index.html`: generated offline application, retained in Git for direct use.
 
-The previous Python expression solver and HTTP API are retained as a reference. The current browser computes through its own worker and does not use that API or depend on SymPy.
+The earlier Python implementation is retained in `legacy/`. It is independent of the browser CAD engine and uses an older input format. To run its reference tests or HTTP API from the repository root:
+
+```sh
+python3 -m pip install -r legacy/requirements.txt
+python3 -m unittest discover -s legacy/tests
+python3 -m legacy.server --port 8000
+```
+
+For browser source mode alone, serve the browser directory without installing the reference Python dependencies:
+
+```sh
+python3 -m http.server 8000 --directory web
+```
+
+The current browser computes through its own worker and does not use the reference API or depend on SymPy.

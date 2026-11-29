@@ -1,6 +1,6 @@
 /* Verify recorded parentage, complete reachability, layout, and interactive selection. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'web/cell-tree.js'),'utf8');
+const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'web/ui/cell-tree.js'),'utf8');
 const context={};vm.createContext(context);vm.runInContext(source,context);
 const {buildTree,layoutTree}=context.SemiZeroCellTree;
 const cell=(id,truth=null)=>({id,index:Number(id.split(',').at(-1)),depth:id.split(',').length,truth,samples:[]});
@@ -41,8 +41,8 @@ class Element {
 }
 const elements=new Map(),node=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
 const ui={document:{getElementById:node,createElement:()=>new Element()}};vm.createContext(ui);
-vm.runInContext(fs.readFileSync(path.join(root,'web/i18n.js'),'utf8'),ui);
-vm.runInContext(fs.readFileSync(path.join(root,'web/math.js'),'utf8'),ui);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/i18n.js'),'utf8'),ui);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),ui);
 vm.runInContext(source,ui);
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],ui);

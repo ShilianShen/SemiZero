@@ -120,10 +120,10 @@ async function lifecycle() {
   const fallback = fixture();
   fallback.client.source = () => null;
   result = fallback.client.request(true, {});
-  assert.equal(fallback.workers[0].url, 'preview-worker.js');
+  assert.equal(fallback.workers[0].url, 'workers/preview-worker.js');
   fallback.workers[0].reply({result: {}}); await result;
   result = fallback.client.request(false, {});
-  assert.equal(fallback.workers[1].url, 'worker.js');
+  assert.equal(fallback.workers[1].url, 'workers/worker.js');
   fallback.workers[1].reply({result: {computed: true}}); await result;
   fallback.client.dispose();
 }

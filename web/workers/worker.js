@@ -1,11 +1,11 @@
 globalThis.window = globalThis;
-importScripts('vendor/algebrite.js', 'solver.js', 'vendor/reduce-runtime.js', 'simplify.js', 'cad.js');
+importScripts('../vendor/algebrite.js', '../engine/solver.js', '../vendor/reduce-runtime.js', '../engine/simplify.js', '../engine/cad.js');
 // BEGIN_SOURCE_ASSETS
 async function prepareCadResources() {
   if (globalThis.SemiZeroCADWasm) return;
   const [wasm, program] = await Promise.all([
-    fetch('vendor/reduce.wasm').then(response => response.arrayBuffer()),
-    fetch('cad.red').then(response => response.text()),
+    fetch('../vendor/reduce.wasm').then(response => response.arrayBuffer()),
+    fetch('../engine/cad.red').then(response => response.text()),
   ]);
   globalThis.SemiZeroCADWasm = new Uint8Array(wasm);
   globalThis.SemiZeroCADProgram = program;

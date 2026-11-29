@@ -66,7 +66,7 @@ function checkTranslation(key) {
 }
 for (const key of i18n.keys) checkTranslation(key);
 for (const match of html.matchAll(/data-i18n(?:-(?:aria-label|title|content))?="([^"]*)"/g)) checkTranslation(decodeAttribute(match[1]));
-for (const match of fs.readFileSync(path.join(root,'web/solver.js'),'utf8').matchAll(/\bfail\('([^']*)'/g)) checkTranslation(match[1]);
+for (const match of fs.readFileSync(path.join(root,'web/engine/solver.js'),'utf8').matchAll(/\bfail\('([^']*)'/g)) checkTranslation(match[1]);
 assert.equal(i18n.t('1.189207115','zh-CN'),'1.189207115');
 assert.equal(i18n.t('1.189207115','de-DE'),'1.189207115');
 assert.equal(i18n.t('Unknown message','de-DE'),'Unknown message');

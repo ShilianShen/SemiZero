@@ -2,7 +2,7 @@ import unittest
 
 import sympy as sp
 
-from solver import InputError, inputs, solve
+from legacy.solver import InputError, inputs, solve
 
 
 class SolverTests(unittest.TestCase):

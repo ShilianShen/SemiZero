@@ -39272,7 +39272,7 @@ globalThis.SemiZeroWorkerClient = class {
             const source = this.source(kind);
             if (source) channel.url = URL.createObjectURL(new Blob([source], {type: 'text/javascript'}));
           }
-          const worker = new Worker(channel.url || (preview ? 'preview-worker.js' : 'worker.js'));
+          const worker = new Worker(channel.url || (preview ? 'workers/preview-worker.js' : 'workers/worker.js'));
           channel.worker = worker;
           worker.onmessage = event => {
             if (channel.worker !== worker) return;

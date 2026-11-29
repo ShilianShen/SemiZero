@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const context={};vm.createContext(context);
 const root=path.resolve(__dirname,'..');
-vm.runInContext(fs.readFileSync(path.join(root,'web/math.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(root,'web/vendor/katex.min.js'),'utf8'),context);
 const layout=context.SemiZeroMath.layout;
 const visible=tex=>context.katex.renderToString(tex,{output:'mathml',throwOnError:true})

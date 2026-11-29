@@ -1,5 +1,5 @@
 globalThis.window = globalThis;
-importScripts('vendor/algebrite.js', 'solver.js');
+importScripts('../vendor/algebrite.js', '../engine/solver.js');
 self.onmessage = event => {
   try {
     self.postMessage({result: SemiZero.preview(event.data.data)});

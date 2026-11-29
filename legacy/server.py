@@ -1,4 +1,4 @@
-"""Local HTTP server. Run with the project's virtual environment."""
+"""Reference HTTP API. Run from the repository root with python3 -m legacy.server."""
 
 import argparse
 import json
@@ -7,9 +7,9 @@ import multiprocessing
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from solver import InputError, solve
+from .solver import InputError, solve
 
-STATIC = Path(__file__).parent / "web"
+STATIC = Path(__file__).resolve().parent.parent / "web"
 
 
 def calculate(data, preview, connection):

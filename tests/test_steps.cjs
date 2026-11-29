@@ -78,9 +78,9 @@ const context={
 };
 context.window=context;vm.createContext(context);
 const root=path.resolve(__dirname,'..');
-vm.runInContext(fs.readFileSync(path.join(root,'web/i18n.js'),'utf8'),context);
-vm.runInContext(fs.readFileSync(path.join(root,'web/math.js'),'utf8'),context);
-vm.runInContext(fs.readFileSync(path.join(root,'web/app.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/i18n.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/app.js'),'utf8'),context);
 (async()=>{
   await Promise.resolve();await Promise.resolve();
   const list=select('#steps'),tabs=()=>select('#step-navigation').children;
