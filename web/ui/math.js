@@ -45,9 +45,6 @@ globalThis.SemiZeroMath = (() => {
     const [base,power]=String(value).split('e');
     return escape(base.replace('-','−'))+(power===undefined?'':`×10<tspan dy="-4" font-size="8">${Number(power)}</tspan>`);
   }
-  function svgCell(id) {
-    return id?`C<tspan dy="4" font-size="9" font-style="normal">${escape(id)}</tspan>`:'ℝ<tspan dy="-5" font-size="9">0</tspan>';
-  }
   const seen=new WeakMap(),cache=new Map();let cacheSize=0,cacheRenderer=null;
   function render(element,latex,{displayMode=false,fallback=latex}={}) {
     const renderer=globalThis.katex,previous=seen.get(element);
@@ -71,5 +68,5 @@ globalThis.SemiZeroMath = (() => {
     else element.textContent=fallback;
     seen.set(element,{latex,displayMode,renderer,fallback,html:element.innerHTML,text:element.textContent});
   }
-  return Object.freeze({layout,identifier,termLatex,comparisonLatex,numberLatex,svgNumber,svgCell,render});
+  return Object.freeze({layout,identifier,termLatex,comparisonLatex,numberLatex,svgNumber,render});
 })();

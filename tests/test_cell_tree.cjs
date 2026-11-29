@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'web/ui/cell-tree.js'),'utf8');
 const context={};vm.createContext(context);vm.runInContext(source,context);
-const {buildTree,layoutTree,layoutTable}=context.SemiZeroCellTree;
+const {buildTree,layoutTable}=context.SemiZeroCellTree;
 const cell=(id,truth=null)=>({id,index:Number(id.split(',').at(-1)),depth:id.split(',').length,truth,samples:[]});
 const cells=['0,1,0','10','1,0','0,2','1','0,1','0'].map(id=>cell(id));
 const model=buildTree(cells);
@@ -10,16 +10,6 @@ assert.deepEqual(Array.from(model.root.children,n=>n.id),['10','1','0'],'Stack o
 assert.equal(model.nodes.get('0,1,0').parent.id,'0,1');assert.equal(model.nodes.get('0,1').parent.id,'0');
 assert.equal(model.nodes.get('0').parent,model.root);
 for(const [id,dimension] of [['0',1],['1',0],['0,1',1],['0,2',2],['0,1,0',2]])assert.equal(model.nodes.get(id).dimension,dimension);
-const collapsed=layoutTree(model.root,new Set(['']));
-assert.equal(collapsed.nodes.length,4);assert.equal(collapsed.edges.length,3);
-const all=layoutTree(model.root,new Set(model.nodes.keys()));
-assert.equal(all.nodes.length,cells.length+1);assert.equal(all.edges.length,cells.length);
-for(const edge of all.edges) {
- assert.equal(edge.child.node.parent,edge.parent.node);assert.ok(edge.child.x>edge.parent.x);
-}
-for(const placed of all.nodes)assert.ok(placed.x>=0&&placed.y>=0&&placed.x+180<=all.width&&placed.y+26<=all.height);
-const leafYs=all.nodes.filter(p=>!p.node.children.length).map(p=>p.y);
-assert.equal(new Set(leafYs).size,leafYs.length,'Leaf boxes never overlap');
 const bands=layoutTable(model.root,3);
 assert.equal(bands.rows.length,3);
 for(const row of bands.rows) {
@@ -38,9 +28,7 @@ assert.throws(()=>buildTree([{...cell('0'),depth:2}]),/depth/);
 assert.throws(()=>buildTree([cell('0<script>')]),/path/);
 const large=[],queue=['0','1'];
 for(let i=0;i<4096;i++){const id=queue[i];large.push(cell(id));queue.push(`${id},0`,`${id},1`);}
-const big=buildTree(large),bigLayout=layoutTree(big.root,new Set(big.nodes.keys()));
-assert.equal(bigLayout.nodes.length,4097);assert.equal(bigLayout.edges.length,4096);
-assert.equal(new Set(bigLayout.nodes.map(n=>n.node.id)).size,4097,'All recorded cells remain reachable');
+const big=buildTree(large);assert.equal(big.nodes.size,4097,'All recorded cells remain reachable');
 const bigBands=layoutTable(big.root,Math.max(...large.map(c=>c.depth)));
 assert.equal(bigBands.rows.flat().filter(entry=>!entry.placeholder).length,4096);
 for(const row of bigBands.rows)assert.equal(row.reduce((sum,entry)=>sum+entry.span,0),bigBands.columns);
@@ -70,7 +58,7 @@ class Element {
  querySelector(){return {focus:()=>{this.focused=true;}};}
  getBoundingClientRect(){return {width:this.measuredWidth||0,height:this.measuredHeight||0};}
 }
-const elements=new Map(),node=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
+const elements=new Map(),node=id=>{assert.ok(!id.startsWith('cad-tree-'),'The table must not depend on removed tree controls');if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
 const resizeObservers=[],fontEvents={};
 const ui={document:{getElementById:node,createElement:tagName=>new Element(tagName),fonts:{ready:{then(callback){fontEvents.ready=callback;}},addEventListener(type,callback){fontEvents[type]=callback;}}},ResizeObserver:class{constructor(callback){this.callback=callback;resizeObservers.push(this);}observe(element){this.element=element;}}};vm.createContext(ui);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/i18n.js'),'utf8'),ui);
@@ -88,7 +76,7 @@ const result={cad:{variables:['sx','sy'],boundaryRoots:[[1,'sy','sy',1,1,[[1,'1'
  {...cell('0,1',false),bounds:['point',1],samples:[['sx',['plus','sx','1'],'-1','-1'],['sy',['plus','sy','sx'],'1','1']]},
  {...cell('1',false),earlyTermination:true},
 ]},mapping:{sx:{name:'alpha',latex:'\\alpha'},sy:{name:'beta',latex:'\\beta'}}};
-tree.setResult(result);tree.render();assert.equal(node('cad-tree-drawing').innerHTML,'','Closed disclosure stays lazy');
+tree.setResult(result);tree.render();assert.equal(node('cad-cell-table').children.length,0,'Closed disclosure stays lazy');
 node('cad-map').open=true;tree.render();
 const initialTable=node('cad-cell-table');
 assert.equal(initialTable['aria-rowcount'],'2');assert.equal(initialTable['aria-colcount'],'3');
@@ -131,7 +119,6 @@ assert.equal(firstFormula.hidden,false);
 firstButton.clientWidth=0;resizeObservers[0].callback();assert.equal(firstFormula.hidden,true,'Hidden steps do not leave visible formulas');
 firstButton.clientWidth=120;resizeObservers[0].callback();assert.equal(firstFormula.hidden,false);
 assert.equal(firstButton.clientHeight,32,'Fitting never enlarges a cell');
-assert.match(node('cad-tree-count').textContent,/2 of 3/);assert.match(node('cad-tree-drawing').innerHTML,/early-termination/);assert.match(node('cad-tree-drawing').innerHTML,/Early termination/);assert.doesNotMatch(node('cad-tree-drawing').innerHTML,/data-cell-id="0,1"/);
 const event=(id,key,placeholder=false)=>({target:{closest:()=>({dataset:{cellId:id,cellPlaceholder:String(placeholder)}})},key,preventDefault(){}});
 const preview=node('cad-cell-preview-formula'),initialTableRow=bodyRows()[0],initialDetail=node('cad-cell-detail').children[0];
 assert.equal(preview.textContent,'Hover over a cell or focus it to view its interval.');
@@ -155,31 +142,19 @@ assert.equal(preview.textContent,'No recorded cell at this level','Placeholders 
 node('cad-cell-table').handlers.mouseover(event('1'));
 assert.equal(preview.textContent,'Exact bounds not recorded');
 node('cad-cell-table').handlers.mouseleave();
-node('cad-tree-drawing').handlers.click(event('1'));
+node('cad-cell-table').handlers.click(event('1'));
 assert.ok(node('cad-cell-detail').children.some(child=>child.textContent.includes('Truth is determined before the final coordinate')));
-assert.equal(node('cad-tree-drawing').innerHTML.match(/early-termination/g).length,1,'Final-coordinate leaves do not receive an early-stop marker');
-node('cad-tree-drawing').handlers.click(event('0'));
-assert.match(node('cad-tree-count').textContent,/3 of 3/);assert.match(node('cad-tree-drawing').innerHTML,/data-cell-id="0,1"/);
+node('cad-cell-table').handlers.click(event('0'));
 assert.equal(node('cad-cell-detail').children[0].textContent,'Cell 0');
 assert.ok(rendered.some(latex=>latex.includes('\\sigma_{0}')),'Selected cells expose exact sample data');
-node('cad-tree-drawing').handlers.keydown(event('0,1','Enter'));
+node('cad-cell-table').handlers.click(event('0,1'));
 assert.equal(node('cad-cell-detail').children[0].textContent,'Cell 0,1');
 assert.ok(node('cad-cell-detail').children.some(child=>child.textContent==='Final coordinate level reached.'));
 assert.ok(rendered.some(latex=>latex.includes('\\sigma_{0,1}')&&latex.includes('\\sigma_{0}')),'Sample dependencies refer to ancestor samples');
-assert.match(node('cad-tree-drawing').innerHTML,/on-path/);assert.equal(node('cad-tree-drawing').focused,true);
-node('cad-tree-drawing').handlers.keydown(event('0',' '));
-assert.match(node('cad-tree-count').textContent,/2 of 3/);assert.equal(node('cad-cell-detail').children[0].textContent,'Cell 0');
-const expandedBefore=node('cad-tree-count').textContent;
-node('cad-cell-table').handlers.click(event('0,1'));
-assert.equal(node('cad-cell-detail').children[0].textContent,'Cell 0,1');
-assert.equal(node('cad-tree-count').textContent,expandedBefore,'Table selection does not collapse tree branches');
 assert.equal(table.focused,true);
 assert.ok(bodyRows()[0].children[0].children[0].className.includes('ancestor'));
 node('cad-cell-table').handlers.click(event('0'));
-node('cad-tree-expand').handlers.click();assert.match(node('cad-tree-count').textContent,/3 of 3/);
-node('cad-tree-zoom-in').handlers.click();assert.equal(node('cad-tree-zoom-value').textContent,'125%');
-const priorWidth=Number(node('cad-tree-drawing').width);
-const transpose=node('cad-table-transpose'),beforeTransposeTree=node('cad-tree-count').textContent;
+const transpose=node('cad-table-transpose');
 transpose.handlers.click();
 assert.equal(transpose['aria-pressed'],'true');assert.equal(table['aria-rowcount'],'2');assert.equal(table['aria-colcount'],'3');
 const levelRows=()=>table.children[0].children,levelCells=index=>levelRows()[index].children[1].children[0].children;
@@ -187,7 +162,6 @@ assert.equal(levelRows()[0].children[0].scope,'row');assert.equal(levelRows()[0]
 assert.equal(levelCells(0)[0]['aria-colspan'],'1');assert.equal(levelCells(1)[0]['aria-colindex'],'2');
 assert.equal(levelCells(1)[1].className,'cad-table-gap');
 assert.ok(levelCells(0)[0].children[0].className.includes('selected'),'Transposition preserves the selected cell');
-assert.equal(node('cad-tree-count').textContent,beforeTransposeTree);assert.equal(node('cad-tree-zoom-value').textContent,'125%');
 assert.equal(preview.textContent,'Hover over a cell or focus it to view its interval.');
 node('cad-cell-table').handlers.mouseover(event('0,1'));assert.ok(preview.textContent.includes('0'));
 const horizontalButton=levelCells(0)[0].children[0],horizontalFormula=horizontalButton.children[0];
@@ -201,15 +175,11 @@ transpose.handlers.click();
 node('cad-cell-table').handlers.focusin(event('0'));
 for(locale of ['ru-RU','ja-JP']) {
  tree.render();assert.equal(node('cad-cell-detail').children[0].textContent,ui.SemiZeroI18n.t('Cell {cell}',locale,{cell:'0'}));
- assert.equal(node('cad-tree-count').textContent,ui.SemiZeroI18n.t('Showing {shown} of {total} recorded cells.',locale,{shown:3,total:3}));
- assert.equal(Number(node('cad-tree-drawing').width),priorWidth,'Tree state survives Russian and Japanese selection');
  assert.equal(transpose['aria-pressed'],'true','Orientation survives locale changes');assert.equal(levelRows()[0].children[0].scope,'row');
  assert.equal(node('cad-cell-preview-label').textContent,ui.SemiZeroI18n.t('Depth {depth}: {coordinate}',locale,{depth:1,coordinate:'alpha'}));
 }
 locale='zh-CN';tree.render();assert.match(node('cad-cell-detail').children[0].textContent,/胞腔/);
-assert.match(node('cad-tree-count').textContent,/3 \/ 3/);assert.equal(Number(node('cad-tree-drawing').width),priorWidth);
-node('cad-tree-collapse').handlers.click();assert.match(node('cad-tree-count').textContent,/2 \/ 3/);
-assert.equal(node('cad-cell-detail').children[0].textContent,'R^0 中的基点');
+
 tree.setResult({cad:{variables:['sx','sy'],cells:['0','0,0','0,1','0,2','1'].map(id=>cell(id))},mapping:result.mapping});tree.render();
 assert.equal(transpose['aria-pressed'],'true','New results preserve the chosen orientation');
 assert.equal(levelCells(0)[0]['aria-colspan'],'3');
@@ -226,8 +196,9 @@ tree.setResult({cad:{variables:Array.from({length:bigBands.rows.length},(_,i)=>`
 transpose.handlers.click();
 assert.ok(levelCells(0).some(cell=>Number(cell['aria-colspan'])>1000),'Horizontal spans avoid native colspan limits');
 assert.equal(Array.from(levelRows()).flatMap((row,i)=>Array.from(levelCells(i))).filter(cell=>cell.className==='cad-table-cell').length,4096,'Both orientations preserve every recorded cell');
-tree.setResult(null);assert.equal(preview.textContent,ui.SemiZeroI18n.t('Hover over a cell or focus it to view its interval.',locale),'New results clear any stale interval preview');assert.equal(node('cad-tree-drawing').innerHTML,'');assert.equal(node('cad-cell-detail').children.length,0);
-tree.setResult({cad:{cells:[cell('0,1')],variables:['sx','sy']}});tree.render();assert.match(node('cad-tree-count').textContent,/无法显示/);
-assert.equal(node('cad-cell-table').children.length,0);assert.ok(node('cad-table-status').textContent);
-assert.ok(html.includes(source),'Standalone bundles the current cell-tree renderer');
-console.log('CAD transpose control, both orientations, formula fitting, horizontal and vertical spans, placeholders, selection, parent paths, all 4096 cells, dimensions, layout, lazy branches, selection, keyboard activation, exact samples, zoom, locale preservation, and recovery passed.');
+tree.setResult(null);assert.equal(preview.textContent,ui.SemiZeroI18n.t('Hover over a cell or focus it to view its interval.',locale));assert.equal(node('cad-cell-detail').children.length,0);
+tree.setResult({cad:{cells:[cell('0,1')],variables:['sx','sy']}});tree.render();assert.match(node('cad-table-status').textContent,/无法显示/);
+assert.equal(node('cad-cell-table').children.length,0);assert.equal(node('cad-cell-detail').children.length,0);
+assert.ok(!html.includes('id="cad-tree-view"'),'The removed tree is absent from the standalone page');
+assert.ok(html.includes(source),'Standalone bundles the current cell-table renderer');
+console.log('CAD transpose control, both orientations, formula fitting, horizontal and vertical spans, placeholders, selection, parent paths, all 4096 cells, dimensions, layout, lazy rendering, native button selection, exact samples, locale preservation, and recovery passed.');

@@ -1,4 +1,4 @@
-/* Parent-child structure of the recorded partial CAD, independent of plot sampling. */
+/* Recorded CAD hierarchy and aligned cell table, independent of plot sampling. */
 globalThis.SemiZeroCellTree = (() => {
   'use strict';
   function buildTree(cells) {
@@ -19,18 +19,6 @@ globalThis.SemiZeroCellTree = (() => {
       for(const child of node.children){child.dimension=node.dimension+(child.index%2===0?1:0);visit(child);}
     }
     visit(root);return {root,nodes};
-  }
-  function layoutTree(root,expanded) {
-    const nodes=[],edges=[];let next=50,maxDepth=0;
-    function visit(node) {
-      const placed={node,x:24+node.depth*220,y:0};nodes.push(placed);maxDepth=Math.max(maxDepth,node.depth);
-      const children=expanded.has(node.id)?node.children:[];
-      const positions=children.map(child=>{const position=visit(child);edges.push({parent:placed,child:position});return position;});
-      if(positions.length)placed.y=(positions[0].y+positions.at(-1).y)/2;
-      else{placed.y=next;next+=78;}
-      return placed;
-    }
-    visit(root);return {nodes,edges,width:244+maxDepth*220,height:Math.max(140,next)};
   }
   function layoutTable(root,levelCount) {
     const spans=new Map(),rows=Array.from({length:levelCount},()=>[]);
@@ -107,16 +95,15 @@ globalThis.SemiZeroCellTree = (() => {
     return null;
   }
   const $=id=>document.getElementById(id);
-  const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let result=null,model=null,expanded=new Set(['']),selected='',zoom=1,t=key=>key,tableStamp=null,hovered=null,focused=null,roots=new Map();
+  let result=null,model=null,selected='',t=key=>key,tableStamp=null,hovered=null,focused=null,roots=new Map();
   let formulaCells=[],fitPending=false,levelRows=true;
   const state=value=>value===null||value===undefined?'Undetermined':value?'True':'False';
   function setResult(next) {
     if(next===result)return;
-    result=next;model=null;tableStamp=null;expanded=new Set(['']);selected='';zoom=1;hovered=focused=null;formulaCells=[];
+    result=next;model=null;tableStamp=null;selected='';hovered=focused=null;formulaCells=[];
     roots=new Map((result?.cad?.boundaryRoots||[]).map(root=>[String(root[0]),root]));
     $('cad-cell-table').replaceChildren();$('cad-table-status').textContent='';
-    $('cad-tree-drawing').innerHTML='';$('cad-cell-detail').replaceChildren();$('cad-tree-count').textContent='';
+    $('cad-cell-detail').replaceChildren();
     renderPreview();
   }
   function fitCellFormulas() {
@@ -158,11 +145,8 @@ globalThis.SemiZeroCellTree = (() => {
   const termLatex=(term,mapping)=>globalThis.SemiZeroMath.termLatex(term,mapping);
   function detail() {
     const container=$('cad-cell-detail');container.replaceChildren();
-    const node=model.nodes.get(selected),heading=document.createElement('h4');
-    heading.textContent=node.cell?t('Cell {cell}',{cell:node.id}):t('Base point in R^0');container.append(heading);
-    if(!node.cell) {
-      const text=document.createElement('p');text.textContent=t('The root represents the base point in R^0; it is not an additional exported cell.');container.append(text);return;
-    }
+    const node=model.nodes.get(selected);if(!node?.cell)return;
+    const heading=document.createElement('h4');heading.textContent=t('Cell {cell}',{cell:node.id});container.append(heading);
     const coordinate=result.mapping?.[result.cad.variables[node.depth-1]]?.name||result.cad.variables[node.depth-1];
     for(const text of [t('Depth {depth}: {coordinate}',{depth:node.depth,coordinate}),t('Cell dimension: {dimension}',{dimension:node.dimension}),t('Cell {cell}: {truth}',{cell:node.id,truth:t(state(node.cell.truth))}),node.children.length?t('Recorded children: {count}',{count:node.children.length}):node.cell.earlyTermination?t('Truth is determined before the final coordinate; no higher-level cells were recorded for this branch.'):node.depth===result.cad.variables.length?t('Final coordinate level reached.'):t('No higher-level cells were recorded; their count and truth are not inferred.')]) {
       const p=document.createElement('p');p.textContent=text;container.append(p);
@@ -239,46 +223,16 @@ globalThis.SemiZeroCellTree = (() => {
     tableStamp={model,selected,language,levelRows};
     scheduleFit();
   }
-  function render(focus=false) {
+  function render() {
     if(!$('cad-map').open||!result?.cad?.cells?.length)return;
     try {
       if(!model)model=buildTree(result.cad.cells);
-      renderTable();
-      renderPreview();
-      const diagram=layoutTree(model.root,expanded),path=new Set();let ancestor=model.nodes.get(selected);
-      while(ancestor){path.add(ancestor.id);ancestor=ancestor.parent;}
-      let svg='';
-      for(const {parent,child} of diagram.edges) {
-        const x=parent.x+180,y=parent.y,cx=child.x,cy=child.y;
-        svg+=`<path class="cad-tree-edge${path.has(child.node.id)?' on-path':''}" d="M${x},${y} C${x+20},${y} ${cx-20},${cy} ${cx},${cy}"/>`;
-      }
-      for(const {node,x,y} of diagram.nodes) {
-        const key=result.cad.variables[node.depth-1],coordinate=result.mapping?.[key]?.name||key;
-        const title=node.cell?t('Cell {cell}',{cell:node.id}):t('Base point in R^0');
-        const name=node.id.length>22?`…${node.id.slice(-20)}`:node.id;
-        const caption=node.cell?.earlyTermination?t('Early termination'):node.cell?`${coordinate} · ${t(node.index%2?'Section':'Sector')} · d=${node.dimension}`:t('Base point in R^0');
-        const truth=t(state(node.cell?.truth)),status=node.cell?.truth===true?'cad-yes':node.cell?.truth===false?'cad-no':'cad-unknown';
-        const canExpand=node.children.length>0,open=expanded.has(node.id);
-        const accessible=`${title} · ${caption} · ${truth}${canExpand?` · ${t(open?'Collapse branch':'Expand branch')}`:''}`;
-        svg+=`<g class="cad-tree-node ${status}${selected===node.id?' selected':''}${node.cell?.earlyTermination?' early-termination':''}" data-cell-id="${escape(node.id)}" role="button" tabindex="0" aria-label="${escape(accessible)}"${canExpand?` aria-expanded="${open}"`:''} transform="translate(${x},${y-26})"><title>${escape(accessible)}</title><rect width="180" height="52" rx="${node.cell&&node.index%2?8:2}"/><text class="cad-cell-symbol" x="10" y="20">${globalThis.SemiZeroMath.svgCell(name)}</text><text class="cad-tree-caption" x="10" y="39">${escape(caption.length>27?`${caption.slice(0,26)}…`:caption)}</text>${canExpand?`<text class="cad-tree-toggle" x="165" y="21">${open?'−':'+'}</text>`:''}</g>`;
-      }
-      const drawing=$('cad-tree-drawing');drawing.setAttribute('viewBox',`0 0 ${diagram.width} ${diagram.height}`);drawing.setAttribute('width',String(diagram.width*zoom));drawing.setAttribute('height',String(diagram.height*zoom));drawing.innerHTML=svg;
-      $('cad-tree-count').textContent=t('Showing {shown} of {total} recorded cells.',{shown:diagram.nodes.length-1,total:result.cad.cells.length});
-      $('cad-tree-zoom-value').textContent=`${Math.round(zoom*100)}%`;
-      detail();
-      if(focus)drawing.querySelector(`[data-cell-id="${selected}"]`)?.focus();
+      renderTable();renderPreview();detail();
     } catch {
-      tableStamp=null;
-      formulaCells=[];
-      hovered=focused=null;renderPreview();
-      $('cad-cell-table').replaceChildren();$('cad-tree-drawing').innerHTML='';$('cad-cell-detail').replaceChildren();$('cad-tree-count').textContent=t('The recorded cell tree could not be displayed.');$('cad-table-status').textContent=t('The recorded cell tree could not be displayed.');
+      tableStamp=null;formulaCells=[];hovered=focused=null;renderPreview();
+      $('cad-cell-table').replaceChildren();$('cad-cell-detail').replaceChildren();
+      $('cad-table-status').textContent=t('The recorded cell table could not be displayed.');
     }
-  }
-  function activate(id,focus=false) {
-    if(!model?.nodes.has(id))return;
-    selected=id;const node=model.nodes.get(id);
-    if(node.children.length){if(expanded.has(id))expanded.delete(id);else expanded.add(id);}
-    render(focus);
   }
   function mount({t:translate}) {
     t=translate;
@@ -300,15 +254,6 @@ globalThis.SemiZeroCellTree = (() => {
       selected=node.dataset.cellId;render();
       $('cad-cell-table').querySelector(`[data-cell-id="${selected}"]`)?.focus();
     });
-    $('cad-tree-drawing').addEventListener('click',event=>{const node=event.target.closest('[data-cell-id]');if(node)activate(node.dataset.cellId);});
-    $('cad-tree-drawing').addEventListener('keydown',event=>{
-      if(!['Enter',' '].includes(event.key))return;
-      const node=event.target.closest('[data-cell-id]');if(!node)return;
-      event.preventDefault();activate(node.dataset.cellId,true);
-    });
-    $('cad-tree-expand').addEventListener('click',()=>{if(!model)return;expanded=new Set(model.nodes.keys());render();});
-    $('cad-tree-collapse').addEventListener('click',()=>{expanded=new Set(['']);selected='';render();});
-    for(const [id,factor] of [['cad-tree-zoom-in',1.25],['cad-tree-zoom-out',.8]])$(id).addEventListener('click',()=>{zoom=Math.min(2,Math.max(.25,zoom*factor));render();});
   }
-  return {buildTree,layoutTree,layoutTable,rootLatex,intervalLatex,setResult,render,mount};
+  return {buildTree,layoutTable,rootLatex,intervalLatex,setResult,render,mount};
 })();

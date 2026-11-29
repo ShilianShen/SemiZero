@@ -71,9 +71,6 @@ assert.equal(math.numberLatex(-2),'-2');assert.throws(()=>math.numberLatex('<img
 assert.match(context.katex.renderToString(math.numberLatex('2e30'),{output:'mathml',throwOnError:true}),/<msup>/);
 assert.match(math.svgNumber(1e-8),/10<tspan[^>]*>-8<\/tspan>/);
 assert.equal(math.svgNumber(-1),'−1');assert.throws(()=>math.svgNumber(Infinity));
-assert.match(math.svgCell('0,1'),/^C<tspan[^>]*>0,1<\/tspan>$/);
-assert.match(math.svgCell(''),/^ℝ<tspan[^>]*>0<\/tspan>$/);
-assert.ok(!math.svgCell('<script>').includes('<script>'));
 
 class MathElement {
  constructor(){this._html='';this._text='';}
