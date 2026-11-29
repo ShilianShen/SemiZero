@@ -38,9 +38,7 @@ function errorText(error) {
   return t(error.key || 'The calculation failed. Simplify the expression and try again.', error.params);
 }
 function math(element, latex) {
-  if (window.katex) {
-    window.katex.render(window.SemiZeroMath.layout(latex), element, { displayMode: true, throwOnError: false, trust: false, strict: 'ignore' });
-  } else element.textContent = latex;
+  window.SemiZeroMath.render(element, latex, {displayMode:true});
 }
 const workerClient = new window.SemiZeroWorkerClient({
   source: kind => {
@@ -83,9 +81,18 @@ function previewStatus(key) {
   $('#preview-status').textContent = t(key);
 }
 function renderApproximations() {
-  $('#approximations').textContent = lastResult.approximations.map((r, i) =>
-    `${lastResult.freeVariables[0] || ''}${lastResult.approximations.length > 1 ? i + 1 : ''} ≈ ${t(r.decimal)}`
-  ).join('    /    ');
+  const container = $('#approximations');container.replaceChildren();
+  lastResult.approximations.forEach((root, index) => {
+    if (index) {const separator=document.createElement('span');separator.textContent=' / ';container.append(separator);}
+    const item=document.createElement('span');item.className='inline-math';
+    const name=lastResult.freeVariables[0]||'',decimal=t(root.decimal);
+    const fallback=`${name}${lastResult.approximations.length>1?index+1:''} ≈ ${decimal}`;
+    try {
+      const variable=name?window.SemiZeroMath.identifier(name)+(lastResult.approximations.length>1?`_{${index+1}}`:''):'';
+      window.SemiZeroMath.render(item,`${variable?variable+'\\approx ':''}${window.SemiZeroMath.numberLatex(decimal)}`,{fallback});
+    } catch {item.textContent=fallback;}
+    container.append(item);
+  });
 }
 function stepText(element, key, params) {
   element.textContent = t(key, params);

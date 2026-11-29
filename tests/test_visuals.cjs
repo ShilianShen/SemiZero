@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {Worker}=require('node:worker_threads');
 const root=path.resolve(__dirname,'..'),context={};vm.createContext(context);
+vm.runInContext(fs.readFileSync(path.join(root,'web/math.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(root,'web/cell-tree.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),context);
 const {scan,roots}=context.SemiZeroVisuals;
@@ -103,6 +104,7 @@ class Element {
 }
 const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
 const ui={document:{getElementById:node,createElement:()=>new Element()},setTimeout};vm.createContext(ui);
+vm.runInContext(fs.readFileSync(path.join(root,'web/math.js'),'utf8'),ui);
 vm.runInContext(fs.readFileSync(path.join(root,'web/cell-tree.js'),'utf8'),ui);
 vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),ui);
 (async()=>{
@@ -135,6 +137,9 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),ui);
  assert.equal(node('plot-inspect-rows').children.length,0,'Inspection remains lazy while its disclosure is closed');
  node('plot-inspection').open=true;node('plot-inspection').handlers.toggle();
  assert.equal(node('plot-inspect-rows').children.length,1);
+ const comparisonCell=node('plot-inspect-rows').children[0].children[0];
+ assert.equal(comparisonCell.children[1].className,'inline-math');
+ assert.equal(comparisonCell.children[0].textContent,'1. ');
  assert.match(node('plot-inspect-status').textContent,/True/,'The center of a disk is numerically inside');
  assert.match(node('plot-inspect-rows').children[0].children[1].textContent,/−/);
  assert.ok(node('plot-inspect-tree').children.length);
@@ -174,11 +179,11 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/visuals.js'),'utf8'),ui);
  view.show({computed:true,freeVariables:[],truth:true,cad,mapping:{s0:{name:'alpha'},s1:{name:'beta'}}});
  assert.equal(node('cad-map').hidden,false);assert.equal(node('cad-tree-drawing').innerHTML,'','Cell tree stays lazy');
  node('cad-map').open=true;node('cad-map').handlers.toggle();
- assert.match(node('cad-tree-drawing').innerHTML,/C\(69\)/,'All first-level cells remain accessible beyond 64');
- assert.doesNotMatch(node('cad-tree-drawing').innerHTML,/C\(0,1\)/,'Descendants begin collapsed');
+ assert.match(node('cad-tree-drawing').innerHTML,/data-cell-id="69"/,'All first-level cells remain accessible beyond 64');
+ assert.doesNotMatch(node('cad-tree-drawing').innerHTML,/data-cell-id="0,1"/,'Descendants begin collapsed');
  assert.match(node('cad-tree-count').textContent,/70 of 71/);
  node('cad-tree-expand').handlers.click();
- assert.match(node('cad-tree-drawing').innerHTML,/C\(0,1\)/);assert.match(node('cad-tree-count').textContent,/71 of 71/);
+ assert.match(node('cad-tree-drawing').innerHTML,/data-cell-id="0,1"/);assert.match(node('cad-tree-count').textContent,/71 of 71/);
  assert.match(node('cad-tree-drawing').innerHTML,/cad-tree-edge/);
  assert.match(node('cad-tree-drawing').innerHTML,/cad-unknown/);
  node('cad-tree-collapse').handlers.click();assert.match(node('cad-tree-count').textContent,/70 of 71/);

@@ -42,17 +42,7 @@ globalThis.SemiZeroCellTree = (() => {
     result=next;model=null;expanded=new Set(['']);selected='';zoom=1;
     $('cad-tree-drawing').innerHTML='';$('cad-cell-detail').replaceChildren();$('cad-tree-count').textContent='';
   }
-  function termLatex(term,mapping) {
-    if(!Array.isArray(term))return mapping[term]?.latex||String(term);
-    const [op,...args]=term,children=args.map(a=>termLatex(a,mapping));
-    if(op==='plus')return `\\left(${children.join('+')}\\right)`;
-    if(op==='difference')return `\\left(${children[0]}-${children[1]}\\right)`;
-    if(op==='minus')return `-${children[0]}`;
-    if(op==='times')return children.join('\\,');
-    if(op==='quotient')return `\\frac{${children[0]}}{${children[1]}}`;
-    if(op==='expt')return `\\left(${children[0]}\\right)^{${children[1]}}`;
-    throw Error('Unsupported sample term');
-  }
+  const termLatex=(term,mapping)=>globalThis.SemiZeroMath.termLatex(term,mapping);
   function detail() {
     const container=$('cad-cell-detail');container.replaceChildren();
     const node=model.nodes.get(selected),heading=document.createElement('h4');
@@ -74,8 +64,7 @@ globalThis.SemiZeroCellTree = (() => {
       try {
         const sigma=termLatex(variable,mapping),name=result.mapping?.[variable]?.latex||variable;
         const latex=`${name}=${sigma},\\quad ${termLatex(polynomial,mapping)}=0,\\quad ${sigma}\\in\\left[${termLatex(lower,mapping)},${termLatex(upper,mapping)}\\right]`;
-        if(globalThis.katex)globalThis.katex.render(globalThis.SemiZeroMath?.layout(latex)||latex,row,{displayMode:true,throwOnError:false,trust:false,strict:'ignore'});
-        else row.textContent=latex;
+        globalThis.SemiZeroMath.render(row,latex,{displayMode:true});
       } catch {row.textContent=t('Sample data unavailable.');}
       container.append(row);
     }
@@ -99,7 +88,7 @@ globalThis.SemiZeroCellTree = (() => {
         const truth=t(state(node.cell?.truth)),status=node.cell?.truth===true?'cad-yes':node.cell?.truth===false?'cad-no':'cad-unknown';
         const canExpand=node.children.length>0,open=expanded.has(node.id);
         const accessible=`${title} · ${caption} · ${truth}${canExpand?` · ${t(open?'Collapse branch':'Expand branch')}`:''}`;
-        svg+=`<g class="cad-tree-node ${status}${selected===node.id?' selected':''}" data-cell-id="${escape(node.id)}" role="button" tabindex="0" aria-label="${escape(accessible)}"${canExpand?` aria-expanded="${open}"`:''} transform="translate(${x},${y-26})"><title>${escape(accessible)}</title><rect width="180" height="52" rx="${node.cell&&node.index%2?8:2}"/><text x="10" y="20">${escape(node.cell?`C(${name})`:'ℝ⁰')}</text><text class="cad-tree-caption" x="10" y="39">${escape(caption.length>27?`${caption.slice(0,26)}…`:caption)}</text>${canExpand?`<text class="cad-tree-toggle" x="165" y="21">${open?'−':'+'}</text>`:''}</g>`;
+        svg+=`<g class="cad-tree-node ${status}${selected===node.id?' selected':''}" data-cell-id="${escape(node.id)}" role="button" tabindex="0" aria-label="${escape(accessible)}"${canExpand?` aria-expanded="${open}"`:''} transform="translate(${x},${y-26})"><title>${escape(accessible)}</title><rect width="180" height="52" rx="${node.cell&&node.index%2?8:2}"/><text class="cad-cell-symbol" x="10" y="20">${globalThis.SemiZeroMath.svgCell(name)}</text><text class="cad-tree-caption" x="10" y="39">${escape(caption.length>27?`${caption.slice(0,26)}…`:caption)}</text>${canExpand?`<text class="cad-tree-toggle" x="165" y="21">${open?'−':'+'}</text>`:''}</g>`;
       }
       const drawing=$('cad-tree-drawing');drawing.setAttribute('viewBox',`0 0 ${diagram.width} ${diagram.height}`);drawing.setAttribute('width',String(diagram.width*zoom));drawing.setAttribute('height',String(diagram.height*zoom));drawing.innerHTML=svg;
       $('cad-tree-count').textContent=t('Showing {shown} of {total} recorded cells.',{shown:diagram.nodes.length-1,total:result.cad.cells.length});

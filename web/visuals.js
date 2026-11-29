@@ -115,7 +115,7 @@ globalThis.SemiZeroVisuals = (() => {
         const p=add(polynomial(args[0],axis,values,budget),polynomial(args[1],axis,values,budget),-1);
         const value=at(p,x),sign=near(p,x)?null:Math.sign(value);
         const truth=sign===null?null:{equal:false,neq:true,lessp:sign<0,leq:sign<0,greaterp:sign>0,geq:sign>0}[op];
-        const index=rows.length+1;rows.push({index,source:`${source(args[0])} ${relation} ${source(args[1])}`,sign,truth,value});
+        const index=rows.length+1;rows.push({index,formula:node,source:`${source(args[0])} ${relation} ${source(args[1])}`,sign,truth,value});
         return {kind:'comparison',index,truth,children:[]};
       }
       const children=args.map(visit),truths=children.map(child=>child.truth);let truth;
@@ -132,7 +132,7 @@ globalThis.SemiZeroVisuals = (() => {
   let result=null,t=key=>key,generation=0,currentView=null;
   const $=id=>document.getElementById(id);
   const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const label=(x,y,value)=>`<text x="${x}" y="${y}">${escape(value)}</text>`;
+  const label=(x,y,value)=>`<text x="${x}" y="${y}">${typeof value==='number'?globalThis.SemiZeroMath.svgNumber(value):escape(value)}</text>`;
   const line=(x1,y1,x2,y2,cls)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}"/>`;
   const dot=(x,y,on)=>`<circle cx="${x}" cy="${y}" r="3" class="${on?'plot-included':'plot-excluded'}"/>`;
   function axes(lo,hi,xname,yname,ylo=lo,yhi=hi) {
@@ -258,7 +258,7 @@ globalThis.SemiZeroVisuals = (() => {
     if(result.freeVariables.length<2){drawInspection();return;}
     const v=currentView,{lo,hi,ylo,yhi,xi,yi,X,Y}=v;
     const value=ylo+(yhi-ylo)*Number($('plot-probe-slider').value)/1000;
-    $('plot-probe-value').textContent=`${result.freeVariables[yi]} ≈ ${Number(value.toPrecision(6))}`;
+    globalThis.SemiZeroMath.render($('plot-probe-value'),`${globalThis.SemiZeroMath.identifier(result.freeVariables[yi])}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(value.toPrecision(6)))}`,{fallback:`${result.freeVariables[yi]} ≈ ${Number(value.toPrecision(6))}`});
     try {
       const values={...v.values,[result.geometry.coordinates[yi]]:value};
       const data=scan(result.geometry,result.geometry.coordinates[xi],values,lo,hi);
@@ -277,9 +277,9 @@ globalThis.SemiZeroVisuals = (() => {
     const values={...v.values};
     if(v.yi>=0)values[result.geometry.coordinates[v.yi]]=v.ylo+(v.yhi-v.ylo)*Number($('plot-probe-slider').value)/1000;
     const name=result.freeVariables[v.xi],names=Object.fromEntries(result.geometry.coordinates.map((key,i)=>[key,result.freeVariables[i]]));
-    $('plot-inspect-value').textContent=`${name} ≈ ${Number(x.toPrecision(6))}`;
+    globalThis.SemiZeroMath.render($('plot-inspect-value'),`${globalThis.SemiZeroMath.identifier(name)}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(x.toPrecision(6)))}`,{fallback:`${name} ≈ ${Number(x.toPrecision(6))}`});
     const point={...values,[result.geometry.coordinates[v.xi]]:x};
-    $('plot-inspect-point').textContent=result.geometry.coordinates.map(key=>`${names[key]} ≈ ${Number(point[key].toPrecision(6))}`).join(' · ');
+    globalThis.SemiZeroMath.render($('plot-inspect-point'),result.geometry.coordinates.map(key=>`${globalThis.SemiZeroMath.identifier(names[key])}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(point[key].toPrecision(6)))}`).join('\\quad '),{fallback:result.geometry.coordinates.map(key=>`${names[key]} ≈ ${Number(point[key].toPrecision(6))}`).join(' · ')});
     $('plot-probe-overlay').innerHTML+=line(v.X(x),30,v.X(x),294,'plot-inspect-line');
     const body=$('plot-inspect-rows'),tree=$('plot-inspect-tree');body.replaceChildren();tree.replaceChildren();
     const state=truth=>truth===null?'Undetermined':truth?'True':'False';
@@ -288,7 +288,11 @@ globalThis.SemiZeroVisuals = (() => {
       const data=inspectFormula(result.geometry,result.geometry.coordinates[v.xi],values,x,names);
       for(const row of data.rows) {
         const tr=document.createElement('tr');
-        for(const [text,cls] of [[`${row.index}. ${row.source}`,'inspection-source'],[row.sign===null?t('Near zero'):row.sign<0?'−':'+',row.sign===null?'inspection-unknown':row.sign<0?'inspection-negative':'inspection-positive'],[t(state(row.truth)),style(row.truth)]]) {
+        const comparison=document.createElement('td'),index=document.createElement('span'),formula=document.createElement('span');
+        comparison.className='inspection-source';index.className='comparison-number';index.textContent=`${row.index}. `;formula.className='inline-math';
+        globalThis.SemiZeroMath.render(formula,globalThis.SemiZeroMath.comparisonLatex(row.formula,names),{fallback:row.source});
+        comparison.append(index,formula);tr.append(comparison);
+        for(const [text,cls] of [[row.sign===null?t('Near zero'):row.sign<0?'−':'+',row.sign===null?'inspection-unknown':row.sign<0?'inspection-negative':'inspection-positive'],[t(state(row.truth)),style(row.truth)]]) {
           const td=document.createElement('td');td.textContent=text;td.className=cls;tr.append(td);
         }
         body.append(tr);
@@ -296,7 +300,12 @@ globalThis.SemiZeroVisuals = (() => {
       function branch(node) {
         const item=document.createElement('li'),heading=document.createElement('span');heading.className=style(node.truth);
         const label=node.kind==='comparison'?t('Comparison {number}',{number:node.index}):node.kind==='constant'?t('Constant'):({and:'AND',or:'OR',not:'NOT',impl:'⇒',equiv:'⇔'}[node.kind]);
-        heading.textContent=`${label} · ${t(state(node.truth))}`;item.append(heading);
+        if(node.children.length) {
+          const operator=document.createElement('span'),value=document.createElement('span');operator.className='inline-math';
+          globalThis.SemiZeroMath.render(operator,{and:'\\land',or:'\\lor',not:'\\neg',impl:'\\Rightarrow',equiv:'\\Leftrightarrow'}[node.kind],{fallback:label});
+          value.textContent=` · ${t(state(node.truth))}`;heading.append(operator,value);
+        } else heading.textContent=`${label} · ${t(state(node.truth))}`;
+        item.append(heading);
         if(node.children.length){const list=document.createElement('ul');node.children.forEach(child=>list.append(branch(child)));item.append(list);}
         return item;
       }
@@ -315,7 +324,8 @@ globalThis.SemiZeroVisuals = (() => {
     const local=point.matrixTransform(matrix.inverse()),coordinates=plotCoordinate(local.x,local.y,currentView);
     if(!coordinates){$('plot-cursor').textContent='';return;}
     const {xi,yi,ylo,yhi}=currentView;
-    $('plot-cursor').textContent=`${result.freeVariables[xi]} ≈ ${Number(coordinates.x.toPrecision(6))}`+(yi<0?'':` · ${result.freeVariables[yi]} ≈ ${Number(coordinates.y.toPrecision(6))}`);
+    const cursorLatex=`${globalThis.SemiZeroMath.identifier(result.freeVariables[xi])}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(coordinates.x.toPrecision(6)))}`+(yi<0?'':`\\quad ${globalThis.SemiZeroMath.identifier(result.freeVariables[yi])}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(coordinates.y.toPrecision(6)))}`);
+    globalThis.SemiZeroMath.render($('plot-cursor'),cursorLatex,{fallback:`${result.freeVariables[xi]} ≈ ${Number(coordinates.x.toPrecision(6))}`+(yi<0?'':` · ${result.freeVariables[yi]} ≈ ${Number(coordinates.y.toPrecision(6))}`)});
     if(select){
       $('plot-inspect-slider').value=String(Math.round(1000*(coordinates.x-currentView.lo)/(currentView.hi-currentView.lo)));
       if(yi>=0)$('plot-probe-slider').value=String(Math.round(1000*(coordinates.y-ylo)/(yhi-ylo)));

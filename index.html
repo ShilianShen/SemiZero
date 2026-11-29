@@ -1296,6 +1296,11 @@ textarea{resize:vertical;min-height:70px}input:focus,textarea:focus{outline:1px 
 .cad-tree-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}.cad-tree-toolbar button{background:#202124;border:1px solid var(--line);color:var(--white);padding:6px 10px;font-size:11px}.cad-tree-toolbar button:hover{border-color:var(--red)}.cad-tree-toolbar output{font:11px var(--mono);color:var(--muted);min-width:40px;text-align:center}.cad-tree-container{width:max-content;min-width:100%;border:1px solid var(--line);background:#111214}#cad-tree-drawing{display:block;max-width:none}.cad-tree-edge{fill:none;stroke:#4b505a;stroke-width:1.2}.cad-tree-edge.on-path{stroke:#edc881;stroke-width:2}.cad-tree-node{cursor:pointer}.cad-tree-node rect{fill:#1b1e23;stroke:var(--cell-color);stroke-width:1.5}.cad-tree-node.selected rect,.cad-tree-node:focus rect{stroke:#edc881;stroke-width:2.5;fill:#29271f}.cad-tree-node:hover rect{fill:#272b32}.cad-tree-node text{fill:var(--cell-color);font:12px var(--mono)}.cad-tree-node .cad-tree-caption{fill:var(--muted);font-size:10px}.cad-tree-node .cad-tree-toggle{fill:var(--white);font-size:15px;text-anchor:middle}.cad-cell-detail{padding:14px;margin-top:14px;border-left:2px solid #edc881;background:#1a1c20}.cad-cell-detail h4{margin:0 0 8px;font:13px var(--mono);overflow-wrap:anywhere}.cad-cell-detail:empty{display:none}.cad-cell-detail>p{overflow-wrap:anywhere}
 
 html:lang(ja) body{font-family:Arial,"Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
+
+/* Mathematical notation shares the bundled typesetter in display and inline views. */
+.math{line-height:1.8;padding-block:8px;scrollbar-width:thin}.inline-math{max-width:100%;vertical-align:baseline}.inline-math .katex{font-size:1.05em;white-space:normal}.inline-math .katex>.katex-html{white-space:normal}.inline-math .katex-html>.base{margin:.1em 0}.inspection-source{font-family:inherit}.comparison-number{display:inline-block;margin-right:6px;color:var(--muted);font:10px var(--mono)}.inspection-table td{padding-block:10px}.inspection-table .katex{font-size:1.1em}.cad-tree-node .cad-cell-symbol{font:italic 16px "KaTeX_Main",Georgia,serif;fill:var(--white)}.cad-cell-symbol tspan{font-style:normal}.plot-probe output .katex,.plot-inspection output .katex{font-size:1.1em}.steps .plot-inspect-point .katex{font-size:1.15em}
+
+.plot-cursor .katex,.approximations .katex{font-size:1.1em}
 </style>
 </head>
 <body>
@@ -39300,15 +39305,81 @@ globalThis.SemiZeroWorkerClient = class {
   }
 };
 </script>
-<script>/* Breakable display delimiters preserve every symbol and logical grouping. */
-globalThis.SemiZeroMath = Object.freeze({
-  layout(latex) {
+<script>/* Presentation helpers preserve formula structure and literal variable names. */
+globalThis.SemiZeroMath = (() => {
+  'use strict';
+  function layout(latex) {
     if(latex.length<100 || latex.includes('\\begin{')) return latex;
     const fixed=latex.replace(/\\left(?=[([\\])/g,'\\bigl').replace(/\\right(?=[)\]\\])/g,'\\bigr');
     // Leave unsupported or invisible delimiters paired exactly as supplied.
     return /\\(?:left|right)\b/.test(fixed)?latex:fixed;
-  },
-});
+  }
+  function identifier(name) {
+    if(!/^[A-Za-z][A-Za-z0-9_]*$/.test(name))throw Error('Invalid mathematical identifier');
+    return name.length===1?name:`\\mathrm{${name.replaceAll('_','\\_')}}`;
+  }
+  function termLatex(term,mapping={}) {
+    if(!Array.isArray(term)) {
+      if(Object.hasOwn(mapping,term))return typeof mapping[term]==='string'?identifier(mapping[term]):mapping[term].latex;
+      if(/^-?\d+$/.test(term))return String(term);
+      return identifier(String(term));
+    }
+    const [op,...args]=term,children=args.map(a=>termLatex(a,mapping));
+    if(op==='plus')return `\\left(${children.join('+').replaceAll('+-','-')}\\right)`;
+    if(op==='difference')return `\\left(${children[0]}-${children[1]}\\right)`;
+    if(op==='minus')return `-${children[0]}`;
+    if(op==='times')return children.join('\\cdot ');
+    if(op==='quotient')return `\\frac{${children[0]}}{${children[1]}}`;
+    if(op==='expt') {
+      const base=!Array.isArray(args[0])&&!String(args[0]).startsWith('-')?children[0]:`\\left(${children[0]}\\right)`;
+      return `${base}^{${children[1]}}`;
+    }
+    throw Error('Unsupported mathematical term');
+  }
+  function comparisonLatex(node,mapping={}) {
+    const relation={equal:'=',neq:'\\ne',lessp:'<',leq:'\\le',greaterp:'>',geq:'\\ge'}[node[0]];
+    if(!relation||node.length!==3)throw Error('Invalid mathematical comparison');
+    return `${termLatex(node[1],mapping)} ${relation} ${termLatex(node[2],mapping)}`;
+  }
+  function numberLatex(value) {
+    const source=String(value),match=source.match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:e([+-]?\d+))?$/i);
+    if(!match)throw Error('Invalid mathematical number');
+    return match[2]===undefined?match[1]:`${match[1]}\\times10^{${Number(match[2])}}`;
+  }
+  const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function svgNumber(value) {
+    if(!Number.isFinite(value))throw Error('Invalid plot number');
+    const [base,power]=String(value).split('e');
+    return escape(base.replace('-','−'))+(power===undefined?'':`×10<tspan dy="-4" font-size="8">${Number(power)}</tspan>`);
+  }
+  function svgCell(id) {
+    return id?`C<tspan dy="4" font-size="9" font-style="normal">${escape(id)}</tspan>`:'ℝ<tspan dy="-5" font-size="9">0</tspan>';
+  }
+  const seen=new WeakMap(),cache=new Map();let cacheSize=0,cacheRenderer=null;
+  function render(element,latex,{displayMode=false,fallback=latex}={}) {
+    const renderer=globalThis.katex,previous=seen.get(element);
+    if(previous?.latex===latex&&previous.displayMode===displayMode&&previous.renderer===renderer&&previous.fallback===fallback&&previous.html===element.innerHTML&&previous.text===element.textContent)return;
+    const options={displayMode,throwOnError:false,trust:false,strict:'ignore'};
+    if(renderer?.renderToString) {
+      if(cacheRenderer!==renderer){cache.clear();cacheSize=0;cacheRenderer=renderer;}
+      const key=`${displayMode?'D':'I'}:${latex}`;
+      let markup=cache.get(key);
+      if(markup!==undefined){cache.delete(key);cache.set(key,markup);}
+      else {
+        markup=renderer.renderToString(layout(latex),options);
+        const size=key.length+markup.length;
+        if(size<=524288) {
+          while(cache.size>=256||cacheSize+size>524288){const [oldKey,oldMarkup]=cache.entries().next().value;cache.delete(oldKey);cacheSize-=oldKey.length+oldMarkup.length;}
+          cache.set(key,markup);cacheSize+=size;
+        }
+      }
+      element.innerHTML=markup;
+    } else if(renderer?.render)renderer.render(layout(latex),element,options);
+    else element.textContent=fallback;
+    seen.set(element,{latex,displayMode,renderer,fallback,html:element.innerHTML,text:element.textContent});
+  }
+  return Object.freeze({layout,identifier,termLatex,comparisonLatex,numberLatex,svgNumber,svgCell,render});
+})();
 </script>
 <script>/* Parent-child structure of the recorded partial CAD, independent of plot sampling. */
 globalThis.SemiZeroCellTree = (() => {
@@ -39354,17 +39425,7 @@ globalThis.SemiZeroCellTree = (() => {
     result=next;model=null;expanded=new Set(['']);selected='';zoom=1;
     $('cad-tree-drawing').innerHTML='';$('cad-cell-detail').replaceChildren();$('cad-tree-count').textContent='';
   }
-  function termLatex(term,mapping) {
-    if(!Array.isArray(term))return mapping[term]?.latex||String(term);
-    const [op,...args]=term,children=args.map(a=>termLatex(a,mapping));
-    if(op==='plus')return `\\left(${children.join('+')}\\right)`;
-    if(op==='difference')return `\\left(${children[0]}-${children[1]}\\right)`;
-    if(op==='minus')return `-${children[0]}`;
-    if(op==='times')return children.join('\\,');
-    if(op==='quotient')return `\\frac{${children[0]}}{${children[1]}}`;
-    if(op==='expt')return `\\left(${children[0]}\\right)^{${children[1]}}`;
-    throw Error('Unsupported sample term');
-  }
+  const termLatex=(term,mapping)=>globalThis.SemiZeroMath.termLatex(term,mapping);
   function detail() {
     const container=$('cad-cell-detail');container.replaceChildren();
     const node=model.nodes.get(selected),heading=document.createElement('h4');
@@ -39386,8 +39447,7 @@ globalThis.SemiZeroCellTree = (() => {
       try {
         const sigma=termLatex(variable,mapping),name=result.mapping?.[variable]?.latex||variable;
         const latex=`${name}=${sigma},\\quad ${termLatex(polynomial,mapping)}=0,\\quad ${sigma}\\in\\left[${termLatex(lower,mapping)},${termLatex(upper,mapping)}\\right]`;
-        if(globalThis.katex)globalThis.katex.render(globalThis.SemiZeroMath?.layout(latex)||latex,row,{displayMode:true,throwOnError:false,trust:false,strict:'ignore'});
-        else row.textContent=latex;
+        globalThis.SemiZeroMath.render(row,latex,{displayMode:true});
       } catch {row.textContent=t('Sample data unavailable.');}
       container.append(row);
     }
@@ -39411,7 +39471,7 @@ globalThis.SemiZeroCellTree = (() => {
         const truth=t(state(node.cell?.truth)),status=node.cell?.truth===true?'cad-yes':node.cell?.truth===false?'cad-no':'cad-unknown';
         const canExpand=node.children.length>0,open=expanded.has(node.id);
         const accessible=`${title} · ${caption} · ${truth}${canExpand?` · ${t(open?'Collapse branch':'Expand branch')}`:''}`;
-        svg+=`<g class="cad-tree-node ${status}${selected===node.id?' selected':''}" data-cell-id="${escape(node.id)}" role="button" tabindex="0" aria-label="${escape(accessible)}"${canExpand?` aria-expanded="${open}"`:''} transform="translate(${x},${y-26})"><title>${escape(accessible)}</title><rect width="180" height="52" rx="${node.cell&&node.index%2?8:2}"/><text x="10" y="20">${escape(node.cell?`C(${name})`:'ℝ⁰')}</text><text class="cad-tree-caption" x="10" y="39">${escape(caption.length>27?`${caption.slice(0,26)}…`:caption)}</text>${canExpand?`<text class="cad-tree-toggle" x="165" y="21">${open?'−':'+'}</text>`:''}</g>`;
+        svg+=`<g class="cad-tree-node ${status}${selected===node.id?' selected':''}" data-cell-id="${escape(node.id)}" role="button" tabindex="0" aria-label="${escape(accessible)}"${canExpand?` aria-expanded="${open}"`:''} transform="translate(${x},${y-26})"><title>${escape(accessible)}</title><rect width="180" height="52" rx="${node.cell&&node.index%2?8:2}"/><text class="cad-cell-symbol" x="10" y="20">${globalThis.SemiZeroMath.svgCell(name)}</text><text class="cad-tree-caption" x="10" y="39">${escape(caption.length>27?`${caption.slice(0,26)}…`:caption)}</text>${canExpand?`<text class="cad-tree-toggle" x="165" y="21">${open?'−':'+'}</text>`:''}</g>`;
       }
       const drawing=$('cad-tree-drawing');drawing.setAttribute('viewBox',`0 0 ${diagram.width} ${diagram.height}`);drawing.setAttribute('width',String(diagram.width*zoom));drawing.setAttribute('height',String(diagram.height*zoom));drawing.innerHTML=svg;
       $('cad-tree-count').textContent=t('Showing {shown} of {total} recorded cells.',{shown:diagram.nodes.length-1,total:result.cad.cells.length});
@@ -39560,7 +39620,7 @@ globalThis.SemiZeroVisuals = (() => {
         const p=add(polynomial(args[0],axis,values,budget),polynomial(args[1],axis,values,budget),-1);
         const value=at(p,x),sign=near(p,x)?null:Math.sign(value);
         const truth=sign===null?null:{equal:false,neq:true,lessp:sign<0,leq:sign<0,greaterp:sign>0,geq:sign>0}[op];
-        const index=rows.length+1;rows.push({index,source:`${source(args[0])} ${relation} ${source(args[1])}`,sign,truth,value});
+        const index=rows.length+1;rows.push({index,formula:node,source:`${source(args[0])} ${relation} ${source(args[1])}`,sign,truth,value});
         return {kind:'comparison',index,truth,children:[]};
       }
       const children=args.map(visit),truths=children.map(child=>child.truth);let truth;
@@ -39577,7 +39637,7 @@ globalThis.SemiZeroVisuals = (() => {
   let result=null,t=key=>key,generation=0,currentView=null;
   const $=id=>document.getElementById(id);
   const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const label=(x,y,value)=>`<text x="${x}" y="${y}">${escape(value)}</text>`;
+  const label=(x,y,value)=>`<text x="${x}" y="${y}">${typeof value==='number'?globalThis.SemiZeroMath.svgNumber(value):escape(value)}</text>`;
   const line=(x1,y1,x2,y2,cls)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}"/>`;
   const dot=(x,y,on)=>`<circle cx="${x}" cy="${y}" r="3" class="${on?'plot-included':'plot-excluded'}"/>`;
   function axes(lo,hi,xname,yname,ylo=lo,yhi=hi) {
@@ -39703,7 +39763,7 @@ globalThis.SemiZeroVisuals = (() => {
     if(result.freeVariables.length<2){drawInspection();return;}
     const v=currentView,{lo,hi,ylo,yhi,xi,yi,X,Y}=v;
     const value=ylo+(yhi-ylo)*Number($('plot-probe-slider').value)/1000;
-    $('plot-probe-value').textContent=`${result.freeVariables[yi]} ≈ ${Number(value.toPrecision(6))}`;
+    globalThis.SemiZeroMath.render($('plot-probe-value'),`${globalThis.SemiZeroMath.identifier(result.freeVariables[yi])}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(value.toPrecision(6)))}`,{fallback:`${result.freeVariables[yi]} ≈ ${Number(value.toPrecision(6))}`});
     try {
       const values={...v.values,[result.geometry.coordinates[yi]]:value};
       const data=scan(result.geometry,result.geometry.coordinates[xi],values,lo,hi);
@@ -39722,9 +39782,9 @@ globalThis.SemiZeroVisuals = (() => {
     const values={...v.values};
     if(v.yi>=0)values[result.geometry.coordinates[v.yi]]=v.ylo+(v.yhi-v.ylo)*Number($('plot-probe-slider').value)/1000;
     const name=result.freeVariables[v.xi],names=Object.fromEntries(result.geometry.coordinates.map((key,i)=>[key,result.freeVariables[i]]));
-    $('plot-inspect-value').textContent=`${name} ≈ ${Number(x.toPrecision(6))}`;
+    globalThis.SemiZeroMath.render($('plot-inspect-value'),`${globalThis.SemiZeroMath.identifier(name)}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(x.toPrecision(6)))}`,{fallback:`${name} ≈ ${Number(x.toPrecision(6))}`});
     const point={...values,[result.geometry.coordinates[v.xi]]:x};
-    $('plot-inspect-point').textContent=result.geometry.coordinates.map(key=>`${names[key]} ≈ ${Number(point[key].toPrecision(6))}`).join(' · ');
+    globalThis.SemiZeroMath.render($('plot-inspect-point'),result.geometry.coordinates.map(key=>`${globalThis.SemiZeroMath.identifier(names[key])}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(point[key].toPrecision(6)))}`).join('\\quad '),{fallback:result.geometry.coordinates.map(key=>`${names[key]} ≈ ${Number(point[key].toPrecision(6))}`).join(' · ')});
     $('plot-probe-overlay').innerHTML+=line(v.X(x),30,v.X(x),294,'plot-inspect-line');
     const body=$('plot-inspect-rows'),tree=$('plot-inspect-tree');body.replaceChildren();tree.replaceChildren();
     const state=truth=>truth===null?'Undetermined':truth?'True':'False';
@@ -39733,7 +39793,11 @@ globalThis.SemiZeroVisuals = (() => {
       const data=inspectFormula(result.geometry,result.geometry.coordinates[v.xi],values,x,names);
       for(const row of data.rows) {
         const tr=document.createElement('tr');
-        for(const [text,cls] of [[`${row.index}. ${row.source}`,'inspection-source'],[row.sign===null?t('Near zero'):row.sign<0?'−':'+',row.sign===null?'inspection-unknown':row.sign<0?'inspection-negative':'inspection-positive'],[t(state(row.truth)),style(row.truth)]]) {
+        const comparison=document.createElement('td'),index=document.createElement('span'),formula=document.createElement('span');
+        comparison.className='inspection-source';index.className='comparison-number';index.textContent=`${row.index}. `;formula.className='inline-math';
+        globalThis.SemiZeroMath.render(formula,globalThis.SemiZeroMath.comparisonLatex(row.formula,names),{fallback:row.source});
+        comparison.append(index,formula);tr.append(comparison);
+        for(const [text,cls] of [[row.sign===null?t('Near zero'):row.sign<0?'−':'+',row.sign===null?'inspection-unknown':row.sign<0?'inspection-negative':'inspection-positive'],[t(state(row.truth)),style(row.truth)]]) {
           const td=document.createElement('td');td.textContent=text;td.className=cls;tr.append(td);
         }
         body.append(tr);
@@ -39741,7 +39805,12 @@ globalThis.SemiZeroVisuals = (() => {
       function branch(node) {
         const item=document.createElement('li'),heading=document.createElement('span');heading.className=style(node.truth);
         const label=node.kind==='comparison'?t('Comparison {number}',{number:node.index}):node.kind==='constant'?t('Constant'):({and:'AND',or:'OR',not:'NOT',impl:'⇒',equiv:'⇔'}[node.kind]);
-        heading.textContent=`${label} · ${t(state(node.truth))}`;item.append(heading);
+        if(node.children.length) {
+          const operator=document.createElement('span'),value=document.createElement('span');operator.className='inline-math';
+          globalThis.SemiZeroMath.render(operator,{and:'\\land',or:'\\lor',not:'\\neg',impl:'\\Rightarrow',equiv:'\\Leftrightarrow'}[node.kind],{fallback:label});
+          value.textContent=` · ${t(state(node.truth))}`;heading.append(operator,value);
+        } else heading.textContent=`${label} · ${t(state(node.truth))}`;
+        item.append(heading);
         if(node.children.length){const list=document.createElement('ul');node.children.forEach(child=>list.append(branch(child)));item.append(list);}
         return item;
       }
@@ -39760,7 +39829,8 @@ globalThis.SemiZeroVisuals = (() => {
     const local=point.matrixTransform(matrix.inverse()),coordinates=plotCoordinate(local.x,local.y,currentView);
     if(!coordinates){$('plot-cursor').textContent='';return;}
     const {xi,yi,ylo,yhi}=currentView;
-    $('plot-cursor').textContent=`${result.freeVariables[xi]} ≈ ${Number(coordinates.x.toPrecision(6))}`+(yi<0?'':` · ${result.freeVariables[yi]} ≈ ${Number(coordinates.y.toPrecision(6))}`);
+    const cursorLatex=`${globalThis.SemiZeroMath.identifier(result.freeVariables[xi])}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(coordinates.x.toPrecision(6)))}`+(yi<0?'':`\\quad ${globalThis.SemiZeroMath.identifier(result.freeVariables[yi])}\\approx ${globalThis.SemiZeroMath.numberLatex(Number(coordinates.y.toPrecision(6)))}`);
+    globalThis.SemiZeroMath.render($('plot-cursor'),cursorLatex,{fallback:`${result.freeVariables[xi]} ≈ ${Number(coordinates.x.toPrecision(6))}`+(yi<0?'':` · ${result.freeVariables[yi]} ≈ ${Number(coordinates.y.toPrecision(6))}`)});
     if(select){
       $('plot-inspect-slider').value=String(Math.round(1000*(coordinates.x-currentView.lo)/(currentView.hi-currentView.lo)));
       if(yi>=0)$('plot-probe-slider').value=String(Math.round(1000*(coordinates.y-ylo)/(yhi-ylo)));
@@ -39833,9 +39903,7 @@ function errorText(error) {
   return t(error.key || 'The calculation failed. Simplify the expression and try again.', error.params);
 }
 function math(element, latex) {
-  if (window.katex) {
-    window.katex.render(window.SemiZeroMath.layout(latex), element, { displayMode: true, throwOnError: false, trust: false, strict: 'ignore' });
-  } else element.textContent = latex;
+  window.SemiZeroMath.render(element, latex, {displayMode:true});
 }
 const workerClient = new window.SemiZeroWorkerClient({
   source: kind => {
@@ -39878,9 +39946,18 @@ function previewStatus(key) {
   $('#preview-status').textContent = t(key);
 }
 function renderApproximations() {
-  $('#approximations').textContent = lastResult.approximations.map((r, i) =>
-    `${lastResult.freeVariables[0] || ''}${lastResult.approximations.length > 1 ? i + 1 : ''} ≈ ${t(r.decimal)}`
-  ).join('    /    ');
+  const container = $('#approximations');container.replaceChildren();
+  lastResult.approximations.forEach((root, index) => {
+    if (index) {const separator=document.createElement('span');separator.textContent=' / ';container.append(separator);}
+    const item=document.createElement('span');item.className='inline-math';
+    const name=lastResult.freeVariables[0]||'',decimal=t(root.decimal);
+    const fallback=`${name}${lastResult.approximations.length>1?index+1:''} ≈ ${decimal}`;
+    try {
+      const variable=name?window.SemiZeroMath.identifier(name)+(lastResult.approximations.length>1?`_{${index+1}}`:''):'';
+      window.SemiZeroMath.render(item,`${variable?variable+'\\approx ':''}${window.SemiZeroMath.numberLatex(decimal)}`,{fallback});
+    } catch {item.textContent=fallback;}
+    container.append(item);
+  });
 }
 function stepText(element, key, params) {
   element.textContent = t(key, params);

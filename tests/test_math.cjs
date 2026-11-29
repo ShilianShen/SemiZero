@@ -23,3 +23,61 @@ assert.ok(!html.includes('class="empty-symbol"'),'An uncomputed state must not u
 assert.match(html,/<details id="qe-result"/);
 assert.match(html,/<details id="parameter-section"/);
 console.log('Breakable math preserves symbols, Boolean scope, intervals, and existing aligned environments.');
+
+const math=context.SemiZeroMath;
+assert.equal(math.identifier('x'),'x');
+assert.equal(math.identifier('x_1'),'\\mathrm{x\\_1}','Underscores in identifiers remain literal');
+assert.equal(math.identifier('alpha'),'\\mathrm{alpha}','Named variables do not become Greek symbols');
+assert.throws(()=>math.identifier('x<script>'));
+for(const node of [
+ ['leq',['plus',['expt','x','2'],['expt','y','2']],'4'],
+ ['neq',['quotient',['plus','x','1'],'3'],['times','-2','y']],
+ ['equal',['expt','-2','2'],'4'],
+ ['greaterp',['expt',['expt','x','2'],'3'],['minus',['difference','y','1']]],
+ ['lessp',['times','2','3'],['quotient','7','2']],
+]) {
+ const latex=math.comparisonLatex(node);context.katex.renderToString(latex,{throwOnError:true});
+ assert.ok(!latex.includes('undefined'));assert.ok(!latex.includes('*'));
+}
+assert.match(math.termLatex(['expt','x','2']),/^x\^\{2\}$/);
+assert.match(math.termLatex(['expt','-2','2']),/\\left\(-2\\right\)\^\{2\}/,'Negative bases stay grouped');
+assert.match(math.termLatex(['quotient','1','3']),/\\frac/);
+assert.match(math.termLatex(['times','2','3']),/\\cdot/,'Adjacent numeric factors cannot read as one integer');
+assert.equal(visible(math.comparisonLatex(['leq','sx','2'],{sx:'rate_x'})),visible('\\mathrm{rate\\_x}\\le2'));
+assert.equal(math.numberLatex('1.25e-8'),'1.25\\times10^{-8}');
+assert.equal(math.numberLatex(-2),'-2');assert.throws(()=>math.numberLatex('<img>'));
+assert.match(context.katex.renderToString(math.numberLatex('2e30'),{output:'mathml',throwOnError:true}),/<msup>/);
+assert.match(math.svgNumber(1e-8),/10<tspan[^>]*>-8<\/tspan>/);
+assert.equal(math.svgNumber(-1),'−1');assert.throws(()=>math.svgNumber(Infinity));
+assert.match(math.svgCell('0,1'),/^C<tspan[^>]*>0,1<\/tspan>$/);
+assert.match(math.svgCell(''),/^ℝ<tspan[^>]*>0<\/tspan>$/);
+assert.ok(!math.svgCell('<script>').includes('<script>'));
+
+class MathElement {
+ constructor(){this._html='';this._text='';}
+ set innerHTML(value){this._html=value;this._text='';}
+ get innerHTML(){return this._html;}
+ set textContent(value){this._text=value;this._html='';}
+ get textContent(){return this._text;}
+}
+const original=context.katex;let calls=0,lastOptions;
+context.katex={renderToString(latex,options){calls++;lastOptions=options;return original.renderToString(latex,options);}};
+const first=new MathElement();math.render(first,'x^2');assert.equal(calls,1);
+math.render(first,'x^2');assert.equal(calls,1,'Unchanged formula nodes are reused');
+math.render(new MathElement(),'x^2');assert.equal(calls,1,'Identical formulas share cached markup');
+math.render(new MathElement(),'x^2',{displayMode:true});assert.equal(calls,2);
+assert.equal(lastOptions.displayMode,true);assert.equal(lastOptions.trust,false);
+first.textContent='A parser error';math.render(first,'x^2');
+assert.ok(first.innerHTML.includes('katex'),'An intervening error cannot suppress restoration of the same formula');
+first.innerHTML='';math.render(first,'x^2');assert.ok(first.innerHTML.includes('katex'),'Cleared equivalent-formula nodes render again');
+for(let i=0;i<260;i++)math.render(new MathElement(),`x+${i}`);
+const before=calls;math.render(new MathElement(),'x^2');assert.equal(calls,before+1,'The markup cache has a bounded entry count');
+let largeCalls=0;context.katex={renderToString(){largeCalls++;return 'x'.repeat(524289);}};
+math.render(new MathElement(),'y');math.render(new MathElement(),'y');assert.equal(largeCalls,2,'Oversized markup is not cached');
+let budgetCalls=0;context.katex={renderToString(){budgetCalls++;return 'x'.repeat(4000);}};
+for(let i=0;i<150;i++)math.render(new MathElement(),`z+${i}`);
+const budgetBefore=budgetCalls;math.render(new MathElement(),'z+0');assert.equal(budgetCalls,budgetBefore+1,'Markup also has a bounded string budget');
+delete context.katex;const fallback=new MathElement();math.render(fallback,'x^2',{fallback:'x squared'});
+assert.equal(fallback.textContent,'x squared');
+context.katex=original;math.render(fallback,'x^2',{fallback:'x squared'});assert.ok(fallback.innerHTML.includes('katex'),'A newly available renderer replaces fallback text');
+console.log('Inline powers, fractions, comparisons, literal identifiers, SVG scripts, scientific notation, safe rendering, cache bounds, and cleared-node recovery passed.');
