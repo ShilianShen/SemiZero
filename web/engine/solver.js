@@ -743,7 +743,25 @@ globalThis.SemiZero = (() => {
       }
       memo.set(tree,result);return result;
     }
-    function polynomial(p) {
+    const formattingConstants=new WeakMap();
+    function formattingConstant(tree) {
+      if(formattingConstants.has(tree)) return formattingConstants.get(tree);
+      const value=tree.op==='q'?(tree.d===1n?String(tree.n):term('quotient',String(tree.n),String(tree.d))):
+        tree.op==='sqrt'?term('sqrt',formattingConstant(tree.a)):
+        term({'+':'plus','-':'difference','*':'times','/':'quotient'}[tree.op],formattingConstant(tree.a),formattingConstant(tree.b));
+      if(value.length>8192) throw new RangeError('The optional formatting expression is too large.');
+      formattingConstants.set(tree,value);return value;
+    }
+    function polynomial(p,formatting=false) {
+      if(formatting) {
+        let result='0';
+        for(const [key,c] of p) {
+          const monomial=key.split(' ').filter(Boolean).reduce((a,id)=>times(a,`sz${id}`),'1');
+          result=plus(result,times(formattingConstant(c.tree),monomial));
+          if(result.length>32768) throw new RangeError('The optional formatting expression is too large.');
+        }
+        return result;
+      }
       let result={n:'0',d:'1'};
       for(const [key,c] of p) {
         const coefficient=fraction(c.tree);
@@ -754,24 +772,26 @@ globalThis.SemiZero = (() => {
       if(result.d!=='1') defs.push(term('neq',result.d,'0'));
       return times(result.n,result.d);
     }
-    function formula(current) {
+    function formula(current,formatting=false) {
       if(current.kind==='true'||current.kind==='false') return current.kind;
-      if(current.kind==='atom') return term({'=':'equal','==':'equal','!=':'neq','>':'greaterp','>=':'geq','<':'lessp','<=':'leq'}[current.comparison],polynomial(current.p),'0');
-      if(current.kind==='not') return term('not',formula(current.a));
-      if(current.kind==='exists'||current.kind==='forall') return term(current.kind==='exists'?'ex':'all',`sz${current.variable.id}`,formula(current.a));
-      return term({and:'and',or:'or',implies:'impl',iff:'equiv'}[current.kind],formula(current.a),formula(current.b));
+      if(current.kind==='atom') return term({'=':'equal','==':'equal','!=':'neq','>':'greaterp','>=':'geq','<':'lessp','<=':'leq'}[current.comparison],polynomial(current.p,formatting),'0');
+      if(current.kind==='not') return term('not',formula(current.a,formatting));
+      if(current.kind==='exists'||current.kind==='forall') return term(current.kind==='exists'?'ex':'all',`sz${current.variable.id}`,formula(current.a,formatting));
+      return term({and:'and',or:'or',implies:'impl',iff:'equiv'}[current.kind],formula(current.a,formatting),formula(current.b,formatting));
     }
     let input=formula(node);
     if(defs.length) input=term('and',...defs,input);
     for(const name of auxiliary.slice().reverse()) input=term('ex',name,input);
     const signature=free.length?`\\Phi(${free.map(v=>nameTex(v.name)).join(',')})`:'\\Phi';
-    let quantifierFreeInput=null;
+    let quantifierFreeInput=null,cartesianInput=null;
     if(!variables.some(v=>v.bound)) {
+      try {const candidate=formula(node,true);if(candidate.length<=32768) cartesianInput=candidate;}
+      catch { /* Exact CAD and the general solution formula do not depend on optional product formatting. */ }
       try {quantifierFreeInput=compactFormulaTex(node,variables);}
       catch { /* Optional display formatting must not prevent exact computation. */ }
     }
     return {input,mapping,signature,formula:formulaTex(node,variables),parameters,
-      quantifierFreeInput,
+      quantifierFreeInput,cartesianInput,
       freeVariables:free.map(v=>v.name),boundVariables:variables.filter(v=>v.bound).map(v=>v.name),
       polynomials:parser.atoms.map(atom=>multivariateTex(atom.p,variables)),auxiliary:auxiliary.length};
   }

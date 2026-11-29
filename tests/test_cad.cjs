@@ -83,6 +83,58 @@ async function sentence(formula,truth,parameters='') {
   assert.deepEqual(indexedFree.freeVariables,['y_2','x']);
   await sentence('exists y_{2}: (y_2!=y_{2})',false);
   await sentence('exists y_2: (y_{2}=1 and (forall y_{2}: y_2^2>=0) and y_2=1)',true);
+  const productInterval=(lo,hi,left=false,right=false)=>`\\left${left?'[':'('}${lo},\\;${hi}\\right${right?']':')'}`;
+  const point=value=>`\\left\\{${value}\\right\\}`;
+  const products=[
+   ['x>=0 and y<1',`${productInterval('0','\\infty',true)}\\times${productInterval('-\\infty','1')}`,false],
+   ['x=x and y<=1',`\\mathbb R\\times${productInterval('-\\infty','1',false,true)}`,false],
+   ['x^2<=1 and y=y',`${productInterval('-1','1',true,true)}\\times\\mathbb R`,false],
+   ['x=x and y=y and z=2',`\\mathbb R^{2}\\times${point('2')}`,false],
+   ['x^2=1 and y=2',`\\left\\{-1,\\;1\\right\\}\\times${point('2')}`,true],
+   ['x=1 and y=y',`${point('1')}\\times\\mathbb R`,false],
+   ['(x<=-2 or x=1) and y>0',`\\left(${productInterval('-\\infty','-2',false,true)}\\,\\cup\\,${point('1')}\\right)\\times${productInterval('0','\\infty')}`,false],
+   ['exists t: (t^2=x and y=y)',`${productInterval('0','\\infty',true)}\\times\\mathbb R`,false],
+   ['y_{2}>0 and x_1=x_{1}',`${productInterval('0','\\infty')}\\times\\mathbb R`,false],
+  ];
+  for(const [formula,expected,finite] of products) {
+   const result=await solve(formula);
+   assert.equal(result.result,expected,formula);assert.equal(result.finite,finite,formula);
+  }
+  const cylinder=await solve('x^2+y^2<=1 and z>=0');
+  assert.ok(cylinder.result.startsWith('\\left\\{(x,y)\\in\\mathbb R^{2}:'));
+  assert.ok(cylinder.result.endsWith(`\\right\\}\\times${productInterval('0','\\infty',true)}`));
+  assert.deepEqual(cylinder.freeVariables,['x','y','z']);
+  const highDegreeProduct=await solve('x^3>2 and y=y');
+  assert.ok(highDegreeProduct.result.startsWith('\\left\\{x\\in\\mathbb R:'));
+  assert.ok(highDegreeProduct.result.endsWith('\\right\\}\\times\\mathbb R'),'Higher-degree factors keep an exact set description');
+  const algebraicProduct=await solve('x>=a and y=y','a=sqrt(2)');
+  assert.equal(algebraicProduct.result,`${productInterval('\\sqrt{2}','\\infty',true)}\\times\\mathbb R`);
+  const algebraicRectangle=await solve('x^2<=a and y>=0','a=sqrt(2)');
+  const fourthRoot='\\frac{\\sqrt{4\\sqrt{2}}}{2}';
+  assert.equal(algebraicRectangle.result,`${productInterval('-'+fourthRoot,fourthRoot,true,true)}\\times${productInterval('0','\\infty',true)}`,'Algebraic parameters must not prevent exact interval products');
+  assert.equal(algebraicRectangle.finite,false);
+  const sharedParameter=await solve('x<=a and y<=a','a=sqrt(2)');
+  const algebraicRay=productInterval('-\\infty','\\sqrt{2}',false,true);
+  assert.equal(sharedParameter.result,`${algebraicRay}\\times${algebraicRay}`,'A shared fixed parameter does not couple coordinates');
+  const algebraicCylinder=await solve('x^2+y^2<=a and z>=0','a=sqrt(2)');
+  assert.ok(algebraicCylinder.result.startsWith('\\left\\{(x,y)\\in\\mathbb R^{2}:'));
+  assert.ok(algebraicCylinder.result.endsWith(`\\right\\}\\times${productInterval('0','\\infty',true)}`));
+  assert.ok(algebraicCylinder.result.includes('\\sqrt{2}'),'Coupled blocks retain exact algebraic constants');
+  const algebraicHighDegree=await solve('x^3>a and y>=0','a=sqrt(2)');
+  assert.ok(algebraicHighDegree.result.startsWith('\\left\\{x\\in\\mathbb R:'));
+  assert.ok(algebraicHighDegree.result.includes('\\sqrt{2}'));
+  assert.ok(algebraicHighDegree.result.endsWith(`\\right\\}\\times${productInterval('0','\\infty',true)}`),'Unsupported interval degrees retain exact independent set factors');
+  assert.equal((await solve('x^2<=a and y>=0','a=-sqrt(2)')).result,'\\varnothing');
+  for(const formula of ['x+y>=0 and x-y>=0','x>0 or y>0','(x=0 and y=0) or (x=1 and y=1)','x-y+y+z>=0 and y=y']) {
+   const result=await solve(formula);
+   assert.ok(!result.result.includes('\\times'),'Coupled coordinates and correlated disjunctions cannot be split: '+formula);
+  }
+  const interleaved=await solve('x-y+y+z>=0 and y=y and w=1');
+  assert.deepEqual(interleaved.freeVariables,['x','y','z','w']);
+  assert.ok(interleaved.result.startsWith('\\left\\{(x,y,z)\\in\\mathbb R^{3}:'));
+  assert.ok(interleaved.result.endsWith(`\\right\\}\\times${point('1')}`),'Interleaved dependencies preserve the original tuple order');
+  assert.equal((await solve('x>0 and x<0 and y=y')).result,'\\varnothing');
+  assert.equal((await solve('x=x and y=y')).result,'\\mathbb R^{2}');
   await sentence('forall x: exists y: (y>x)',true);
   await sentence('exists x: forall y: (x>y)',false);
   await sentence('forall x: exists y: (y^2=x)',false);

@@ -30,6 +30,7 @@ globalThis.SemiZeroCAD = (() => {
     if(op==='times') return children.join('\\,');
     if(op==='quotient') return `\\frac{${children[0]}}{${children[1]}}`;
     if(op==='expt') return `\\left(${children[0]}\\right)^{${children[1]}}`;
+    if(op==='sqrt') return `\\sqrt{${children[0]}}`;
     throw error('CAD returned an unsupported exact term.');
   }
   function mathFormula(formula,mapping) {
@@ -47,6 +48,7 @@ globalThis.SemiZeroCAD = (() => {
     if(!Array.isArray(term)) return mapping[term]?.name || String(term);
     const [op,...args]=term,a=args.map(x=>asciiTerm(x,mapping));
     if(op==='minus') return `(-${a[0]})`;
+    if(op==='sqrt') return `sqrt(${a[0]})`;
     const operator={plus:'+',difference:'-',times:'*',quotient:'/',expt:'^'}[op];
     if(!operator) throw error('CAD returned an unsupported exact term.');
     return `(${a.join(operator)})`;
@@ -59,6 +61,64 @@ globalThis.SemiZeroCAD = (() => {
     const connective={and:' and ',or:' or ',impl:' -> ',equiv:' <-> '}[op];
     if(!connective) throw error('CAD did not eliminate every quantifier.',JSON.stringify(formula));
     return args.map(a=>`(${asciiFormula(a,mapping)})`).join(connective);
+  }
+  function cartesianResult(formula,coordinates,mapping) {
+    const positions=new Map(coordinates.map((name,index)=>[name,index])),clauses=[];
+    function split(node) {
+      if(node==='true') return;
+      if(Array.isArray(node)&&node[0]==='and') {node.slice(1).forEach(split);return;}
+      const support=new Set();
+      function visit(term) {
+        if(Array.isArray(term)) term.slice(1).forEach(visit);
+        else if(positions.has(term)) support.add(positions.get(term));
+      }
+      visit(node);clauses.push({node,support:[...support].sort((a,b)=>a-b)});
+    }
+    split(formula);
+    // A product cut is valid only if no conjunct depends on both sides.
+    // Keep intervening coordinates in a coupled block rather than permuting tuples.
+    const blocked=new Set();
+    for(const {support} of clauses) {
+      if(!support.length) continue;
+      for(let index=support[0];index<support.at(-1);index++) blocked.add(index);
+    }
+    const groups=[];
+    for(let start=0,end=0;end<coordinates.length;end++) {
+      if(end===coordinates.length-1||!blocked.has(end)) {groups.push({start,end,clauses:[]});start=end+1;}
+    }
+    if(groups.length<2) return null;
+    for(const clause of clauses) {
+      const group=clause.support.length?groups.find(group=>group.start<=clause.support[0]&&group.end>=clause.support[0]):groups[0];
+      group.clauses.push(clause.node);
+    }
+    const factors=[];
+    for(const group of groups) {
+      const names=coordinates.slice(group.start,group.end+1),dimension=names.length;
+      const space=dimension===1?'\\mathbb R':`\\mathbb R^{${dimension}}`;
+      let factor={latex:space,dimension,fullSpace:true,finite:false,nonempty:true};
+      if(group.clauses.length) {
+        const condition=group.clauses.length===1?group.clauses[0]:['and',...group.clauses];
+        const tuple=dimension===1?mapping[names[0]].latex:`(${names.map(name=>mapping[name].latex).join(',')})`;
+        factor={latex:`\\left\\{${tuple}\\in${space}: ${mathFormula(condition,mapping)}\\right\\}`,dimension,fullSpace:false,finite:null,nonempty:null};
+        if(dimension===1) {
+          try {
+            const name=mapping[names[0]].name;
+            const formatted=SemiZero.formatSeparable({formula:`(${asciiFormula(condition,mapping)}) and ${name}=${name}`});
+            if(formatted.computed) {
+              if(formatted.empty) return {result:'\\varnothing',finite:true};
+              factor.latex=formatted.result;factor.finite=formatted.finite;factor.nonempty=true;
+              factor.fullSpace=/^\\mathbb(?:\{R\}| R)$/.test(formatted.result);
+            }
+          } catch { /* Retain an exact set description when interval formatting is unavailable. */ }
+        }
+      }
+      if(factor.fullSpace&&factors.at(-1)?.fullSpace) {
+        const previous=factors.at(-1);previous.dimension+=dimension;previous.latex=`\\mathbb R^{${previous.dimension}}`;
+      } else factors.push(factor);
+    }
+    const result=factors.map(factor=>/\\cup\b/.test(factor.latex)?`\\left(${factor.latex}\\right)`:factor.latex).join('\\times');
+    const finite=factors.every(factor=>factor.finite===true)?true:factors.every(factor=>factor.nonempty===true)&&factors.some(factor=>factor.finite===false)?false:null;
+    return {result,finite};
   }
   function initialize() {
     if(ready) return ready;
@@ -202,7 +262,8 @@ globalThis.SemiZeroCAD = (() => {
     ];
     const free=prepared.freeVariables,closed=!free.length;
     if(closed && qe!=='true' && qe!=='false') throw error('CAD did not eliminate every quantifier.');
-    const displayFree=free.map(name=>Object.values(mapping).find(item=>item.name===name&&item.kind==='free').latex);
+    const coordinates=free.map(name=>Object.keys(mapping).find(key=>mapping[key].name===name&&mapping[key].kind==='free'));
+    const displayFree=coordinates.map(name=>mapping[name].latex);
     const tuple=free.length===1?displayFree[0]:`(${displayFree.join(',')})`,space=free.length===1?'\\mathbb R':`\\mathbb R^{${free.length}}`;
     let result=closed?quantifierFree:qe==='false'?'\\varnothing':qe==='true'?space:`\\left\\{${tuple}\\in${space}: ${quantifierFree}\\right\\}`;
     let finite=qe==='false'?true:qe==='true'&&free.length?false:null,approximations=[];
@@ -212,9 +273,18 @@ globalThis.SemiZeroCAD = (() => {
         const formatted=SemiZero.formatSeparable({formula:`(${source}) and ${free[0]}=${free[0]}`});
         if(formatted.computed) {result=formatted.result;finite=formatted.finite;approximations=formatted.approximations;}
       } catch { /* The CAD formula remains an exact result when interval formatting is unavailable. */ }
+    } else if(free.length>1&&qe!=='true'&&qe!=='false') {
+      progress('Formatting the result');
+      const candidates=[displayFormula];
+      // A completed CAD also certifies the original quantifier-free input.
+      // Its conjunctions can expose independent blocks obscured by a CAD disjunction.
+      if(prepared.cartesianInput) candidates.push(parsePrefix(prepared.cartesianInput));
+      const products=candidates.map(formula=>cartesianResult(formula,coordinates,mapping)).filter(Boolean);
+      const product=products.sort((a,b)=>a.result.length-b.result.length)[0];
+      if(product) {result=product.result;finite=product.finite;}
     }
     return {...prepared,algorithm:'CAD',computed:true,result,resultLabel:closed?prepared.signature:'S',quantifierFree,quantifierFreeSource:source,normalized:prepared.formula,truth:closed?qe==='true':null,empty:closed?null:qe==='false',finite,approximations,steps,
-      geometry:{formula:displayFormula,coordinates:free.map(name=>Object.keys(mapping).find(key=>mapping[key].kind==='free' && mapping[key].name===name))},
+      geometry:{formula:displayFormula,coordinates},
       cad:{variables:vars,factors,boundaryRoots:list(rawBoundaryRoots),quantifiers:list(quantifiers),cells:allCells,visitedCounts:levels.map(c=>c.length),levelStats,projection:'Hong',partial:true,simplificationChecks},
       simplifiedSource:asciiFormula(displayFormula,mapping)};
   }
