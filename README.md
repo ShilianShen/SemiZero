@@ -12,7 +12,7 @@ Computations run in a reusable Web Worker. Successful runs retain the initialize
 
 Repeated identical inputs can reuse successful results from a session-local LRU cache, limited to 4 entries and 2 MiB of serialized keys and results. Each returned result is cloned to keep the cache isolated from consumer changes. Oversized, failed, canceled, and inconclusive results are not cached. The cache is cleared when the page is hidden for navigation. Pure numeric simplification and LaTeX strings also use a worker-local LRU cache, limited to 256 entries and a 512 KiB string budget; algebraic dependency trees and exact sign certification remain separate.
 
-English (`en-US`), Simplified Chinese (`zh-CN`), and German (`de-DE`) are supported. The initial language follows the browser preference; manual selection is saved when local storage is available. Changing language preserves inputs, results, and the selected stage.
+English (`en-US`), Simplified Chinese (`zh-CN`), German (`de-DE`), Russian (`ru-RU`), and Japanese (`ja-JP`) are supported. The initial language follows the browser preference; manual selection is saved when local storage is available. Changing language preserves inputs, results, and the selected stage.
 
 The input editor grows with multiline formulas up to a height limit. An empty parameter editor is collapsed when an example is selected. In the final stage, the main result is displayed with its equivalent quantifier-free formula available in a separate disclosure with its own LaTeX copy action. Long formulas allow line breaks at mathematical operators while preserving their symbols and grouping; horizontal scrolling remains available for indivisible expressions.
 

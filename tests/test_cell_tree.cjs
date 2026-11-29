@@ -72,6 +72,11 @@ assert.match(node('cad-tree-count').textContent,/2 of 3/);assert.equal(node('cad
 node('cad-tree-expand').handlers.click();assert.match(node('cad-tree-count').textContent,/3 of 3/);
 node('cad-tree-zoom-in').handlers.click();assert.equal(node('cad-tree-zoom-value').textContent,'125%');
 const priorWidth=Number(node('cad-tree-drawing').width);
+for(locale of ['ru-RU','ja-JP']) {
+ tree.render();assert.equal(node('cad-cell-detail').children[0].textContent,ui.SemiZeroI18n.t('Cell {cell}',locale,{cell:'0'}));
+ assert.equal(node('cad-tree-count').textContent,ui.SemiZeroI18n.t('Showing {shown} of {total} recorded cells.',locale,{shown:3,total:3}));
+ assert.equal(Number(node('cad-tree-drawing').width),priorWidth,'Tree state survives Russian and Japanese selection');
+}
 locale='zh-CN';tree.render();assert.match(node('cad-cell-detail').children[0].textContent,/胞腔/);
 assert.match(node('cad-tree-count').textContent,/3 \/ 3/);assert.equal(Number(node('cad-tree-drawing').width),priorWidth);
 node('cad-tree-collapse').handlers.click();assert.match(node('cad-tree-count').textContent,/2 \/ 3/);

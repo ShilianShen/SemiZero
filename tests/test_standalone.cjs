@@ -21,7 +21,7 @@ function decodeAttribute(value) {
   return value.replace(/&(#x[\da-f]+|#\d+|lt|gt|amp|quot|apos);/gi,(_,entity)=>
     entity[0]==='#' ? String.fromCodePoint(entity[1].toLowerCase()==='x'?parseInt(entity.slice(2),16):Number(entity.slice(1))) : entities[entity.toLowerCase()]);
 }
-assert.deepEqual(Array.from(i18n.locales),['en-US','zh-CN','de-DE']);
+assert.deepEqual(Array.from(i18n.locales),['en-US','zh-CN','de-DE','ru-RU','ja-JP']);
 assert.equal(i18n.detect(null,['zh-CN','en-US']),'zh-CN');
 assert.equal(i18n.detect('en-US',['zh-CN']),'en-US');
 assert.equal(i18n.detect('invalid',['fr-FR','en-GB','zh-CN']),'en-US');
@@ -34,9 +34,22 @@ assert.equal(i18n.detect(null,['fr-FR','de-CH','en-US']),'de-DE');
 assert.equal(i18n.detect('de-DE',['zh-CN','en-US']),'de-DE');
 assert.equal(i18n.detect('zh-CN',['de-DE']),'zh-CN');
 assert.equal(i18n.t('Compute','de-DE'),'\u0042\u0065\u0072\u0065\u0063\u0068\u006e\u0065\u006e');
+for(const [input,expected] of [['RU_ru','ru-RU'],['ru-BY','ru-RU'],[' ja-Jpan-JP ','ja-JP'],['ja','ja-JP']]) assert.equal(i18n.normalize(input),expected);
+assert.equal(i18n.detect(null,['fr-FR','ru-KZ','ja-JP']),'ru-RU');
+assert.equal(i18n.detect(null,['ja-JP','ru-RU']),'ja-JP');
+assert.equal(i18n.detect('ru-RU',['ja-JP']),'ru-RU');
+assert.equal(i18n.detect('ja-JP',['en-US']),'ja-JP');
+assert.equal(i18n.normalize('japanese'),null);
+assert.equal(i18n.normalize('russian'),null);
+assert.equal(i18n.normalize('constructor'),null);
+assert.equal(i18n.normalize('__proto__'),null);
+assert.equal(i18n.t('Compute','ru-RU'),"\u0412\u044b\u0447\u0438\u0441\u043b\u0438\u0442\u044c");
+assert.equal(i18n.t('Compute','ja-JP'),"\u8a08\u7b97");
 const languageOptions=Array.from(html.matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g));
 assert.deepEqual(languageOptions.map(option=>option[1]).sort(),Array.from(i18n.locales).sort());
 assert.equal(decodeAttribute(languageOptions.find(option=>option[1]==='de-DE')[2]),'\u0044\u0065\u0075\u0074\u0073\u0063\u0068');
+assert.equal(decodeAttribute(languageOptions.find(option=>option[1]==='ru-RU')[2]),"\u0420\u0443\u0441\u0441\u043a\u0438\u0439");
+assert.equal(decodeAttribute(languageOptions.find(option=>option[1]==='ja-JP')[2]),"\u65e5\u672c\u8a9e");
 const translated=new Set(i18n.keys);
 function checkTranslation(key) {
   assert.ok(translated.has(key),`Missing translation: ${key}`);
@@ -45,8 +58,9 @@ function checkTranslation(key) {
   for(const locale of i18n.locales.filter(locale=>locale!=='en-US')) {
     const localized=i18n.t(key,locale);
     assert.ok(localized.length,`Empty ${locale} message: ${key}`);
-    // These German spellings are identical to the English message keys.
-    if(locale!=='de-DE' || !['.','Variable'].includes(key)) assert.notEqual(localized,key,`Untranslated ${locale} message: ${key}`);
+    // Some punctuation and German terminology match the English source.
+    const identical = {'de-DE':['.','Variable'],'ru-RU':['.']};
+    if(!identical[locale]?.includes(key)) assert.notEqual(localized,key,`Untranslated ${locale} message: ${key}`);
     assert.deepEqual(parameters(localized),parameters(key),`Mismatched ${locale} placeholders: ${key}`);
   }
 }
@@ -356,7 +370,7 @@ for (const data of [
   checkTranslation(error.errorKey);
   const chinese=i18n.t(error.errorKey,'zh-CN',error.errorParams);
   assert.match(chinese,/[\u3400-\u9fff]/);
-  for(const locale of ['zh-CN','de-DE']) {
+  for(const locale of i18n.locales.filter(locale=>locale!=='en-US')) {
     const localized=i18n.t(error.errorKey,locale,error.errorParams);
     assert.ok(!/\{\w+\}/.test(localized));
     for(const value of Object.values(error.errorParams)) assert.ok(localized.includes(value));
