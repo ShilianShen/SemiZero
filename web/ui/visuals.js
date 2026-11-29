@@ -236,7 +236,7 @@ globalThis.SemiZeroVisuals = (() => {
   function show(next) {
     generation++;result=next?.computed?next:null;sliceValues=new Map();lastDrawing=null;
     $('cad-map').hidden=!result?.cad?.cells?.length;
-    globalThis.SemiZeroCellTree.setResult(result);
+    globalThis.SemiZeroCellTable.setResult(result);
     $('visualization').hidden=!result?.freeVariables.length;
     if(!result)return;
     const names=result.freeVariables;
@@ -349,10 +349,10 @@ globalThis.SemiZeroVisuals = (() => {
     } catch {$('plot-status').textContent=t('Enter finite view bounds with minimum less than maximum.');}
   }
   function renderCadMap() {
-    globalThis.SemiZeroCellTree.render();
+    globalThis.SemiZeroCellTable.render();
   }
   function mount({t:translate}) {
-    t=translate;globalThis.SemiZeroCellTree.mount({t:translate});
+    t=translate;globalThis.SemiZeroCellTable.mount({t:translate});
     for(const id of ['plot-min','plot-max','plot-y-min','plot-y-max'])$(id).addEventListener('input',render);
     for(const id of ['plot-x','plot-y'])$(id).addEventListener('change',()=>{
       if(!result)return;

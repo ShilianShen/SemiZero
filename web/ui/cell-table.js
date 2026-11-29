@@ -1,5 +1,5 @@
 /* Recorded CAD hierarchy and aligned cell table, independent of plot sampling. */
-globalThis.SemiZeroCellTree = (() => {
+globalThis.SemiZeroCellTable = (() => {
   'use strict';
   function buildTree(cells) {
     const root={id:'',cell:null,children:[],depth:0,dimension:0},nodes=new Map([['',root]]);

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {Worker}=require('node:worker_threads');
 const root=path.resolve(__dirname,'..'),context={};vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),context);
-vm.runInContext(fs.readFileSync(path.join(root,'web/ui/cell-tree.js'),'utf8'),context);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/cell-table.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/visuals.js'),'utf8'),context);
 const {scan,roots}=context.SemiZeroVisuals;
 const geometry=formula=>({formula});
@@ -84,8 +84,8 @@ function solve(formula,parameters='') {return new Promise((resolve,reject)=>{
  ]) {
   const result=await solve(formula,parameters);assert.equal(result.computed,true,formula);
   assert.ok(result.geometry,formula);
-  const tree=context.SemiZeroCellTree.buildTree(result.cad.cells);
-  const bands=context.SemiZeroCellTree.layoutTable(tree.root,result.cad.variables.length);
+  const tree=context.SemiZeroCellTable.buildTree(result.cad.cells);
+  const bands=context.SemiZeroCellTable.layoutTable(tree.root,result.cad.variables.length);
   assert.equal(bands.rows.flat().filter(entry=>!entry.placeholder).length,result.cad.cells.length);
   for(const node of tree.nodes.values())if(node.cell)assert.equal(node.id.split(',').slice(0,-1).join(','),node.parent.id);
   const coordinates=result.geometry.coordinates;
@@ -123,7 +123,7 @@ const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());re
 let drawingYields=0;
 const ui={document:{getElementById:node,createElement:()=>new Element()},setTimeout:(callback,delay)=>{drawingYields++;return setTimeout(callback,delay);}};vm.createContext(ui);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),ui);
-vm.runInContext(fs.readFileSync(path.join(root,'web/ui/cell-tree.js'),'utf8'),ui);
+vm.runInContext(fs.readFileSync(path.join(root,'web/ui/cell-table.js'),'utf8'),ui);
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/visuals.js'),'utf8'),ui);
 (async()=>{
  const view=ui.SemiZeroVisuals;let lang='en';view.mount({t:(key,params={})=>`${lang}:${key.replace(/\{(\w+)\}/g,(_,name)=>params[name]??`{${name}}`)}`});

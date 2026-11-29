@@ -147,28 +147,37 @@ Small quadratic outputs with two or three free variables also receive bounded si
 
 ## Source and verification
 
+Rebuild the offline deliverable after editing browser source, then run all browser suites:
+
 ```sh
 python3 build_standalone.py
-node tests/test_standalone.cjs
-node tests/test_source.cjs
-node tests/test_cad.cjs
-node tests/test_worker_client.cjs
-node tests/test_simplify.cjs
-node tests/test_steps.cjs
-node tests/test_visuals.cjs
-node tests/test_cell_tree.cjs
-node tests/test_math.cjs
+node tests/run.cjs
 ```
 
-`test_source.cjs` checks the source page asset paths and runs both source workers, including the actual CAD engine, with local assets and network access disabled. `test_standalone.cjs` checks the parser, compact formatter, formulas, translations, packaging, lightweight preview, and an isolated CAD worker. `test_cad.cjs` exercises the actual shipped WebAssembly engine, with network access disabled, including coupled comparisons, alternating quantifiers, higher degrees, algebraic constants, degeneracy, recursive trace order, resource failure, and equivalence checks on emitted formulas and simplifications. `test_worker_client.cjs` checks worker reuse, preview isolation, cancellation, timeout, failure recovery, bounded result caching, real progress messages, cleanup, and offline integration with the shipped engine. `test_simplify.cjs` checks sign merging against exhaustive sign assignments, zero boundaries, batch budgets, dependent constraint removal, and rejection or budget fallback behavior. `test_steps.cjs` checks horizontal stage navigation, one visible stage, input-first ordering, keyboard controls, lazy rendering, node reuse, locale updates, copy actions, multiline input, progress, stop, and incomplete-result states through the app's actual event handlers using a minimal DOM. `test_cell_tree.cjs` verifies parent paths, aligned table spans, unlifted placeholders, section/sector dimensions, all 4096 recorded cells, branch navigation, keyboard activation, exact sample rendering, zoom, locale preservation, and invalid-data recovery. `test_math.cjs` verifies mathematical symbols and grouping, inline term rendering, numeric subscripts and literal names, SVG scripts, scientific notation, bounded markup caching, and recovery after formula content is cleared.
+The runner discovers `tests/test_*.cjs` and runs each suite in a separate process, stopping at the first failure. Individual suites can also be run directly, for example `node tests/test_cell_table.cjs`.
+
+| Test suite | Coverage |
+| --- | --- |
+| `test_standalone.cjs` | Formula parsing, compact formatting, mathematical rendering, all locales, embedded assets, and the offline worker. |
+| `test_source.cjs` | Source-page assets, both worker entry points, WebAssembly, and Redlog paths without network access. |
+| `test_cad.cjs` | Exact CAD, coupled polynomials, alternating quantifiers, algebraic constants, higher degrees, degeneracy, solution products, and emitted-formula equivalence. |
+| `test_worker_client.cjs` | Worker reuse, preview isolation, cancellation, timeout, recovery, progress, and bounded result caching. |
+| `test_simplify.cjs` | Certified sign merging, constraint removal, verification budgets, and fallback behavior. |
+| `test_steps.cjs` | Horizontal step navigation, lazy details, retained nodes, locale updates, copying, progress, cancellation, and incomplete results. |
+| `test_visuals.cjs` | Solution plots, automatic axes and ranges, high-dimensional slices, drawing reuse, numerical limits, and cancellation. |
+| `test_cell_table.cjs` | Cell hierarchy, both table orientations, all 4096 recorded cells, exact intervals, formula fitting, hover previews, selection, and locale preservation. |
+| `test_math.cjs` | Symbols, grouping, numeric subscripts, literal names, SVG scripts, bundled fonts, and bounded rendering caches. |
+
+The browser source is grouped by responsibility:
 
 - `web/index.html`: source-mode browser entry point.
-- `web/ui/`: application flow, translations, mathematical rendering, solution plots, and the CAD cell table.
+- `web/icon.svg`: editable application icon, embedded into the offline build.
+- `web/ui/`: application flow, translations, mathematical rendering, solution plots, and `cell-table.js` for the CAD cell table.
 - `web/engine/`: bounded formula parser, CAD bridge, Redlog program, and certified simplification.
 - `web/workers/`: preview and computation worker entry points, plus worker lifecycle management.
 - `web/styles/`: application styles.
 - `web/vendor/`: pinned third-party runtimes, fonts, licenses, and provenance; kept together for reproducibility.
-- `tests/`: browser application, numerical display, worker, and standalone regression tests.
+- `tests/`: browser regression suites and their `run.cjs` entry point.
 - `legacy/`: earlier Python solver, reference HTTP API, its requirements, and its tests.
 - `build_standalone.py`: bundles the browser source into the root `index.html`.
 - `index.html`: generated offline application, retained in Git for direct use.

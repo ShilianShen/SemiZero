@@ -56,7 +56,7 @@ def build():
     scripts += '<script id="preview-source" type="text/plain">' + script_safe(preview_source) + '</script>\n'
     scripts += '<script>' + script_safe((WEB / "workers/worker-client.js").read_text()) + '</script>\n'
     scripts += '<script>' + script_safe((WEB / "ui/math.js").read_text()) + '</script>\n'
-    scripts += '<script>' + script_safe((WEB / "ui/cell-tree.js").read_text()) + '</script>\n'
+    scripts += '<script>' + script_safe((WEB / "ui/cell-table.js").read_text()) + '</script>\n'
     scripts += '<script>' + script_safe((WEB / "ui/visuals.js").read_text()) + '</script>\n'
     scripts += '<script>' + script_safe((WEB / "ui/app.js").read_text()) + '</script>\n'
     licenses = "\n\n".join((WEB / "vendor" / name).read_text() for name in ["LICENSE.katex", "LICENSE.algebrite", "LICENSE.reduce", "LICENSE.emscripten", "LICENSE.musl", "LICENSE.crlibm"])

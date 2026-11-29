@@ -1,8 +1,8 @@
 /* Verify recorded parentage, complete reachability, layout, and interactive selection. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'web/ui/cell-tree.js'),'utf8');
+const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'web/ui/cell-table.js'),'utf8');
 const context={};vm.createContext(context);vm.runInContext(source,context);
-const {buildTree,layoutTable}=context.SemiZeroCellTree;
+const {buildTree,layoutTable}=context.SemiZeroCellTable;
 const cell=(id,truth=null)=>({id,index:Number(id.split(',').at(-1)),depth:id.split(',').length,truth,samples:[]});
 const cells=['0,1,0','10','1,0','0,2','1','0,1','0'].map(id=>cell(id));
 const model=buildTree(cells);
@@ -36,7 +36,7 @@ assert.ok(bigBands.rows.some(row=>row.some(entry=>entry.span>1000)),'Large spans
 assert.deepEqual(cells.map(c=>Object.keys(c)),cells.map(()=>['id','index','depth','truth','samples']),'Backend records remain unmodified');
 
 vm.runInContext(fs.readFileSync(path.join(root,'web/ui/math.js'),'utf8'),context);
-const {rootLatex,intervalLatex}=context.SemiZeroCellTree;
+const {rootLatex,intervalLatex}=context.SemiZeroCellTable;
 const mapping={x:{name:'x',latex:'x'},y:{name:'y',latex:'y'}};
 const boundaryRoot=(rank,total,coefficients)=>[1,['plus',['expt','y','2'],'x'],'y',rank,total,coefficients];
 assert.equal(rootLatex(boundaryRoot(1,2,[[2,'x',1],[0,'-1',-1]]),mapping),'-\\sqrt{\\frac{1}{x}}','A symbolic leading coefficient must remain in the denominator');
@@ -69,7 +69,7 @@ vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],ui);
 const realRender=ui.katex.renderToString,rendered=[];
 delete ui.katex.renderToString;
 ui.katex.render=(latex,element)=>{realRender(latex,{throwOnError:true});rendered.push(latex);element.textContent=latex;};
-let locale='en-US';const tree=ui.SemiZeroCellTree;
+let locale='en-US';const tree=ui.SemiZeroCellTable;
 tree.mount({t:(key,params)=>ui.SemiZeroI18n.t(key,locale,params)});
 const result={cad:{variables:['sx','sy'],boundaryRoots:[[1,'sy','sy',1,1,[[1,'1',1]]]],partial:true,cells:[
  {...cell('0',true),bounds:['interval','minf','pinf'],samples:[['sx',['plus','sx','1'],'-1','-1']]},
