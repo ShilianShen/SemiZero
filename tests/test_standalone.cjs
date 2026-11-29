@@ -377,7 +377,10 @@ for (const data of [
   }
   assert.equal(i18n.t(error.errorKey,'en-US',error.errorParams),error.error);
 }
-assert.ok(!/<(?:script|link)[^>]+(?:src|href)=/i.test(html),'No external script/style resources');
+assert.ok(!/<(?:script|link)[^>]+(?:src|href)="(?!data:)/i.test(html),'No external script/style/icon resources');
+const embeddedIcon = html.match(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml;base64,([^"]+)">/);
+assert.ok(embeddedIcon, 'The standalone page has an embedded SVG icon');
+assert.deepEqual(Buffer.from(embeddedIcon[1], 'base64'), fs.readFileSync(path.join(root, 'web/icon.svg')), 'The embedded icon matches its editable SVG source');
 for (const style of html.matchAll(/<style>([\s\S]*?)<\/style>/g)) {
   assert.ok(!/url\((?!data:)[^)]+\)/.test(style[1]),'All CSS font URLs must be data URLs');
 }

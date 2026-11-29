@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>SemiZero</title>
+  <path fill="#f04c36" d="M0 0h64v64H0z"/>
+  <circle cx="32" cy="32" r="18" fill="none" stroke="#111212" stroke-width="6"/>
+  <path fill="none" stroke="#f2ecdf" stroke-width="8" d="M14 50 50 14"/>
+</svg>
