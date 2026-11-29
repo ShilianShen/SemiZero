@@ -38,13 +38,13 @@ class Element {
   select() {}
 }
 const step=(title,latex)=>({title,latex,text:'Each row records the defining polynomial and isolating interval of a sample coordinate. These data specify a sample point within the cell.',state:'done',details:[]});
-const result={computed:true,truth:null,empty:false,freeVariables:['x','y'],approximations:[],signature:'F',resultLabel:'S',result:'R',quantifierFree:'Q',steps:[
+const result={cad:{cells:[{id:'0',truth:true}]},computed:true,truth:null,empty:false,freeVariables:['x','y'],approximations:[],signature:'F',resultLabel:'S',result:'R',quantifierFree:'Q',steps:[
   step('Polynomial extraction','P'),
   {...step('Cylindrical algebraic decomposition','D'),tree:[{
     title:'Projection with respect to {variable}',params:{variable:'y'},state:'done',details:[{latex:'A'}],
     children:[{title:'Root isolation and cell construction: ({coordinates})',params:{coordinates:'x'},state:'done',latex:'B',notice:{text:'Recorded cells in this partial CAD; this is not the count of a fully lifted decomposition.'},details:[{text:'Section cell {cell}',params:{cell:'1'},latex:'C'}]}],
   }]},
-  step('Truth evaluation','T'),step('Quantifier elimination','Q'),
+  {...step('Truth evaluation','T'),details:[{latex:'CELL_TRUTH'}]},step('Quantifier elimination','Q'),
 ]};
 const nodes=new Map(),renders=[];
 const select=selector=>{if(!nodes.has(selector))nodes.set(selector,new Element());return nodes.get(selector);};
@@ -101,16 +101,18 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/ui/app.js'),'utf8'),context)
   renders.length=0;await select('#next-step').fire('click');
   const second=list.children[0];
   assert.equal(active(),2);assert.equal(list.children.length,1);assert.notEqual(first,second);
-  assert.equal(cadMap.parent,second);assert.equal(geometry.parent,parking);
+  assert.equal(cadMap.parent,parking);assert.equal(geometry.parent,parking);
   assert.deepEqual(renders,['D','B'],'Only the selected CAD stage renders, with details deferred');
   const descendants=element=>element.children.flatMap(child=>[child,...descendants(child)]);
   const disclosures=descendants(second).filter(element=>element.className==='step-details');
   assert.equal(disclosures.length,2);
   for(const disclosure of disclosures){disclosure.open=true;await disclosure.fire('toggle');}
   assert.deepEqual(renders,['D','B','A','C']);
-  cadMap.open=true;select('#plot-min').value='-1.25';select('#plot-probe-slider').value='725';
+  cadMap.open=false;select('#plot-min').value='-1.25';select('#plot-probe-slider').value='725';
   await select('#next-step').fire('click');
-  const truthStep=list.children[0];assert.equal(active(),3);assert.equal(cadMap.parent,parking);assert.equal(geometry.parent,parking);
+  const truthStep=list.children[0];assert.equal(active(),3);assert.equal(cadMap.parent,truthStep);assert.equal(cadMap.open,true,'The cell table opens on the first visit to truth evaluation');assert.equal(geometry.parent,parking);
+  assert.ok(!renders.includes('CELL_TRUTH'),'The cell table replaces the duplicate truth listing');
+  cadMap.open=false;
   await select('#next-step').fire('click');
   const finalStep=list.children[0];assert.equal(active(),4);assert.equal(list.children.length,1);
   assert.equal(geometry.parent,finalStep);assert.equal(card.parent,finalStep);assert.equal(select('#next-step').disabled,true);
@@ -120,7 +122,8 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/ui/app.js'),'utf8'),context)
   await select('#copy-qe').fire('click');assert.equal(copied.at(-1),'F\\iff Q');
   await select('#copy-result').fire('click');assert.equal(copied.at(-1),'S = R');
   renders.length=0;
-  await select('#previous-step').fire('click');assert.equal(list.children[0],truthStep);
+  await select('#previous-step').fire('click');assert.equal(list.children[0],truthStep);assert.equal(cadMap.parent,truthStep);assert.equal(cadMap.open,false,'Returning to truth evaluation preserves the disclosure state');
+  cadMap.open=true;
   await go(2);assert.equal(list.children[0],second);assert.equal(cadMap.open,true);
   await go(0);assert.equal(list.children.length,0);assert.equal(select('#input-step').hidden,false);
   assert.equal(geometry.parent,parking);assert.equal(cadMap.parent,parking);assert.equal(card.parent,parking);
@@ -163,7 +166,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/ui/app.js'),'utf8'),context)
   assert.equal(select('#result-status').textContent,context.SemiZeroI18n.t('Computation incomplete','zh-CN'));
   await go(4);assert.equal(list.children.length,1);assert.equal(geometry.parent,parking);assert.equal(card.parent,parking);
   mode='closed';await form.fire('submit');await go(3);
-  const closedTruth=list.children[0];assert.equal(geometry.parent,closedTruth,'Closed truth diagrams belong to truth evaluation');
+  const closedTruth=list.children[0];assert.equal(geometry.parent,closedTruth,'Closed truth diagrams belong to truth evaluation');assert.equal(cadMap.parent,closedTruth,'Closed truth and recorded cells share the same step');
   await go(4);assert.equal(geometry.parent,parking);assert.equal(card.parent,list.children[0]);
   await go(3);assert.equal(geometry.parent,closedTruth);
   mode='approx';await form.fire('submit');

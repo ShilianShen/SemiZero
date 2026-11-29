@@ -212,14 +212,16 @@ function renderSteps() {
     if (step.latex && step.latex.length < 100) {
       const formula = document.createElement('div');formula.className = 'math step-math';math(formula,step.latex);article.append(formula);
     }
-    appendStepDetails(article, step.details, '', step.latex?.length >= 100 ? step.latex : '');
+    const cellTruth = lastResult.computed && step.state === 'done' && step.title === 'Truth evaluation' && lastResult.cad?.cells?.length;
+    if (cellTruth) stepVisuals.cad.open = true;
+    else appendStepDetails(article, step.details, '', step.latex?.length >= 100 ? step.latex : '');
     if (step.tree?.length) article.append(renderDecompositionTree(step.tree));
     stepNodes[index] = article;
   }
   list.append(stepNodes[index]);
   if (lastResult.computed) {
     const placements = [
-      [stepVisuals.cad,'Cylindrical algebraic decomposition'],
+      [stepVisuals.cad,'Truth evaluation'],
       [stepVisuals.result,'Quantifier elimination'],
       [stepVisuals.geometry,lastResult.freeVariables.length ? 'Quantifier elimination' : 'Truth evaluation'],
     ];

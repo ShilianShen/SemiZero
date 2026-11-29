@@ -170,7 +170,8 @@ globalThis.SemiZeroCellTree = (() => {
         cell.className=entry.placeholder?'cad-table-gap':'cad-table-cell';cell.setAttribute('aria-colindex',String(index+1));cell.setAttribute('rowspan',String(entry.span));cell.setAttribute('aria-rowspan',String(entry.span));
         button.type='button';button.dataset.cellId=node.id;button.setAttribute('data-cell-id',node.id);
         const truth=t(state(node.cell.truth));
-        button.className=`cad-cell-button ${node.cell.truth===true?'cad-yes':node.cell.truth===false?'cad-no':'cad-unknown'}${selected===node.id?' selected':ancestry.has(node.id)?' ancestor':''}${node.cell.earlyTermination?' early-termination':''}`;
+        const excluded=node.cell.truth===false;
+        button.className=`cad-cell-button${entry.placeholder?'':excluded?' cad-excluded':' cad-kept'}${selected===node.id?' selected':ancestry.has(node.id)?' ancestor':''}${node.cell.earlyTermination?' early-termination':''}`;
         button.setAttribute('aria-pressed',String(selected===node.id));
         if(entry.placeholder) {
           symbol.textContent=t(node.cell.earlyTermination?'Early termination':'Not lifted');
@@ -181,7 +182,7 @@ globalThis.SemiZeroCellTree = (() => {
           const bounds=intervalLatex(node.cell,roots,result.mapping||{});
           if(bounds)globalThis.SemiZeroMath.render(symbol,bounds);else symbol.textContent=t('Exact bounds not recorded');
           caption.textContent=node.cell.earlyTermination?t('Early termination'):'';
-          button.setAttribute('aria-label',`${t('Cell {cell}: {truth}',{cell:node.id,truth})} · ${caption.textContent}`);
+          button.setAttribute('aria-label',`${t('Cell {cell}: {truth}',{cell:node.id,truth})} · ${t(excluded?'Excluded':'Not excluded')}${caption.textContent?` · ${caption.textContent}`:''}`);
         }
         caption.className='cad-cell-caption';button.title=button.getAttribute('aria-label');button.append(symbol,caption);cell.append(button);rows[entry.start].append(cell);
       }
