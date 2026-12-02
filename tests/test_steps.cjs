@@ -49,7 +49,7 @@ const result={cad:{cells:[{id:'0',truth:true}]},computed:true,truth:null,empty:f
 const nodes=new Map(),renders=[];
 const select=selector=>{if(!nodes.has(selector))nodes.set(selector,new Element());return nodes.get(selector);};
 const form=select('#problem-form');
-form.elements={formula:select('#formula'),parameters:select('#parameters')};
+form.elements={formula:select('#formula')};
 form.elements.formula.value='x=0';
 let mode='success',pendingSolve;
 const copied=[],savedLocales=[],wikiLocales=[];
@@ -62,6 +62,7 @@ const context={
   SemiZeroWiki:{render(){wikiLocales.push(document.documentElement.lang);}},
   SemiZeroWorkerClient:class {
     async request(preview,data,signal,progress) {
+      assert.deepEqual(Object.keys(data), ['formula'], 'The browser submits only the formula');
       if(preview) return {freeVariables:['x','y'],signature:'F',formula:'P',parameters:[]};
       progress?.('Projecting polynomials');
       if(mode==='pending') return new Promise((resolve,reject)=>{

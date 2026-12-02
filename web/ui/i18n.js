@@ -370,7 +370,11 @@ globalThis.SemiZeroI18n = (() => {
   "{count} of {total} topics": "\u5171 {total} \u4e2a\u6761\u76ee\uff0c\u5339\u914d {count} \u4e2a",
   "No matching topics. Try another search.": "\u6ca1\u6709\u5339\u914d\u7684\u6761\u76ee\uff0c\u8bf7\u5c1d\u8bd5\u5176\u4ed6\u5173\u952e\u8bcd\u3002",
   "No earlier prerequisites are shown in this graph.": "\u6b64\u56fe\u672a\u5217\u51fa\u66f4\u65e9\u7684\u524d\u7f6e\u77e5\u8bc6\u3002",
-  "CAD is the endpoint of this dependency graph.": "CAD \u662f\u6b64\u4f9d\u8d56\u56fe\u7684\u7ec8\u70b9\u3002"
+  "CAD is the endpoint of this dependency graph.": "CAD \u662f\u6b64\u4f9d\u8d56\u56fe\u7684\u7ec8\u70b9\u3002",
+  "First-order formula": "\u4e00\u9636\u516c\u5f0f",
+  "Variables are identified automatically. Write constants such as sqrt(2) directly in the formula.": "\u53d8\u91cf\u4f1a\u81ea\u52a8\u8bc6\u522b\u3002sqrt(2) \u7b49\u5e38\u6570\u76f4\u63a5\u5199\u5728\u516c\u5f0f\u4e2d\u3002",
+  "Free variables are identified from the formula. Quantifiers range over the reals and bind variables within their scope. Constants such as sqrt(2) are fixed values written directly in the formula.": "\u81ea\u7531\u53d8\u91cf\u7531\u516c\u5f0f\u81ea\u52a8\u8bc6\u522b\u3002\u91cf\u8bcd\u7684\u53d6\u503c\u8303\u56f4\u4e3a\u5b9e\u6570\uff0c\u5e76\u5728\u5404\u81ea\u4f5c\u7528\u57df\u5185\u7ed1\u5b9a\u53d8\u91cf\u3002sqrt(2) \u7b49\u5e38\u6570\u662f\u76f4\u63a5\u5199\u5728\u516c\u5f0f\u4e2d\u7684\u56fa\u5b9a\u503c\u3002",
+  "In exists y: (y^2 = x), y is bound and x is free. Domain restrictions are expressed within the formula.": "\u5728 exists y: (y^2 = x) \u4e2d\uff0cy \u662f\u7ea6\u675f\u53d8\u91cf\uff0cx \u662f\u81ea\u7531\u53d8\u91cf\u3002\u5b9a\u4e49\u57df\u9650\u5236\u5199\u5728\u516c\u5f0f\u5185\u90e8\u3002"
 };
   const german = {
   "Switch to light theme": "Zum hellen Design wechseln",
@@ -741,7 +745,11 @@ globalThis.SemiZeroI18n = (() => {
   "{count} of {total} topics": "{count} von {total} Themen",
   "No matching topics. Try another search.": "Keine passenden Themen. Versuchen Sie einen anderen Suchbegriff.",
   "No earlier prerequisites are shown in this graph.": "In diesem Graphen sind keine fr\u00fcheren Voraussetzungen aufgef\u00fchrt.",
-  "CAD is the endpoint of this dependency graph.": "CAD ist der Endpunkt dieses Abh\u00e4ngigkeitsgraphen."
+  "CAD is the endpoint of this dependency graph.": "CAD ist der Endpunkt dieses Abh\u00e4ngigkeitsgraphen.",
+  "First-order formula": "Formel erster Ordnung",
+  "Variables are identified automatically. Write constants such as sqrt(2) directly in the formula.": "Variablen werden automatisch erkannt. Schreiben Sie Konstanten wie sqrt(2) direkt in die Formel.",
+  "Free variables are identified from the formula. Quantifiers range over the reals and bind variables within their scope. Constants such as sqrt(2) are fixed values written directly in the formula.": "Freie Variablen werden aus der Formel ermittelt. Quantoren laufen \u00fcber die reellen Zahlen und binden Variablen in ihrem G\u00fcltigkeitsbereich. Konstanten wie sqrt(2) sind feste Werte, die direkt in der Formel stehen.",
+  "In exists y: (y^2 = x), y is bound and x is free. Domain restrictions are expressed within the formula.": "In exists y: (y^2 = x) ist y gebunden und x frei. Einschr\u00e4nkungen des Definitionsbereichs werden in der Formel ausgedr\u00fcckt."
 };
   const russian = {
   "Switch to light theme": "\u041f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043d\u0430 \u0441\u0432\u0435\u0442\u043b\u0443\u044e \u0442\u0435\u043c\u0443",
@@ -1112,7 +1120,11 @@ globalThis.SemiZeroI18n = (() => {
   "{count} of {total} topics": "\u0422\u0435\u043c: {count} \u0438\u0437 {total}",
   "No matching topics. Try another search.": "\u0421\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439 \u043d\u0435\u0442. \u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0434\u0440\u0443\u0433\u043e\u0439 \u0437\u0430\u043f\u0440\u043e\u0441.",
   "No earlier prerequisites are shown in this graph.": "\u0411\u043e\u043b\u0435\u0435 \u0440\u0430\u043d\u043d\u0438\u0435 \u043f\u0440\u0435\u0434\u043f\u043e\u0441\u044b\u043b\u043a\u0438 \u043d\u0430 \u0433\u0440\u0430\u0444\u0435 \u043d\u0435 \u043f\u043e\u043a\u0430\u0437\u0430\u043d\u044b.",
-  "CAD is the endpoint of this dependency graph.": "CAD \u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f \u043a\u043e\u043d\u0435\u0447\u043d\u043e\u0439 \u0432\u0435\u0440\u0448\u0438\u043d\u043e\u0439 \u044d\u0442\u043e\u0433\u043e \u0433\u0440\u0430\u0444\u0430 \u0437\u0430\u0432\u0438\u0441\u0438\u043c\u043e\u0441\u0442\u0435\u0439."
+  "CAD is the endpoint of this dependency graph.": "CAD \u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f \u043a\u043e\u043d\u0435\u0447\u043d\u043e\u0439 \u0432\u0435\u0440\u0448\u0438\u043d\u043e\u0439 \u044d\u0442\u043e\u0433\u043e \u0433\u0440\u0430\u0444\u0430 \u0437\u0430\u0432\u0438\u0441\u0438\u043c\u043e\u0441\u0442\u0435\u0439.",
+  "First-order formula": "\u0424\u043e\u0440\u043c\u0443\u043b\u0430 \u043f\u0435\u0440\u0432\u043e\u0433\u043e \u043f\u043e\u0440\u044f\u0434\u043a\u0430",
+  "Variables are identified automatically. Write constants such as sqrt(2) directly in the formula.": "\u041f\u0435\u0440\u0435\u043c\u0435\u043d\u043d\u044b\u0435 \u043e\u043f\u0440\u0435\u0434\u0435\u043b\u044f\u044e\u0442\u0441\u044f \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438. \u0417\u0430\u043f\u0438\u0441\u044b\u0432\u0430\u0439\u0442\u0435 \u043a\u043e\u043d\u0441\u0442\u0430\u043d\u0442\u044b, \u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440 sqrt(2), \u043f\u0440\u044f\u043c\u043e \u0432 \u0444\u043e\u0440\u043c\u0443\u043b\u0435.",
+  "Free variables are identified from the formula. Quantifiers range over the reals and bind variables within their scope. Constants such as sqrt(2) are fixed values written directly in the formula.": "\u0421\u0432\u043e\u0431\u043e\u0434\u043d\u044b\u0435 \u043f\u0435\u0440\u0435\u043c\u0435\u043d\u043d\u044b\u0435 \u043e\u043f\u0440\u0435\u0434\u0435\u043b\u044f\u044e\u0442\u0441\u044f \u043f\u043e \u0444\u043e\u0440\u043c\u0443\u043b\u0435. \u041a\u0432\u0430\u043d\u0442\u043e\u0440\u044b \u043f\u0440\u043e\u0431\u0435\u0433\u0430\u044e\u0442 \u0432\u0435\u0449\u0435\u0441\u0442\u0432\u0435\u043d\u043d\u044b\u0435 \u0447\u0438\u0441\u043b\u0430 \u0438 \u0441\u0432\u044f\u0437\u044b\u0432\u0430\u044e\u0442 \u043f\u0435\u0440\u0435\u043c\u0435\u043d\u043d\u044b\u0435 \u0432 \u0441\u0432\u043e\u0435\u0439 \u043e\u0431\u043b\u0430\u0441\u0442\u0438 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f. \u041a\u043e\u043d\u0441\u0442\u0430\u043d\u0442\u044b, \u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440 sqrt(2), \u044f\u0432\u043b\u044f\u044e\u0442\u0441\u044f \u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u043c\u0438 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u044f\u043c\u0438, \u0437\u0430\u043f\u0438\u0441\u0430\u043d\u043d\u044b\u043c\u0438 \u043f\u0440\u044f\u043c\u043e \u0432 \u0444\u043e\u0440\u043c\u0443\u043b\u0435.",
+  "In exists y: (y^2 = x), y is bound and x is free. Domain restrictions are expressed within the formula.": "\u0412 exists y: (y^2 = x) \u043f\u0435\u0440\u0435\u043c\u0435\u043d\u043d\u0430\u044f y \u0441\u0432\u044f\u0437\u0430\u043d\u0430, \u0430 x \u0441\u0432\u043e\u0431\u043e\u0434\u043d\u0430. \u041e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d\u0438\u044f \u043e\u0431\u043b\u0430\u0441\u0442\u0438 \u0437\u0430\u0434\u0430\u044e\u0442\u0441\u044f \u0432\u043d\u0443\u0442\u0440\u0438 \u0444\u043e\u0440\u043c\u0443\u043b\u044b."
 };
   const japanese = {
   "Switch to light theme": "\u30e9\u30a4\u30c8\u30c6\u30fc\u30de\u306b\u5207\u308a\u66ff\u3048\u308b",
@@ -1483,7 +1495,11 @@ globalThis.SemiZeroI18n = (() => {
   "{count} of {total} topics": "{total} \u4ef6\u4e2d {count} \u4ef6\u306e\u9805\u76ee",
   "No matching topics. Try another search.": "\u4e00\u81f4\u3059\u308b\u9805\u76ee\u304c\u3042\u308a\u307e\u305b\u3093\u3002\u5225\u306e\u8a9e\u53e5\u3067\u691c\u7d22\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
   "No earlier prerequisites are shown in this graph.": "\u3053\u306e\u56f3\u306b\u306f\u3001\u305d\u308c\u4ee5\u524d\u306e\u524d\u63d0\u77e5\u8b58\u306f\u793a\u3055\u308c\u3066\u3044\u307e\u305b\u3093\u3002",
-  "CAD is the endpoint of this dependency graph.": "CAD \u306f\u3053\u306e\u4f9d\u5b58\u95a2\u4fc2\u56f3\u306e\u7d42\u70b9\u3067\u3059\u3002"
+  "CAD is the endpoint of this dependency graph.": "CAD \u306f\u3053\u306e\u4f9d\u5b58\u95a2\u4fc2\u56f3\u306e\u7d42\u70b9\u3067\u3059\u3002",
+  "First-order formula": "\u4e00\u968e\u8ad6\u7406\u5f0f",
+  "Variables are identified automatically. Write constants such as sqrt(2) directly in the formula.": "\u5909\u6570\u306f\u81ea\u52d5\u7684\u306b\u8b58\u5225\u3055\u308c\u307e\u3059\u3002sqrt(2) \u306a\u3069\u306e\u5b9a\u6570\u306f\u8ad6\u7406\u5f0f\u306b\u76f4\u63a5\u8a18\u8ff0\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+  "Free variables are identified from the formula. Quantifiers range over the reals and bind variables within their scope. Constants such as sqrt(2) are fixed values written directly in the formula.": "\u81ea\u7531\u5909\u6570\u306f\u8ad6\u7406\u5f0f\u304b\u3089\u8b58\u5225\u3055\u308c\u307e\u3059\u3002\u91cf\u5316\u5b50\u306f\u5b9f\u6570\u5168\u4f53\u3092\u7bc4\u56f2\u3068\u3057\u3001\u30b9\u30b3\u30fc\u30d7\u5185\u306e\u5909\u6570\u3092\u675f\u7e1b\u3057\u307e\u3059\u3002sqrt(2) \u306a\u3069\u306e\u5b9a\u6570\u306f\u3001\u8ad6\u7406\u5f0f\u306b\u76f4\u63a5\u8a18\u8ff0\u3059\u308b\u56fa\u5b9a\u5024\u3067\u3059\u3002",
+  "In exists y: (y^2 = x), y is bound and x is free. Domain restrictions are expressed within the formula.": "exists y: (y^2 = x) \u3067\u306f\u3001y \u306f\u675f\u7e1b\u5909\u6570\u3001x \u306f\u81ea\u7531\u5909\u6570\u3067\u3059\u3002\u5b9a\u7fa9\u57df\u306e\u5236\u7d04\u306f\u8ad6\u7406\u5f0f\u306e\u4e2d\u306b\u8a18\u8ff0\u3057\u307e\u3059\u3002"
 };
   const translations = {'zh-CN': chinese, 'de-DE': german, 'ru-RU': russian, 'ja-JP': japanese};
   const locales = Object.freeze(['en-US', 'zh-CN', 'de-DE', 'ru-RU', 'ja-JP']);

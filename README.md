@@ -10,7 +10,7 @@ First-order real formulas with fixed real algebraic parameters, computed locally
 
 1. Save the repository's [index.html](index.html) to your computer.
 2. Open it in a current desktop browser with WebAssembly and `DecompressionStream` support.
-3. Enter a formula, optionally define fixed parameters, and select **Compute**.
+3. Enter a formula with constants written directly in it, and select **Compute**.
 
 The approximately 7.8 MB file includes the solver, mathematical rendering, fonts, and licenses. It runs offline without a server or Python installation.
 
@@ -25,13 +25,13 @@ Switch between **Algorithm** and **Wiki** using the **Open Wiki** / **Open Algor
 
 ## Examples
 
-Variables are inferred from the formula. Put domain restrictions inside the formula, and define fixed algebraic parameters in the optional parameter editor.
+Variables are inferred from the formula. Write domain restrictions and constants such as `sqrt(2)` directly in the formula.
 
 | Try this input | Solution |
 | --- | --- |
 | `(x-1)^2 * (x+2)^3 <= 0` | $(-\infty,-2]\cup\{1\}$ |
 | `exists y: (y^2 = x)` | $[0,+\infty)$ |
-| `x^2 <= a and y >= 0`, with `a = sqrt(2)` | $[-\sqrt[4]{2},\sqrt[4]{2}]\times[0,+\infty)$ |
+| `x^2 <= sqrt(2) and y >= 0` | $[-\sqrt[4]{2},\sqrt[4]{2}]\times[0,+\infty)$ |
 | `forall x: (x^2 >= 0)` | **True** |
 
 Independent coordinate blocks are displayed as Cartesian products. Coupled coordinates retain an exact set description. Higher-degree solutions can remain in polynomial form.
@@ -56,7 +56,7 @@ Move through one stage at a time using the horizontal tabs or **Previous step** 
 
 | Stage | What you can inspect |
 | --- | --- |
-| **User input** | Formula preview, inferred variables, and fixed parameters |
+| **User input** | Formula preview and inferred variables |
 | **Polynomial extraction** | Exact comparison polynomials, with aligned equations |
 | **Cylindrical algebraic decomposition** | Recursive projection, root isolation, and lifting |
 | **Truth evaluation** | Recorded cells, their intervals, and propagated truth |

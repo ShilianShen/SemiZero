@@ -43,7 +43,7 @@ for(const [label,css] of [['source',sourceCss],['standalone',embeddedCss]]) {
 }
 assert.ok(!html.includes('class="empty-symbol"'),'An uncomputed state must not use the empty-set symbol');
 assert.match(html,/<details id="qe-result"/);
-assert.match(html,/<details id="parameter-section"/);
+assert.doesNotMatch(html,/id="(?:parameters|parameter-section|parameter-preview)"/, 'Constants belong directly in the formula');
 console.log('Breakable math preserves symbols, Boolean scope, intervals, and existing aligned environments.');
 
 const math=context.SemiZeroMath;

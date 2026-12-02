@@ -111,6 +111,11 @@ async function sentence(formula,truth,parameters='') {
   const fourthRoot='\\frac{\\sqrt{4\\sqrt{2}}}{2}';
   assert.equal(algebraicRectangle.result,`${productInterval('-'+fourthRoot,fourthRoot,true,true)}\\times${productInterval('0','\\infty',true)}`,'Algebraic parameters must not prevent exact interval products');
   assert.equal(algebraicRectangle.finite,false);
+  const inlineRectangle=await solve('x^2<=sqrt(2) and y>=0');
+  assert.deepEqual(inlineRectangle.freeVariables,['x','y']);
+  assert.equal(inlineRectangle.result,algebraicRectangle.result,'Inline constants preserve the exact solution without a parameter field');
+  await sentence('exists x: (x^2=sqrt(2) and x>0)',true);
+  await sentence('sqrt(1+sqrt(2))^2=1+sqrt(2)',true);
   const sharedParameter=await solve('x<=a and y<=a','a=sqrt(2)');
   const algebraicRay=productInterval('-\\infty','\\sqrt{2}',false,true);
   assert.equal(sharedParameter.result,`${algebraicRay}\\times${algebraicRay}`,'A shared fixed parameter does not couple coordinates');

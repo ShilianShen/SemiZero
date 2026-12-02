@@ -4,7 +4,7 @@
 
 SemiZero performs **quantifier elimination by Cylindrical Algebraic Decomposition (CAD)** for first-order formulas over the reals with fixed real algebraic parameters. Computation runs locally in a WebAssembly build of REDUCE/Redlog, using Hong projection, exact algebraic real-root isolation, lifting, quantified truth propagation, and solution-formula construction.
 
-Free variables define a satisfying set in `R^n`. A formula with no free variables is a sentence and returns true or false. Variables are inferred from the formula; fixed parameters are defined separately.
+Free variables define a satisfying set in `R^n`. A formula with no free variables is a sentence and returns true or false. Variables are inferred from the formula; fixed constants are written directly in it, for example `x^2 <= sqrt(2)`.
 
 
 ## Mathematical setting
@@ -33,7 +33,7 @@ Repeated identical inputs can reuse successful results from a session-local LRU 
 
 English (`en-US`), Simplified Chinese (`zh-CN`), German (`de-DE`), Russian (`ru-RU`), and Japanese (`ja-JP`) are supported. The initial language follows the browser preference; manual selection is saved when local storage is available. Changing language preserves inputs, results, and the selected stage.
 
-The input editor grows with multiline formulas up to a height limit. An empty parameter editor is collapsed when an example is selected. In the final stage, the main result is displayed with its equivalent quantifier-free formula available in a separate disclosure with its own LaTeX copy action. Display formulas and inline comparisons share the bundled KaTeX renderer. Numeric variable subscripts are typeset as subscripts, while named identifiers keep their literal spelling. Scientific notation uses powers of ten, and CAD cell labels use native SVG subscripts and superscripts. Rendered markup uses a session-local LRU cache of at most 256 entries and 524288 string characters; oversized entries are not retained. Previously rendered elements are reused only while their content is unchanged. Long formulas allow line breaks at mathematical operators while preserving their symbols and grouping; horizontal scrolling remains available for indivisible expressions.
+The input editor grows with multiline formulas up to a height limit. In the final stage, the main result is displayed with its equivalent quantifier-free formula available in a separate disclosure with its own LaTeX copy action. Display formulas and inline comparisons share the bundled KaTeX renderer. Numeric variable subscripts are typeset as subscripts, while named identifiers keep their literal spelling. Scientific notation uses powers of ten, and CAD cell labels use native SVG subscripts and superscripts. Rendered markup uses a session-local LRU cache of at most 256 entries and 524288 string characters; oversized entries are not retained. Previously rendered elements are reused only while their content is unchanged. Long formulas allow line breaks at mathematical operators while preserving their symbols and grouping; horizontal scrolling remains available for indivisible expressions.
 
 A horizontal navigation bar starts with **User input**, followed by the returned computation steps. Only the selected stage is displayed. Before calculation, later stages are disabled; after calculation, click a stage or use **Previous step** and **Next step**. Arrow keys, Home, and End also navigate the stage tabs. The final result is shown within **Quantifier elimination**. Switching stages renders only newly selected content. The recursive projection and lifting structure remains visible, while polynomial extraction formulas are always visible and centered in LaTeX equation environments, with extracted polynomials grouped in an equals-aligned block and no folding controls. Details in the other steps, including projection polynomials, sample data, and long formulas, render on demand. Returning to a stage reuses existing formula nodes; changing language updates step text without rendering the mathematics again. During a calculation, actual engine phases are shown and **Stop calculation** terminates the active worker. An incomplete run shows its reason and partial steps without presenting an unevaluated set as a computed result.
 
@@ -57,7 +57,7 @@ The view supports polynomial Boolean combinations after quantifier elimination, 
 
 ## Input and examples
 
-The interface provides six examples in increasing levels. Selecting one fills the formula and clears the parameter field.
+The interface provides six examples in increasing levels. Selecting one fills the formula.
 
 **Level 1: Univariate**
 
@@ -99,11 +99,10 @@ exists y_1: exists y_2: exists y_3:
     (y_3 = 0)
 ```
 
-An algebraic-parameter example:
+An inline algebraic-constant example:
 
 ```text
-Formula:    exists y: (y^2 = a and y >= 0 and y = x)
-Parameters: a = sqrt(2)
+exists y: (y^2 = sqrt(2) and y >= 0 and y = x)
 ```
 
 The unique solution is the positive fourth root of 2. Exact algebraic constants are represented internally by uniquely constrained auxiliary variables. They are eliminated along with the user's bound variables. The resulting formula contains only the original free variables.
@@ -114,22 +113,23 @@ The unique solution is the positive fourth root of 2. Exact algebraic constants 
 - Connectives: `not`, `and`, `or`, `->` (implication), `<->` (equivalence). Precedence, strongest first: arithmetic, comparisons, `not`, `and`, `or`, `->`, `<->`. Implication associates to the right. Boolean constants: `true`, `false`.
 - Quantifiers: `exists y: (...)`, `forall y: (...)`, or lists such as `exists y,z: (...)`. A quantifier body extends to the end of the current parenthesized formula. Parenthesize the entire quantified expression to restrict its scope within a Boolean combination.
 - Quantifiers can alternate and occur inside Boolean combinations. Inner bindings can shadow outer variable names. Each binding is renamed to a distinct internal symbol before it reaches the backend.
-- Variable names have an ASCII-letter base and may include an underscore suffix. Digits must occur in that suffix: `y2` is invalid, while `y_2` and `y_{2}` denote the same variable and display as a subscript. Normalized names contain at most 24 letters, digits, or underscores. Names are case-sensitive. Undeclared names are variables. Declared parameters are constants and cannot be bound by quantifiers. Parameter names retain the ASCII-letter-first identifier syntax; numeric subscript aliases are normalized in their definitions and references as well.
+- Variable names have an ASCII-letter base and may include an underscore suffix. Digits must occur in that suffix: `y2` is invalid, while `y_2` and `y_{2}` denote the same variable and display as a subscript. Normalized names contain at most 24 letters, digits, or underscores. Names are case-sensitive. Unbound variable names identify free variables. Constants are written directly in expressions.
 - Arithmetic: explicit `+ - * / ^ **` and parentheses. Formula powers are integers from -32 to 32; negative powers and divisors require constant values. Use `*` for multiplication. `sqrt(...)` accepts constants only. Express variable roots and divisions by polynomial relations with quantified variables.
 - Aliases include `=>` for implication, `&&`, `||`, `!`, and Unicode logical, comparison, and quantifier symbols.
 
-### Parameter definitions
+### Inline algebraic constants
 
-Define at most 6 constants in dependency order, one per line:
+Write fixed constants directly in the formula, including rational arithmetic and real square roots:
 
 ```text
-a = sqrt(2)
-b = a + 1
+x = sqrt(2) + 1
+x^2 <= sqrt(2)
+x = sqrt(1 + sqrt(2))
 ```
 
-Rational arithmetic and real square roots are supported; decimal literals are exact rational numbers. Parameter arithmetic powers remain limited to -8 through 8. Definitions cannot refer to free variables or later definitions. Reserved names: `sqrt`, `and`, `or`, `not`, `true`, `false`, `exists`, `forall`.
+Decimal literals are exact rational numbers. The argument of `sqrt(...)` must be a constant expression; variable roots are expressed with quantified polynomial relations. Reserved names are `sqrt`, `and`, `or`, `not`, `true`, `false`, `exists`, and `forall`.
 
-The mathematical input class permits real algebraic constants. A parameter-editor syntax specifying an arbitrary defining polynomial and isolating interval is not yet implemented.
+The mathematical input class permits real algebraic constants. Direct constant notation currently supports rational arithmetic and real square roots; a literal specifying an arbitrary defining polynomial and isolating interval is not implemented.
 
 ## CAD computation and trace
 
@@ -159,7 +159,7 @@ See the [Redlog CAD documentation](https://www.redlog.eu/documentation/service.p
 
 - Input: 2400 characters, 400 tokens, 32 comparisons, and 8 user variable bindings.
 - Polynomial expansion in the input parser: degree at most 32 and 512 terms.
-- Parameter definitions: 1200 characters total; 600 characters and 120 tokens per arithmetic expression; 12 characters per numeric literal.
+- Numeric literals: at most 12 characters. Inline constant expressions share the formula input limits.
 - CAD: 16 coordinates including auxiliary constants, 256 projection factors, 4096 visited recursive cell calls across attempts, and 30 seconds.
 
 Resource limits, initialization failures, or unsuccessful formula construction produce **Computation incomplete**, never a false sentence or an empty set. Large formulas can exceed these limits because CAD has high worst-case complexity. After a successful CAD run, an already quantifier-free input is displayed in its compact form when that is shorter than the cell-based formula. Bounds on the same polynomial can be joined into a chained comparison, such as `1 <= x^2+y^2 <= 4`.

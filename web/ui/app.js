@@ -7,12 +7,12 @@ try { savedLocale = localStorage.getItem(storageKey); } catch { /* Storage may b
 let locale = i18n.detect(savedLocale, navigator.languages || [navigator.language]);
 const t = (key, params) => i18n.t(key, locale, params);
 const examples = {
-  univariate: {formula:'(x-1)^2 * (x+2)^3 <= 0',parameters:''},
-  multivariate: {formula:'(x^2+y^2 >= 1) and (x^2+y^2 <= 4)',parameters:''},
-  elimination: {formula:'exists y: (y^2+x^2 <= 1) and (y > x)',parameters:''},
-  alternation: {formula:'forall u: exists v: (u^2 <= 1) => (v^2 = x+y*u)',parameters:''},
-  degeneration: {formula:'exists z: (x*z+y = 0) and (z > 0)',parameters:''},
-  stress: {formula:'exists y_1: exists y_2: exists y_3:\n    (y_1 = 2*x^2-1) and\n    (y_2 = 2*y_1^2-1) and\n    (y_3 = 2*y_2^2-1) and\n    (y_3 = 0)',parameters:''},
+  univariate: {formula:'(x-1)^2 * (x+2)^3 <= 0'},
+  multivariate: {formula:'(x^2+y^2 >= 1) and (x^2+y^2 <= 4)'},
+  elimination: {formula:'exists y: (y^2+x^2 <= 1) and (y > x)'},
+  alternation: {formula:'forall u: exists v: (u^2 <= 1) => (v^2 = x+y*u)'},
+  degeneration: {formula:'exists z: (x*z+y = 0) and (z > 0)'},
+  stress: {formula:'exists y_1: exists y_2: exists y_3:\n    (y_1 = 2*x^2-1) and\n    (y_2 = 2*y_1^2-1) and\n    (y_3 = 2*y_2^2-1) and\n    (y_3 = 0)'},
 };
 let lastPreview = null;
 let previewTimer, previewRequest, solveRequest, revision = 0, lastResult = null, activeStep = 0;
@@ -50,14 +50,11 @@ const workerClient = new window.SemiZeroWorkerClient({
 });
 const request = (path, data, signal, progress) => workerClient.request(path.endsWith('preview'), data, signal, progress);
 window.addEventListener('pagehide', () => workerClient.dispose());
-function resizeInputs(foldParameters = false) {
-  const parameterSection = $('#parameter-section');
-  if (foldParameters) parameterSection.open = !!form.elements.parameters.value.trim();
-  for (const [element, min, max] of [[form.elements.formula,110,360],[form.elements.parameters,70,200]]) {
-    element.style.height = 'auto';
-    element.style.height = `${Math.max(min,Math.min(max,element.scrollHeight))}px`;
-    element.style.overflowY = element.scrollHeight > max ? 'auto' : 'hidden';
-  }
+function resizeInputs() {
+  const element = form.elements.formula;
+  element.style.height = 'auto';
+  element.style.height = `${Math.max(110,Math.min(360,element.scrollHeight))}px`;
+  element.style.overflowY = element.scrollHeight > 360 ? 'auto' : 'hidden';
 }
 function busy(value) {
   $('#solve-button').disabled = value;
@@ -299,8 +296,6 @@ async function preview() {
     if (currentRevision !== revision) return;
     lastPreview = result; renderVariableSummary();
     math($('#formula-preview'), `${result.signature}\\;:\\;${result.formula}`);
-    const params = result.parameters.map(p => `${p.latexName} = ${p.latex}`);
-    math($('#parameter-preview'), params.join(',\\quad '));
     previewStatus('First-order syntax parsed');
   } catch (error) {
     if (error.name === 'AbortError' || currentRevision !== revision) return;
@@ -308,7 +303,6 @@ async function preview() {
     previewError = error;
     $('#formula-preview').textContent = errorText(error);
     $('#formula-preview').style.fontSize = '14px';
-    $('#parameter-preview').textContent = '';
     previewStatus('Check the input');
     return;
   }
@@ -386,7 +380,7 @@ form.addEventListener('submit', async event => {
 });
 document.querySelectorAll('[data-example]').forEach(button => button.addEventListener('click', () => {
   Object.entries(examples[button.dataset.example]).forEach(([name, value]) => { form.elements[name].value = value; });
-  resizeInputs(true); form.elements.formula.scrollTop = 0;
+  resizeInputs(); form.elements.formula.scrollTop = 0;
   invalidate(); form.elements.formula.focus();
 }));
 $('#next-step').addEventListener('click', () => { if (lastResult) selectStep(activeStep+1); });
@@ -416,7 +410,6 @@ $('#qe-result').addEventListener('toggle', () => {
   math($('#qe-math'), `${lastResult.signature}\\iff ${lastResult.quantifierFree}`);
   qeRenderedResult = lastResult;
 });
-$('#parameter-section').addEventListener('toggle', () => resizeInputs());
 window.addEventListener('resize', () => resizeInputs());
 $('#stop-button').addEventListener('click', () => {
   if (!$('#solve-button').disabled) return;
@@ -432,5 +425,5 @@ document.querySelectorAll('[data-definition-math]').forEach(element => math(elem
 window.SemiZeroVisuals?.mount({t});
 window.SemiZeroTheme?.mount($('#theme-toggle'), t);
 applyLocale(locale, false);
-resizeInputs(true);
+resizeInputs();
 preview();
