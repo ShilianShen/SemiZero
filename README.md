@@ -114,6 +114,8 @@ For source-mode development:
 python3 -m http.server 8000 --directory web
 ```
 
+To regenerate all five Wiki dependency diagrams after changing topic titles or translations, run `python3 build_wiki_graphs.py` with Graphviz's `dot` installed, then rebuild the standalone file. The diagrams use angular lines, square nodes, and red accents, with light and dark palettes that follow the page theme.
+
 | Location | Purpose |
 | --- | --- |
 | `index.html` | Generated offline application, retained in Git |

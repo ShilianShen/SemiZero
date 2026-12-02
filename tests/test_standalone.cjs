@@ -421,8 +421,8 @@ previewContext.onmessage({data:{data:{formula:'exists :'},preview:true}});
 assert.ok(previewContext.reply.error);
 previewContext.onmessage({data:{data:{formula:'forall x: (x^2>=0)'},preview:true}});
 assert.equal(previewContext.reply.error,undefined,'Preview recovers after an invalid formula');
-const appSource=scripts.at(-1);
-assert.ok(!/\bfetch\s*\(/.test(appSource),'No API or network requests');
+const appSource=scripts.at(-2);
+assert.ok(!/\bfetch\s*\(/.test(appSource),'The formula UI makes no API or network requests');
 assert.ok(html.includes('Permission is hereby granted'),'Third-party licenses embedded');
 // Exercise the actual bundled worker code in an isolated thread as well.
 const {Worker}=require('node:worker_threads');

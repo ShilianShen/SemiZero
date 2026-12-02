@@ -101,7 +101,7 @@ html:lang(ja) body{font-family:Arial,"Hiragino Sans","Yu Gothic",Meiryo,sans-ser
 .wiki-setting{margin-bottom:18px}.wiki-setting h2,.wiki-article h2{font-size:21px;line-height:1.35;margin:0 0 14px}
 .wiki-setting p,.wiki-article p{font-size:14px;color:var(--muted)}
 .wiki-graph{margin-bottom:18px}.wiki-graph>summary{font-weight:700;font-size:17px}.wiki-graph-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0}.wiki-graph-tools p{font-size:13px;margin:0}.wiki-graph-tools [role="group"]{display:flex;align-items:center;gap:9px}.wiki-graph-tools output{min-width:46px;text-align:center;font:12px var(--mono)}
-.wiki-graph-viewport{height:540px;max-height:65vh;overflow:auto;border:1px solid var(--line);background:#fff;margin-top:14px;overscroll-behavior:contain;color-scheme:light}
+.wiki-graph-viewport{height:540px;max-height:65vh;overflow:auto;border:1px solid var(--line);background:var(--bg);margin-top:14px;overscroll-behavior:contain}
 .wiki-graph-viewport img{display:block;width:100%;max-width:none;height:auto}
 .wiki-layout{display:grid;grid-template-columns:285px minmax(0,1fr);gap:18px;align-items:start;margin-bottom:18px}
 .wiki-index{padding:16px}.wiki-index input{font:13px/1.6 Arial,sans-serif}.wiki-index nav{max-height:540px;overflow-y:auto;display:grid;gap:3px;margin-top:12px}.wiki-index a{font-size:12px;line-height:1.5;padding:9px 10px;border-left:2px solid transparent}.wiki-index a:hover{background:var(--surface)}.wiki-index a[aria-current="page"]{border-left-color:var(--red);background:var(--surface);font-weight:700}

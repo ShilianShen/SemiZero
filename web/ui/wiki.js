@@ -258,6 +258,45 @@ window.SemiZeroWikiTopics = [
   const graphSources = Object.fromEntries(window.SemiZeroI18n.locales.map(language => [language,
     language === 'en-US' ? graph.getAttribute('src') : graph.getAttribute(`data-graph-${language.toLowerCase()}`),
   ]));
+  const graphMarkup = new Map(), graphImages = new Map(), graphRequests = new Map();
+  let graphRevision = 0;
+
+  function renderGraph() {
+    const language = locale(), theme = document.documentElement.dataset?.theme === 'dark' ? 'dark' : 'light';
+    const revision = ++graphRevision, key = `${language}:${theme}`;
+    const show = svg => {
+      if (revision !== graphRevision) return;
+      if (!graphImages.has(key)) {
+        const themed = svg.replace(/<svg\b/, `<svg data-theme="${theme}"`);
+        graphImages.set(key, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(themed)}`);
+      }
+      const source = graphImages.get(key);
+      if (graph.getAttribute('src') !== source) graph.setAttribute('src', source);
+      graph.style.visibility = '';
+    };
+    if (graphMarkup.has(language)) { show(graphMarkup.get(language)); return; }
+    const source = graphSources[language];
+    if (source.startsWith('data:image/svg+xml;base64,')) {
+      // The standalone file already contains every SVG; no fetch is needed.
+      const bytes = Uint8Array.from(atob(source.slice(source.indexOf(',') + 1)), c => c.charCodeAt(0));
+      const svg = new TextDecoder().decode(bytes);
+      graphMarkup.set(language, svg);
+      show(svg);
+      return;
+    }
+    graph.style.visibility = 'hidden';
+    if (!graphRequests.has(language)) {
+      const pending = fetch(source).then(response => {
+        if (!response.ok) throw new Error('The dependency graph could not be loaded.');
+        return response.text();
+      }).then(svg => { graphMarkup.set(language, svg); return svg; });
+      graphRequests.set(language, pending);
+    }
+    graphRequests.get(language).then(show).catch(error => {
+      graphRequests.delete(language);
+      console.warn('The dependency graph could not be loaded.', error);
+    });
+  }
 
   function topicLink(topic, focusArticle = true) {
     const link = document.createElement('a');
@@ -297,7 +336,7 @@ window.SemiZeroWikiTopics = [
   }
   function render() {
     get('page-switch').textContent = t(wikiOpen ? 'Open Algorithm' : 'Open Wiki');
-    if (graph.getAttribute('src') !== graphSources[locale()]) graph.setAttribute('src', graphSources[locale()]);
+    renderGraph();
     if (wikiOpen) { renderIndex(); renderArticle(); }
   }
   function route(focus = false) {
@@ -339,7 +378,7 @@ window.SemiZeroWikiTopics = [
     get('wiki-graph-viewport').scrollTo(0, 0);
   });
   window.addEventListener('hashchange', () => route());
-  window.SemiZeroWiki = Object.freeze({render});
+  window.SemiZeroWiki = Object.freeze({render, renderGraph});
   setZoom(1);
   route();
 })();

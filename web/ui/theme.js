@@ -17,6 +17,7 @@ globalThis.SemiZeroTheme = (() => {
     document.documentElement.setAttribute('data-theme', mode);
     document.querySelector('meta[name="theme-color"]').content = dark ? '#111212' : '#f2ecdf';
     render();
+    globalThis.SemiZeroWiki?.renderGraph();
   }
   function cycle() {
     mode = mode === 'dark' ? 'light' : 'dark';

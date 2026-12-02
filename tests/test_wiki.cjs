@@ -22,13 +22,15 @@ const ids = ['algorithm-page','wiki-page','page-switch','wiki-search','wiki-topi
 const sourceHtml = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
 assert.doesNotMatch(sourceHtml, /id="(?:algorithm-tab|wiki-tab|wiki-run)"|class="page-navigation"/, 'Section switching is confined to the header button');
 const nodes = new Map(ids.map(id => [id, new Element()]));
-nodes.get('wiki-dependency-graph').setAttribute('src', 'wiki/cad-dependencies.svg');
-for (const locale of ['zh-CN','de-DE','ru-RU','ja-JP']) nodes.get('wiki-dependency-graph').setAttribute(`data-graph-${locale.toLowerCase()}`, `wiki/cad-dependencies.${locale}.svg`);
+const embeddedGraph = locale => 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(root, `web/wiki/cad-dependencies${locale==='en-US'?'':'.'+locale}.svg`)).toString('base64');
+nodes.get('wiki-dependency-graph').setAttribute('src', embeddedGraph('en-US'));
+for (const locale of ['zh-CN','de-DE','ru-RU','ja-JP']) nodes.get('wiki-dependency-graph').setAttribute(`data-graph-${locale.toLowerCase()}`, embeddedGraph(locale));
 const get = id => { assert.ok(nodes.has(id), `Unexpected DOM access: ${id}`); return nodes.get(id); };
 const listeners = {}, rendered = [];
 let resizeCount = 0;
 const context = {
-  document: {getElementById: get, createElement: () => new Element(), documentElement:{lang:'en-US'}},
+  document: {getElementById: get, createElement: () => new Element(), documentElement:{lang:'en-US',dataset:{theme:'light'}}},
+  atob, TextDecoder, fetch() { throw Error('Standalone graphs must not use fetch'); },
   location: {hash: ''}, Event: class {constructor(type) {this.type = type;}},
   addEventListener(type, fn) { listeners[type] = fn; },
   dispatchEvent(event) { if (event.type === 'resize') resizeCount++; },
@@ -124,7 +126,17 @@ for (const locale of context.SemiZeroI18n.locales) {
   assert.equal(get('wiki-zoom-label').textContent, '150%');
   assert.equal(context.location.hash, '#wiki/cells');
   const suffix = locale === 'en-US' ? '' : `.${locale}`;
-  assert.equal(get('wiki-dependency-graph').getAttribute('src'), `wiki/cad-dependencies${suffix}.svg`);
+  for (const theme of ['dark','light']) {
+    context.document.documentElement.dataset.theme = theme;
+    context.SemiZeroWiki.renderGraph();
+    const image = get('wiki-dependency-graph').getAttribute('src');
+    assert.ok(image.startsWith('data:image/svg+xml;charset=utf-8,'));
+    const svg = decodeURIComponent(image.slice(image.indexOf(',')+1));
+    const expected = fs.readFileSync(path.join(root, `web/wiki/cad-dependencies${suffix}.svg`), 'utf8').replace('<svg', `<svg data-theme="${theme}"`);
+    assert.equal(svg, expected, `Explicit graph palette: ${locale} ${theme}`);
+    assert.equal(get('wiki-zoom-label').textContent, '150%');
+    assert.equal(context.location.hash, '#wiki/cells');
+  }
   for (const topic of topics) {
     for (const key of [topic.title,topic.description]) {
       if (locale !== 'en-US') assert.notEqual(t(key), key, `Missing Wiki translation: ${locale} ${key}`);
@@ -145,4 +157,44 @@ assert.equal(get('page-switch').textContent, context.SemiZeroI18n.t('Open Wiki',
 get('page-switch').fire('click');
 assert.equal(context.location.hash, '#wiki/cells');
 assert.equal(get('wiki-article-title').textContent, context.SemiZeroI18n.t(topics.find(topic=>topic.id==='cells').title,'zh-CN'));
-console.log('Wiki dependencies, formulas, navigation, history, search, and graph zoom passed; five locales translate articles and graph selection while preserving topic, query, and zoom.');
+(async()=>{
+  const sourceNodes = new Map(ids.map(id => [id, new Element()]));
+  const sourceGet = id => sourceNodes.get(id);
+  const requests = new Map();
+  sourceGet('wiki-dependency-graph').setAttribute('src', 'wiki/cad-dependencies.svg');
+  for (const locale of ['zh-CN','de-DE','ru-RU','ja-JP']) sourceGet('wiki-dependency-graph').setAttribute(`data-graph-${locale.toLowerCase()}`, `wiki/cad-dependencies.${locale}.svg`);
+  const sourceContext = {
+    ...context,
+    document:{getElementById:sourceGet,createElement:()=>new Element(),documentElement:{lang:'en-US',dataset:{theme:'light'}}},
+    location:{hash:'#algorithm'},
+    fetch(url) {assert.ok(!requests.has(url));return new Promise(resolve=>requests.set(url, resolve));},
+  };
+  sourceContext.window=sourceContext;
+  vm.createContext(sourceContext);
+  vm.runInContext(fs.readFileSync(path.join(root,'web/ui/wiki.js'),'utf8'),sourceContext);
+  sourceContext.document.documentElement.lang='zh-CN';sourceContext.SemiZeroWiki.render();
+  sourceContext.document.documentElement.dataset.theme='dark';sourceContext.SemiZeroWiki.renderGraph();
+  assert.equal(requests.size,2,'Pending source requests are shared across theme changes');
+  const respond = url => requests.get(url)({ok:true,text:async()=>fs.readFileSync(path.join(root,'web',url),'utf8')});
+  respond('wiki/cad-dependencies.zh-CN.svg');await new Promise(setImmediate);
+  const darkImage=sourceGet('wiki-dependency-graph').getAttribute('src');
+  assert.match(decodeURIComponent(darkImage),/<svg data-theme="dark"/);
+  respond('wiki/cad-dependencies.svg');await new Promise(setImmediate);
+  assert.equal(sourceGet('wiki-dependency-graph').getAttribute('src'),darkImage,'An older language request cannot overwrite the current theme and language');
+  sourceContext.document.documentElement.dataset.theme='light';sourceContext.SemiZeroWiki.renderGraph();
+  assert.match(decodeURIComponent(sourceGet('wiki-dependency-graph').getAttribute('src')),/<svg data-theme="light"/);
+  assert.equal(requests.size,2,'Loaded source SVGs are reused without another request');
+
+  const themeButton=new Element(),themes=[];
+  const themeContext={
+    document:{documentElement:{setAttribute(name,value){themes.push(value);}},querySelector:()=>({})},
+    SemiZeroWiki:{renderGraph(){assert.equal(themes.length,refreshes+1);refreshes++;}},
+  };
+  let refreshes=0;
+  vm.createContext(themeContext);
+  vm.runInContext(fs.readFileSync(path.join(root,'web/ui/theme.js'),'utf8'),themeContext);
+  themeContext.SemiZeroTheme.mount(themeButton,key=>key);
+  themeButton.fire('click');themeButton.fire('click');
+  assert.deepEqual(themes,['light','dark','light']);assert.equal(refreshes,3,'Theme application explicitly refreshes the graph');
+  console.log('Wiki navigation and five locales passed; graph themes are explicit, standalone rendering uses no fetch, source requests are cached and race-safe, and theme toggles refresh SVGs.');
+})().catch(error=>{console.error(error);process.exitCode=1;});
