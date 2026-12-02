@@ -61,14 +61,14 @@ function checkTranslation(key) {
   }
 }
 for (const key of i18n.keys) checkTranslation(key);
-for (const match of html.matchAll(/data-i18n(?:-(?:aria-label|title|content))?="([^"]*)"/g)) checkTranslation(decodeAttribute(match[1]));
+for (const match of html.matchAll(/data-i18n(?:-(?:aria-label|title|content|placeholder|alt))?="([^"]*)"/g)) checkTranslation(decodeAttribute(match[1]));
 for (const match of fs.readFileSync(path.join(root,'web/engine/solver.js'),'utf8').matchAll(/\bfail\('([^']*)'/g)) checkTranslation(match[1]);
 assert.equal(i18n.t('1.189207115','zh-CN'),'1.189207115');
 assert.equal(i18n.t('1.189207115','de-DE'),'1.189207115');
 assert.equal(i18n.t('Unknown message','de-DE'),'Unknown message');
 let cases=0, formulas=0;
 const definitionFormulas=Array.from(html.matchAll(/data-definition-math="([^"]*)"/g),match=>decodeAttribute(match[1]));
-assert.equal(definitionFormulas.length,6);
+assert.equal(definitionFormulas.length,7);
 for (const formula of definitionFormulas) { context.katex.renderToString(formula,{throwOnError:true}); formulas++; }
 const definitions=html.match(/<details id="definitions"[\s\S]*?<\/details>/)[0];
 assert.equal(Array.from(definitions.matchAll(/<article class="definition-card">/g)).length,6);

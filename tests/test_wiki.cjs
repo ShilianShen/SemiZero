@@ -1,0 +1,148 @@
+/* Exercise section routing and concept navigation without loading the solver. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const root = path.resolve(__dirname, '..');
+class Element {
+  constructor() { this.handlers = {}; this.attributes = {}; this.children = []; this.style = {}; this.value = ''; }
+  setAttribute(key, value) { this.attributes[key] = value; }
+  getAttribute(key) { return key === 'href' ? this.href : this.attributes[key]; }
+  addEventListener(key, handler) { this.handlers[key] = handler; }
+  replaceChildren(...children) { this.children = children; this.textContent = ''; }
+  focus() { this.focused = true; }
+  scrollTo(x, y) { this.scroll = [x, y]; }
+  fire(type, fields = {}) {
+    const event = {preventDefault() { this.prevented = true; }, ...fields};
+    this.handlers[type](event);
+    return event;
+  }
+}
+const ids = ['algorithm-page','wiki-page','page-switch','wiki-search','wiki-topic-list','wiki-search-status','wiki-article-title','wiki-article-description','wiki-article-math','wiki-prerequisites','wiki-dependents','definitions','wiki-dependency-graph','wiki-zoom-label','wiki-zoom-in','wiki-zoom-out','wiki-zoom-reset','wiki-graph-viewport'];
+const sourceHtml = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
+assert.doesNotMatch(sourceHtml, /id="(?:algorithm-tab|wiki-tab|wiki-run)"|class="page-navigation"/, 'Section switching is confined to the header button');
+const nodes = new Map(ids.map(id => [id, new Element()]));
+nodes.get('wiki-dependency-graph').setAttribute('src', 'wiki/cad-dependencies.svg');
+for (const locale of ['zh-CN','de-DE','ru-RU','ja-JP']) nodes.get('wiki-dependency-graph').setAttribute(`data-graph-${locale.toLowerCase()}`, `wiki/cad-dependencies.${locale}.svg`);
+const get = id => { assert.ok(nodes.has(id), `Unexpected DOM access: ${id}`); return nodes.get(id); };
+const listeners = {}, rendered = [];
+let resizeCount = 0;
+const context = {
+  document: {getElementById: get, createElement: () => new Element(), documentElement:{lang:'en-US'}},
+  location: {hash: ''}, Event: class {constructor(type) {this.type = type;}},
+  addEventListener(type, fn) { listeners[type] = fn; },
+  dispatchEvent(event) { if (event.type === 'resize') resizeCount++; },
+  SemiZeroMath: {render(element, latex) {rendered.push(latex); element.textContent = latex;}},
+};
+context.window = context;
+vm.createContext(context);
+vm.runInContext(fs.readFileSync(path.join(root, 'web/ui/i18n.js'), 'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(root, 'web/ui/wiki.js'), 'utf8'), context);
+const topics = context.SemiZeroWikiTopics;
+const mermaid = fs.readFileSync(path.join(root, 'docs/cad-dependencies.md'), 'utf8');
+const expectedEdges = [...mermaid.matchAll(/^    (\w+) --> (\w+)$/gm)].map(([,a,b]) => `${a} -> ${b}`).sort();
+const actualEdges = Array.from(topics).flatMap(topic => Array.from(topic.prerequisites, id => `${id} -> ${topic.id}`)).sort();
+assert.equal(topics.length, 25);
+assert.deepEqual(actualEdges, expectedEdges, 'Wiki prerequisites match the Mermaid source');
+function xmlText(value) {
+  return value.replace(/&#(\d+);/g, (_,number) => String.fromCodePoint(Number(number)))
+    .replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+}
+for (const locale of context.SemiZeroI18n.locales) {
+  const suffix = locale === 'en-US' ? '' : `.${locale}`;
+  const svg = fs.readFileSync(path.join(root, `web/wiki/cad-dependencies${suffix}.svg`), 'utf8');
+  const groups = [...svg.matchAll(/<g id="node\d+" class="node">([\s\S]*?)<\/g>/g)];
+  assert.equal(groups.length, topics.length, `Graph node count: ${locale}`);
+  for (const [,group] of groups) {
+    const id = group.match(/<title>([^<]+)<\/title>/)[1];
+    const topic = topics.find(topic => topic.id === id);
+    assert.ok(topic, `Graph topic: ${id}`);
+    const label = [...group.matchAll(/<text\b[^>]*>(.*?)<\/text>/g)].map(([,text])=>xmlText(text)).join('');
+    assert.equal(label.replace(/\s/g,''), context.SemiZeroI18n.t(topic.title,locale).replace(/\s/g,''), `Graph label: ${locale} ${id}`);
+  }
+  const graphEdges = [...svg.matchAll(/<g id="edge\d+" class="edge">\s*<title>(.*?)<\/title>/g)].map(([,text])=>xmlText(text).replace('->',' -> ')).sort();
+  assert.deepEqual(graphEdges, expectedEdges, `Graph dependencies: ${locale}`);
+}
+const katex = {}; vm.createContext(katex);
+vm.runInContext(fs.readFileSync(path.join(root, 'web/vendor/katex.min.js'), 'utf8'), katex);
+for (const topic of topics) if (topic.latex) katex.katex.renderToString(topic.latex, {throwOnError:true});
+assert.equal(get('algorithm-page').hidden, false);
+assert.equal(get('wiki-page').hidden, true);
+get('page-switch').fire('click');
+assert.equal(context.location.hash, '#wiki/cad');
+assert.equal(get('algorithm-page').hidden, true);
+assert.equal(get('wiki-topic-list').children.length, 25);
+assert.match(get('wiki-article-title').textContent, /^CAD:/);
+assert.equal(get('wiki-prerequisites').children.length, 3);
+assert.equal(get('page-switch').getAttribute('aria-controls'), 'algorithm-page');
+get('wiki-search').value = 'STURM'; get('wiki-search').fire('input');
+assert.equal(get('wiki-topic-list').children.length, 1);
+get('wiki-topic-list').children[0].fire('click');
+assert.equal(context.location.hash, '#wiki/sturm');
+assert.ok(get('wiki-article-title').focused);
+assert.equal(get('wiki-prerequisites').children.length, 3);
+get('wiki-prerequisites').children[0].fire('click');
+assert.equal(context.location.hash, '#wiki/division');
+context.location.hash = '#wiki/sturm'; listeners.hashchange();
+assert.match(get('wiki-article-title').textContent, /^Sturm/);
+get('wiki-search').value = 'no such concept'; get('wiki-search').fire('input');
+assert.equal(get('wiki-topic-list').children.length, 0);
+assert.match(get('wiki-search-status').textContent, /No matching topics/);
+get('page-switch').fire('click');
+assert.equal(get('wiki-page').hidden, true);
+assert.equal(resizeCount, 1);
+assert.equal(get('page-switch').getAttribute('aria-controls'), 'wiki-page');
+get('page-switch').fire('click');
+assert.equal(context.location.hash, '#wiki/sturm', 'The selected article survives switching views');
+assert.equal(get('wiki-search').value, 'no such concept', 'Search survives switching views');
+context.location.hash = '#definitions'; listeners.hashchange();
+assert.equal(get('definitions').open, true);
+context.location.hash = '#scope'; listeners.hashchange();
+assert.equal(get('algorithm-page').hidden, false);
+context.location.hash = '#wiki/unknown'; listeners.hashchange();
+assert.match(get('wiki-article-title').textContent, /^CAD:/);
+assert.equal(get('wiki-zoom-out').disabled, true);
+for (let i=0; i<10; i++) get('wiki-zoom-in').fire('click');
+assert.equal(get('wiki-dependency-graph').style.width, '400%');
+assert.equal(get('wiki-zoom-in').disabled, true);
+get('wiki-zoom-reset').fire('click');
+assert.equal(get('wiki-zoom-label').textContent, '100%');
+assert.deepEqual(get('wiki-graph-viewport').scroll, [0,0]);
+// Refresh the same article when locale changes, including while Wiki is hidden.
+get('wiki-search').value = '';
+context.location.hash = '#wiki/cells'; listeners.hashchange();
+get('wiki-zoom-in').fire('click');
+for (const locale of context.SemiZeroI18n.locales) {
+  const t = key => context.SemiZeroI18n.t(key, locale);
+  context.document.documentElement.lang = locale;
+  context.SemiZeroWiki.render();
+  const topic = topics.find(topic => topic.id === 'cells');
+  assert.equal(get('wiki-article-title').textContent, t(topic.title));
+  assert.equal(get('wiki-article-description').textContent, t(topic.description));
+  assert.equal(get('page-switch').textContent, t('Open Algorithm'));
+  assert.equal(get('wiki-topic-list').children.length, 25);
+  assert.equal(get('wiki-zoom-label').textContent, '150%');
+  assert.equal(context.location.hash, '#wiki/cells');
+  const suffix = locale === 'en-US' ? '' : `.${locale}`;
+  assert.equal(get('wiki-dependency-graph').getAttribute('src'), `wiki/cad-dependencies${suffix}.svg`);
+  for (const topic of topics) {
+    for (const key of [topic.title,topic.description]) {
+      if (locale !== 'en-US') assert.notEqual(t(key), key, `Missing Wiki translation: ${locale} ${key}`);
+    }
+  }
+  get('wiki-search').value = t(topic.title);
+  get('wiki-search').fire('input');
+  assert.equal(get('wiki-topic-list').children.length, 1, `Search localized titles: ${locale}`);
+  get('wiki-search').value = topic.title;
+  get('wiki-search').fire('input');
+  assert.equal(get('wiki-topic-list').children.length, 1, `Search English titles: ${locale}`);
+  get('wiki-search').value = '';
+}
+get('page-switch').fire('click');
+context.document.documentElement.lang = 'zh-CN';
+context.SemiZeroWiki.render();
+assert.equal(get('page-switch').textContent, context.SemiZeroI18n.t('Open Wiki','zh-CN'));
+get('page-switch').fire('click');
+assert.equal(context.location.hash, '#wiki/cells');
+assert.equal(get('wiki-article-title').textContent, context.SemiZeroI18n.t(topics.find(topic=>topic.id==='cells').title,'zh-CN'));
+console.log('Wiki dependencies, formulas, navigation, history, search, and graph zoom passed; five locales translate articles and graph selection while preserving topic, query, and zoom.');

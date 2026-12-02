@@ -12,7 +12,7 @@ First-order real formulas with fixed real algebraic parameters, computed locally
 2. Open it in a current desktop browser with WebAssembly and `DecompressionStream` support.
 3. Enter a formula, optionally define fixed parameters, and select **Compute**.
 
-The approximately 7.5 MB file includes the solver, mathematical rendering, fonts, and licenses. It runs offline without a server or Python installation.
+The approximately 7.8 MB file includes the solver, mathematical rendering, fonts, and licenses. It runs offline without a server or Python installation.
 
 | Your formula has… | The result is… |
 | --- | --- |
@@ -20,6 +20,8 @@ The approximately 7.5 MB file includes the solver, mathematical rendering, fonts
 | No free variables | **True** or **False** |
 
 English, Simplified Chinese, German, Russian, and Japanese are available. Changing language preserves your input and selected step.
+
+Switch between **Algorithm** and **Wiki** using the **Open Wiki** / **Open Algorithm** button in the page header. Switching sections preserves the formula, computed result, and computation step. The offline Wiki includes concept articles, searchable prerequisites, and a zoomable vector CAD dependency graph in all five interface languages. Search accepts both localized and English terms. Topic links support browser Back and Forward navigation.
 
 ## Examples
 

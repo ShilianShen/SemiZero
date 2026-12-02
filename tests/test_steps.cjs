@@ -52,13 +52,14 @@ const form=select('#problem-form');
 form.elements={formula:select('#formula'),parameters:select('#parameters')};
 form.elements.formula.value='x=0';
 let mode='success',pendingSolve;
-const copied=[],savedLocales=[];
+const copied=[],savedLocales=[],wikiLocales=[];
 const document={querySelector:select,querySelectorAll:()=>[],createElement:tag=>new Element(tag),documentElement:{}};
 const context={
   document,navigator:{languages:['en-US'],clipboard:{writeText:async text=>copied.push(text)}},localStorage:{getItem:()=>null,setItem(key,value){savedLocales.push([key,value]);}},
   AbortController,DOMException,setTimeout,clearTimeout,addEventListener(){},
   FormData:class {constructor(form){this.data=Object.entries(form.elements).map(([key,field])=>[key,field.value]);}[Symbol.iterator](){return this.data[Symbol.iterator]();}},
   katex:{render(latex,element){renders.push(latex);element.textContent=latex;}},
+  SemiZeroWiki:{render(){wikiLocales.push(document.documentElement.lang);}},
   SemiZeroWorkerClient:class {
     async request(preview,data,signal,progress) {
       if(preview) return {freeVariables:['x','y'],signature:'F',formula:'P',parameters:[]};
@@ -158,6 +159,7 @@ vm.runInContext(fs.readFileSync(path.join(root,'web/ui/app.js'),'utf8'),context)
     await go(4);
   }
   assert.deepEqual(savedLocales.map(([,value])=>value),['de-DE','ru-RU','ja-JP','zh-CN'],'Language preferences persist for the new locales');
+  assert.deepEqual(wikiLocales,['en-US','de-DE','ru-RU','ja-JP','zh-CN'],'Wiki refreshes on initial locale application and every language change');
   await go(0);await form.fire('input');
   assert.equal(active(),0);assert.equal(list.children.length,0);assert.ok(tabs().slice(1).every(tab=>tab.disabled));
   assert.equal(geometry.parent,parking);assert.equal(cadMap.parent,parking);assert.equal(card.parent,parking);

@@ -7,9 +7,17 @@ const {gzipSync} = require('node:zlib');
 const {Worker} = require('node:worker_threads');
 const {html, assets, decode, loaderSource, bundle, scripts} = require('./helpers/standalone.cjs');
 const root = path.resolve(__dirname, '..');
-const clientFiles = ['vendor/katex.min.js', 'ui/i18n.js', 'workers/worker-client.js', 'ui/math.js', 'ui/cell-table.js', 'ui/visuals.js', 'ui/app.js'];
+const clientFiles = ['vendor/katex.min.js', 'ui/i18n.js', 'workers/worker-client.js', 'ui/math.js', 'ui/cell-table.js', 'ui/visuals.js', 'ui/app.js', 'ui/wiki.js'];
 assert.deepEqual(scripts, clientFiles.map(name => fs.readFileSync(path.join(root, 'web', name), 'utf8')), 'Client scripts preserve source bytes and dependency order');
 assert.deepEqual(decode('wasm-source'), fs.readFileSync(path.join(root, 'web/vendor/reduce.wasm')));
+const graph = html.match(/id="wiki-dependency-graph" src="data:image\/svg\+xml;base64,([^"]+)"/);
+assert.ok(graph, 'The wiki dependency graph is available offline');
+assert.deepEqual(Buffer.from(graph[1], 'base64'), fs.readFileSync(path.join(root, 'web/wiki/cad-dependencies.svg')));
+for (const locale of ['zh-CN','de-DE','ru-RU','ja-JP']) {
+  const asset = html.match(new RegExp(`data-graph-${locale.toLowerCase()}="data:image/svg\\+xml;base64,([^"]+)"`));
+  assert.ok(asset, `Wiki graph is embedded for ${locale}`);
+  assert.deepEqual(Buffer.from(asset[1], 'base64'), fs.readFileSync(path.join(root, `web/wiki/cad-dependencies.${locale}.svg`)));
+}
 assert.ok(Buffer.byteLength(html) < 8000000, 'Keep the complete offline bundle below 8 MB');
 assert.ok(html.includes('<main inert>'), 'Interaction waits for client initialization');
 assert.ok(bundle.workerSource('preview').length < 300000, 'Preview excludes the large CAD payload');

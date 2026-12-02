@@ -19,6 +19,11 @@ def build():
     html = html.replace('<script src="ui/theme.js"></script>', '<script>' + script_safe((WEB / "ui/theme.js").read_text()) + '</script>')
     icon = base64.b64encode((WEB / "icon.svg").read_bytes()).decode()
     html = html.replace('href="icon.svg"', 'href="data:image/svg+xml;base64,' + icon + '"')
+    def embed_graph(match):
+        graph = base64.b64encode((WEB / match[1]).read_bytes()).decode()
+        return '"data:image/svg+xml;base64,' + graph + '"'
+
+    html = re.sub(r'"(wiki/cad-dependencies(?:\.[\w-]+)?\.svg)"', embed_graph, html)
     css = (WEB / "vendor/katex.min.css").read_text()
 
     def embed_font(match):
@@ -44,7 +49,7 @@ def build():
     worker += "\n globalThis.SemiZeroCADProgram = " + json.dumps((WEB / "engine/cad.red").read_text()) + ";\n" + worker_source
     client = [(WEB / name).read_text() for name in [
         "vendor/katex.min.js", "ui/i18n.js", "workers/worker-client.js", "ui/math.js",
-        "ui/cell-table.js", "ui/visuals.js", "ui/app.js",
+        "ui/cell-table.js", "ui/visuals.js", "ui/app.js", "ui/wiki.js",
     ]]
     assets = {
         "client-source": json.dumps(client, ensure_ascii=True, separators=(",", ":")).encode(),

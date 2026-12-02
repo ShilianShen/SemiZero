@@ -259,7 +259,7 @@ function applyLocale(next, persist = true) {
   }
   document.documentElement.lang = locale;
   document.querySelectorAll('[data-i18n]').forEach(element => { element.textContent = t(element.dataset.i18n); });
-  for (const attribute of ['aria-label', 'title', 'content']) {
+  for (const attribute of ['aria-label', 'title', 'content', 'placeholder', 'alt']) {
     document.querySelectorAll(`[data-i18n-${attribute}]`).forEach(element => {
       element.setAttribute(attribute, t(element.getAttribute(`data-i18n-${attribute}`)));
     });
@@ -282,6 +282,7 @@ function applyLocale(next, persist = true) {
     if (!lastResult.computed) $('#error-box').textContent = t(lastResult.reason);
   }
   renderSteps();
+  window.SemiZeroWiki?.render();
 }
 function renderVariableSummary() {
   $('#variable-summary').textContent = !lastPreview ? '' : lastPreview.freeVariables.length ? t('Free variables: {variables}', {variables:lastPreview.freeVariables.join(', ')}) : t('Closed formula (no free variables)');

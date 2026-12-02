@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {Worker}=require('node:worker_threads');
 const root=path.resolve(__dirname,'..'),web=path.join(root,'web');
 const html=fs.readFileSync(path.join(web,'index.html'),'utf8');
-for(const [,asset] of html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)="([^"]+)"/g)) {
+for(const [,asset] of html.matchAll(/<(?:script|link|img)\b[^>]*(?:src|href)="([^"]+)"/g)) {
  assert.ok(!/^[a-z]+:/i.test(asset),'Source assets are local');
  assert.ok(fs.statSync(path.resolve(web,asset)).isFile(),`Missing source asset: ${asset}`);
 }

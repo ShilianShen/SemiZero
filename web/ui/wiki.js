@@ -1,0 +1,345 @@
+/* Concept content follows docs/cad-dependencies.md. */
+window.SemiZeroWikiTopics = [
+  {
+    "id": "arithmetic",
+    "title": "Exact integer and rational arithmetic",
+    "description": "Exact arithmetic stores integers and rational numbers without floating-point rounding. It supports certified polynomial identities, interval endpoints, and sign decisions.",
+    "prerequisites": [],
+    "latex": ""
+  },
+  {
+    "id": "fields",
+    "title": "Fields and ordered fields",
+    "description": "A field supports addition, subtraction, multiplication, and division by nonzero elements. An ordered field also has an order compatible with addition and multiplication; this makes polynomial sign conditions meaningful.",
+    "prerequisites": [
+      "arithmetic"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "polynomials",
+    "title": "Polynomial rings, degree, and coefficients",
+    "description": "A polynomial is a finite sum of monomials with nonnegative integer exponents. CAD treats a multivariate polynomial recursively as a polynomial in one chosen variable, with polynomial coefficients in the preceding variables.",
+    "prerequisites": [
+      "fields"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "division",
+    "title": "Univariate division and polynomial GCD",
+    "description": "Univariate polynomial division over a field produces a quotient and a remainder of smaller degree. The Euclidean algorithm computes a greatest common divisor and identifies shared factors.",
+    "prerequisites": [
+      "polynomials"
+    ],
+    "latex": "p=q s+r,\\qquad r=0\\ \\lor\\ \\deg r<\\deg s"
+  },
+  {
+    "id": "derivatives",
+    "title": "Polynomial derivatives and multiplicities",
+    "description": "Polynomial derivatives detect repeated roots: a root is repeated exactly when it is also a root of the derivative. Multiplicity affects sign changes and must be handled in exact root computations.",
+    "prerequisites": [
+      "polynomials"
+    ],
+    "latex": "p(\\alpha)=p^{\\prime}(\\alpha)=0\\quad\\Longleftrightarrow\\quad(t-\\alpha)^2\\mid p(t)"
+  },
+  {
+    "id": "squarefree",
+    "title": "Square-free polynomial decomposition",
+    "description": "Square-free decomposition separates repeated factors from factors with no repeated roots. In characteristic zero, the GCD of a polynomial with its derivative detects repeated factors.",
+    "prerequisites": [
+      "division",
+      "derivatives"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "subresultants",
+    "title": "Resultants and subresultants",
+    "description": "The resultant eliminates one polynomial variable and detects common roots, with specialization and degree conditions handled separately. Subresultant sequences refine this information and support GCD computations and projection operators.",
+    "prerequisites": [
+      "division"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "discriminants",
+    "title": "Discriminants",
+    "description": "A discriminant is derived from a polynomial and its derivative. For fixed nonzero leading coefficient, its vanishing detects repeated roots. Projection methods use this information to control changes in root structure.",
+    "prerequisites": [
+      "subresultants",
+      "derivatives"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "order",
+    "title": "Real order, intervals, and signs",
+    "description": "Real-root isolation uses ordered rational intervals and exact sign tests. Open intervals, singleton roots, and unbounded intervals become the basic one-dimensional cells.",
+    "prerequisites": [
+      "fields"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "sturm",
+    "title": "Sturm sequences and real-root counting",
+    "description": "For a square-free univariate polynomial, a Sturm sequence counts distinct real roots between endpoints by a difference of sign variations, using the appropriate endpoint conventions. This gives a certified way to subdivide intervals.",
+    "prerequisites": [
+      "division",
+      "derivatives",
+      "order"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "isolation",
+    "title": "Certified univariate real-root isolation",
+    "description": "Certified real-root isolation produces disjoint rational intervals containing one distinct real root each, or identifies rational roots exactly. Isolation provides exact root identities rather than decimal approximations.",
+    "prerequisites": [
+      "sturm",
+      "squarefree"
+    ],
+    "latex": "p(\\alpha)=0,\\qquad a<\\alpha<b,\\qquad a,b\\in\\mathbb Q"
+  },
+  {
+    "id": "algebraic",
+    "title": "Real algebraic numbers: defining polynomials and isolating intervals",
+    "description": "A real algebraic number is a real root of a nonzero integer polynomial. A defining polynomial and a rational isolating interval select the intended root; the polynomial alone may have several real roots.",
+    "prerequisites": [
+      "isolation"
+    ],
+    "latex": "p(t)=t^2-2,\\qquad \\alpha\\in(1,2),\\qquad p(\\alpha)=0"
+  },
+  {
+    "id": "exactsign",
+    "title": "Exact arithmetic, comparison, and sign evaluation at algebraic samples",
+    "description": "Lifting requires exact polynomial evaluation and comparison at algebraic sample points. A small floating-point value does not establish whether an exact value is positive, negative, or zero.",
+    "prerequisites": [
+      "algebraic",
+      "subresultants"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "extension",
+    "title": "Real-root isolation over algebraic sample fields",
+    "description": "After the first coordinate, specialized polynomials can have algebraic coefficients. Root isolation must therefore work over the real algebraic fields generated by the preceding sample coordinates.",
+    "prerequisites": [
+      "exactsign",
+      "isolation"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "sets",
+    "title": "Sets, Cartesian products, and coordinate projections",
+    "description": "A Cartesian product combines coordinate choices. A coordinate projection forgets selected coordinates. Cylindrical decompositions require compatibility between cells and their projections onto initial coordinate blocks.",
+    "prerequisites": [],
+    "latex": ""
+  },
+  {
+    "id": "topology",
+    "title": "Continuity and connectedness",
+    "description": "Continuity controls how roots vary with parameters, while connectedness allows local sign information to extend across suitable cells. These concepts underpin the correctness of projection and lifting.",
+    "prerequisites": [
+      "order",
+      "sets"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "semialgebraic",
+    "title": "Semialgebraic sets: Boolean combinations of polynomial sign conditions",
+    "description": "A semialgebraic set is a finite Boolean combination of polynomial equalities and inequalities. With fixed real algebraic parameters, first-order real formulas also describe semialgebraic sets after quantifier elimination.",
+    "prerequisites": [
+      "polynomials",
+      "order",
+      "sets"
+    ],
+    "latex": "S=\\{(x,y)\\in\\mathbb R^2:x^2+y^2\\le1\\}"
+  },
+  {
+    "id": "cells",
+    "title": "Sections, sectors, and cylindrical cell structure",
+    "description": "A section is the graph of a root function over a base cell. A sector lies between consecutive sections or beyond an outermost section. Projecting a cell onto its base removes the new coordinate.",
+    "prerequisites": [
+      "sets",
+      "topology",
+      "algebraic"
+    ],
+    "latex": "y=r(x),\\qquad r_i(x)<y<r_{i+1}(x)"
+  },
+  {
+    "id": "variableorder",
+    "title": "Variable order and recursive polynomial specialization",
+    "description": "A variable order determines which coordinate is projected out first and which is restored during lifting. Specialization substitutes a base sample into polynomial coefficients; degrees can drop when leading coefficients vanish.",
+    "prerequisites": [
+      "polynomials"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "projection",
+    "title": "Projection polynomials: coefficients, resultants, and subresultants",
+    "description": "A projection operator constructs polynomial families in fewer variables to record relevant changes in roots and their intersections. The project uses Hong projection, including conditions needed for degenerate specializations.",
+    "prerequisites": [
+      "variableorder",
+      "subresultants",
+      "discriminants"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "delineability",
+    "title": "Projection correctness: delineability and control of degeneracies",
+    "description": "Delineability expresses that the real zero set above a base cell splits into continuous, ordered root sections with controlled multiplicities. Projection correctness supplies the hypotheses for safe lifting, including the handling of vanishing coefficients and degeneracies.",
+    "prerequisites": [
+      "projection",
+      "topology",
+      "semialgebraic"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "base",
+    "title": "One-dimensional decomposition and sample points",
+    "description": "Isolating the real roots of the lowest-dimensional polynomial family partitions the line into roots and intervals between them. Each cell receives an exact sample point for subsequent lifting.",
+    "prerequisites": [
+      "isolation",
+      "cells"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "lifting",
+    "title": "Lifting: isolate specialized roots and build stacks over base cells",
+    "description": "Specialize projection polynomials at an exact sample of each base cell, isolate their real roots, and construct a stack of sections and sectors. The projection theorem justifies extending this sample computation across the base cell.",
+    "prerequisites": [
+      "base",
+      "extension",
+      "cells",
+      "delineability"
+    ],
+    "latex": ""
+  },
+  {
+    "id": "invariance",
+    "title": "Sign invariance on the constructed cells",
+    "description": "A polynomial is sign invariant on a cell when it is everywhere positive, everywhere negative, or identically zero there. A sign-invariant CAD makes every Boolean combination of the input polynomial comparisons constant on each cell.",
+    "prerequisites": [
+      "lifting",
+      "delineability",
+      "exactsign"
+    ],
+    "latex": "\\forall\\mathbf x\\in C:\\;\\operatorname{sign}(p(\\mathbf x))=c,\\qquad c\\in\\{-1,0,1\\}"
+  },
+  {
+    "id": "cad",
+    "title": "CAD: cylindrical algebraic decomposition",
+    "description": "A cylindrical algebraic decomposition partitions real coordinate space into finitely many connected semialgebraic cells whose projections onto initial coordinates are equal or disjoint. Projection and lifting can construct a decomposition adapted to a polynomial family. The project uses partial CAD with truth-based pruning for quantifier elimination, so the recorded tree need not contain every cell of a fully lifted sign-invariant CAD.",
+    "prerequisites": [
+      "projection",
+      "lifting",
+      "invariance"
+    ],
+    "latex": ""
+  }
+];
+
+(() => {
+  const get = id => document.getElementById(id);
+  const topics = window.SemiZeroWikiTopics;
+  const byId = new Map(topics.map(topic => [topic.id, topic]));
+  let selected = 'cad', articleId = null, articleLocale = null, wikiOpen = false, zoom = 1;
+  const locale = () => window.SemiZeroI18n.normalize(document.documentElement.lang) || 'en-US';
+  const t = (key, params) => window.SemiZeroI18n.t(key, locale(), params);
+  const graph = get('wiki-dependency-graph');
+  const graphSources = Object.fromEntries(window.SemiZeroI18n.locales.map(language => [language,
+    language === 'en-US' ? graph.getAttribute('src') : graph.getAttribute(`data-graph-${language.toLowerCase()}`),
+  ]));
+
+  function topicLink(topic, focusArticle = true) {
+    const link = document.createElement('a');
+    link.href = `#wiki/${topic.id}`;
+    link.textContent = t(topic.title);
+    if (topic.id === selected) link.setAttribute('aria-current', 'page');
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      navigate(link.getAttribute('href'), focusArticle);
+    });
+    return link;
+  }
+  function renderIndex() {
+    const query = get('wiki-search').value.trim().toLowerCase();
+    const matches = topics.filter(topic => `${t(topic.title)} ${t(topic.description)} ${topic.title} ${topic.description}`.toLowerCase().includes(query));
+    get('wiki-topic-list').replaceChildren(...matches.map(topic => topicLink(topic)));
+    get('wiki-search-status').textContent = matches.length ? t('{count} of {total} topics', {count:matches.length, total:topics.length}) : t('No matching topics. Try another search.');
+  }
+  function related(id, items, empty) {
+    const container = get(id);
+    if (items.length) container.replaceChildren(...items.map(topic => topicLink(topic)));
+    else container.textContent = t(empty);
+  }
+  function renderArticle() {
+    if (articleId === selected && articleLocale === locale()) return;
+    articleId = selected;
+    articleLocale = locale();
+    const topic = byId.get(selected);
+    get('wiki-article-title').textContent = t(topic.title);
+    get('wiki-article-description').textContent = t(topic.description);
+    const formula = get('wiki-article-math');
+    formula.hidden = !topic.latex;
+    formula.replaceChildren();
+    if (topic.latex) window.SemiZeroMath.render(formula, topic.latex, {displayMode:true});
+    related('wiki-prerequisites', topic.prerequisites.map(id => byId.get(id)), 'No earlier prerequisites are shown in this graph.');
+    related('wiki-dependents', topics.filter(other => other.prerequisites.includes(selected)), 'CAD is the endpoint of this dependency graph.');
+  }
+  function render() {
+    get('page-switch').textContent = t(wikiOpen ? 'Open Algorithm' : 'Open Wiki');
+    if (graph.getAttribute('src') !== graphSources[locale()]) graph.setAttribute('src', graphSources[locale()]);
+    if (wikiOpen) { renderIndex(); renderArticle(); }
+  }
+  function route(focus = false) {
+    const hash = window.location.hash;
+    const showWiki = hash === '#wiki' || hash.startsWith('#wiki/') || hash === '#definitions';
+    const wasOpen = wikiOpen;
+    wikiOpen = showWiki;
+    get('algorithm-page').hidden = showWiki;
+    get('wiki-page').hidden = !showWiki;
+    get('page-switch').setAttribute('aria-controls', showWiki ? 'algorithm-page' : 'wiki-page');
+    if (showWiki) {
+      if (hash.startsWith('#wiki/')) selected = byId.has(hash.slice(6)) ? hash.slice(6) : 'cad';
+      render();
+      if (hash === '#definitions') get('definitions').open = true;
+      if (focus) get('wiki-article-title').focus();
+    } else if (wasOpen) {
+      // Restore measurements after revealing the existing computation controls.
+      window.dispatchEvent(new Event('resize'));
+    }
+    if (!showWiki) render();
+  }
+  function navigate(hash, focus = false) {
+    if (window.location.hash !== hash) window.location.hash = hash;
+    route(focus);
+  }
+  get('page-switch').addEventListener('click', () => navigate(wikiOpen ? '#algorithm' : `#wiki/${selected}`));
+  get('wiki-search').addEventListener('input', renderIndex);
+  function setZoom(value) {
+    zoom = Math.max(1, Math.min(4, value));
+    get('wiki-dependency-graph').style.width = `${zoom * 100}%`;
+    get('wiki-zoom-label').textContent = `${Math.round(zoom * 100)}%`;
+    get('wiki-zoom-out').disabled = zoom === 1;
+    get('wiki-zoom-in').disabled = zoom === 4;
+  }
+  get('wiki-zoom-in').addEventListener('click', () => setZoom(zoom + 0.5));
+  get('wiki-zoom-out').addEventListener('click', () => setZoom(zoom - 0.5));
+  get('wiki-zoom-reset').addEventListener('click', () => {
+    setZoom(1);
+    get('wiki-graph-viewport').scrollTo(0, 0);
+  });
+  window.addEventListener('hashchange', () => route());
+  window.SemiZeroWiki = Object.freeze({render});
+  setZoom(1);
+  route();
+})();
