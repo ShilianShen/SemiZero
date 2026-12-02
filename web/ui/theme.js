@@ -1,36 +1,27 @@
-/* Restore the palette before styles load, including when storage is unavailable. */
+/* Read the system palette once before styles load; later changes are manual. */
 globalThis.SemiZeroTheme = (() => {
   'use strict';
-  const modes = ['system', 'light', 'dark'];
-  const labels = {system:'Theme: System', light:'Theme: Light', dark:'Theme: Dark'};
-  const storageKey = 'semizero.theme';
-  const system = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
-  let mode = 'system', button, translate = key => key;
-  try {
-    const saved = localStorage.getItem(storageKey);
-    if (modes.includes(saved)) mode = saved;
-  } catch { /* Local files and private browsing may block storage. */ }
+  const labels = {light:'Theme: Light', dark:'Theme: Dark'};
+  let mode = globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  let button, translate = key => key;
 
   function render() {
     if (!button) return;
     button.textContent = translate(labels[mode]);
-    const next = modes[(modes.indexOf(mode) + 1) % modes.length];
-    button.setAttribute('aria-label', `${translate(labels[mode])}. ${translate(labels[next])}`);
-    button.title = translate('Switch theme: System, Light, Dark');
+    const action = translate(mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    button.setAttribute('aria-label', action);
+    button.title = action;
   }
   function apply() {
-    const dark = mode === 'dark' || (mode === 'system' && system?.matches);
-    if (mode === 'system') document.documentElement.removeAttribute('data-theme');
-    else document.documentElement.setAttribute('data-theme', mode);
+    const dark = mode === 'dark';
+    document.documentElement.setAttribute('data-theme', mode);
     document.querySelector('meta[name="theme-color"]').content = dark ? '#111212' : '#f2ecdf';
     render();
   }
   function cycle() {
-    mode = modes[(modes.indexOf(mode) + 1) % modes.length];
-    try { localStorage.setItem(storageKey, mode); } catch { /* Apply without persistence. */ }
+    mode = mode === 'dark' ? 'light' : 'dark';
     apply();
   }
-  system?.addEventListener('change', () => { if (mode === 'system') apply(); });
   apply();
   return Object.freeze({
     mount(element, t) {
