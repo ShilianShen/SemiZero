@@ -252,7 +252,8 @@ window.SemiZeroWikiTopics = [
   const topics = window.SemiZeroWikiTopics;
   const graphTitle = 'Dependencies leading to CAD';
   const byId = new Map(topics.map(topic => [topic.id, topic]));
-  let selected = 'cad', articleId = null, articleLocale = null, wikiOpen = false, zoom = 1;
+  let selected = 'cad', articleId = null, articleLocale = null, wikiOpen = false;
+  let popupOpen = false, routedHash = null, placementPending = false;
   const locale = () => window.SemiZeroI18n.normalize(document.documentElement.lang) || 'en-US';
   const t = (key, params) => window.SemiZeroI18n.t(key, locale(), params);
   const graph = get('wiki-dependency-graph');
@@ -262,14 +263,67 @@ window.SemiZeroWikiTopics = [
   const graphMarkup = new Map(), graphRequests = new Map();
   let graphRevision = 0, graphLanguage = null;
 
+  function selectedNode() {
+    return Array.from(graph.querySelectorAll('g.node')).find(node => node.getAttribute('data-topic') === selected);
+  }
+  function setPopupVisible(visible) {
+    get('wiki-article').hidden = !visible;
+    graph.querySelectorAll('g.node').forEach(node => node.setAttribute('aria-expanded', String(visible && node.getAttribute('data-topic') === selected)));
+  }
+  function positionPopup() {
+    if (!wikiOpen || !popupOpen) { setPopupVisible(false); return; }
+    const node = selectedNode();
+    if (!node) { setPopupVisible(false); return; }
+    const anchor = node.getBoundingClientRect(), bounds = graph.getBoundingClientRect();
+    const margin = 12, gap = 12, viewportWidth = window.innerWidth, viewportHeight = window.innerHeight;
+    if (anchor.bottom <= margin || anchor.top >= viewportHeight - margin || anchor.right <= margin || anchor.left >= viewportWidth - margin) {
+      setPopupVisible(false); return;
+    }
+    const leftBound = Math.max(margin, bounds.left), rightBound = Math.min(viewportWidth - margin, bounds.right);
+    const width = Math.min(400, rightBound - leftBound);
+    if (width <= 0) { setPopupVisible(false); return; }
+    const card = get('wiki-article');
+    card.style.width = `${width}px`;
+    card.style.maxHeight = `${Math.min(560, viewportHeight - 2 * margin)}px`;
+    setPopupVisible(true);
+    let left, top;
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    if (rightBound - anchor.right - gap >= width) {
+      left = anchor.right + gap;
+      top = clamp(anchor.top, margin, viewportHeight - margin - card.getBoundingClientRect().height);
+    } else if (anchor.left - gap - leftBound >= width) {
+      left = anchor.left - gap - width;
+      top = clamp(anchor.top, margin, viewportHeight - margin - card.getBoundingClientRect().height);
+    } else {
+      const above = anchor.top - gap - margin, below = viewportHeight - margin - anchor.bottom - gap;
+      const placeBelow = below >= above;
+      card.style.maxHeight = `${Math.max(64, Math.min(560, placeBelow ? below : above))}px`;
+      const height = card.getBoundingClientRect().height;
+      left = clamp((anchor.left + anchor.right - width) / 2, leftBound, rightBound - width);
+      top = placeBelow ? anchor.bottom + gap : anchor.top - gap - height;
+      top = clamp(top, margin, viewportHeight - margin - height);
+    }
+    card.style.left = `${left}px`;
+    card.style.top = `${top}px`;
+  }
+  function schedulePopup() {
+    if (!wikiOpen || !popupOpen) return;
+    if (placementPending) return;
+    placementPending = true;
+    requestAnimationFrame(() => { placementPending = false; positionPopup(); });
+  }
+  function closePopup() {
+    popupOpen = false;
+    setPopupVisible(false);
+    selectedNode()?.focus({preventScroll:true});
+  }
+
   function highlightGraph() {
     graph.querySelectorAll('g.node').forEach(node => {
       const active = node.getAttribute('data-topic') === selected;
       node.setAttribute('data-selected', String(active));
       node.setAttribute('aria-pressed', String(active));
     });
-    get('wiki-graph-selected').textContent = t('Selected topic: {topic}', {topic:t(byId.get(selected).title)});
-    get('wiki-graph-selected').setAttribute('href', `#wiki/${selected}`);
   }
 
   function mountGraph(markup, language) {
@@ -289,12 +343,12 @@ window.SemiZeroWikiTopics = [
       node.setAttribute('role', 'button');
       node.setAttribute('tabindex', '0');
       node.setAttribute('aria-label', t(byId.get(id).title));
-      node.setAttribute('aria-controls', 'wiki-article-text');
-      const select = () => navigate(`#wiki/${id}`);
-      node.addEventListener('click', select);
+      node.setAttribute('aria-controls', 'wiki-article');
+      node.setAttribute('aria-haspopup', 'dialog');
+      node.addEventListener('click', () => navigate(`#wiki/${id}`));
       node.addEventListener('keydown', event => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault(); select();
+        event.preventDefault(); navigate(`#wiki/${id}`, true);
       });
     });
     graph.replaceChildren(svg);
@@ -311,6 +365,7 @@ window.SemiZeroWikiTopics = [
       highlightGraph();
       renderSearch();
       graph.style.visibility = '';
+      positionPopup();
     };
     if (graphMarkup.has(language)) { show(graphMarkup.get(language)); return; }
     const source = graphSources[language];
@@ -365,6 +420,7 @@ window.SemiZeroWikiTopics = [
     if (articleId === selected && articleLocale === locale()) return;
     articleId = selected;
     articleLocale = locale();
+    get('wiki-article').scrollTop = 0;
     const topic = byId.get(selected);
     get('wiki-article-title').textContent = t(topic.title);
     get('wiki-article-description').textContent = t(topic.description);
@@ -379,9 +435,11 @@ window.SemiZeroWikiTopics = [
     get('page-switch').textContent = t(wikiOpen ? 'Open Algorithm' : 'Open Wiki');
     renderGraph();
     if (wikiOpen) renderArticle();
+    positionPopup();
   }
-  function route(focus = false) {
+  function route(focus = false, open = false) {
     const hash = window.location.hash;
+    routedHash = hash;
     const showWiki = hash === '#wiki' || hash.startsWith('#wiki/') || hash === '#definitions';
     const wasOpen = wikiOpen;
     wikiOpen = showWiki;
@@ -389,50 +447,41 @@ window.SemiZeroWikiTopics = [
     get('wiki-page').hidden = !showWiki;
     get('page-switch').setAttribute('aria-controls', showWiki ? 'algorithm-page' : 'wiki-page');
     if (showWiki) {
+      const previous = selected;
       if (hash.startsWith('#wiki/')) selected = byId.has(hash.slice(6)) ? hash.slice(6) : 'cad';
+      if (open || selected !== previous) popupOpen = true;
       render();
-      if (hash === '#definitions') get('definitions').open = true;
-      if (focus) get('wiki-article-title').focus();
+      if (focus && popupOpen) {
+        selectedNode()?.scrollIntoView({block:'nearest', inline:'nearest'});
+        positionPopup();
+        get('wiki-article-title').focus({preventScroll:true});
+      }
     } else if (wasOpen) {
       // Restore measurements after revealing the existing computation controls.
       window.dispatchEvent(new Event('resize'));
     }
     if (!showWiki) render();
   }
-  function navigate(hash, focus = false) {
+  function navigate(hash, focus = false, open = true) {
     if (window.location.hash !== hash) window.location.hash = hash;
-    route(focus);
+    route(focus, open);
   }
-  get('page-switch').addEventListener('click', () => navigate(wikiOpen ? '#algorithm' : `#wiki/${selected}`));
-  get('wiki-graph-selected').addEventListener('click', event => {event.preventDefault();navigate(`#wiki/${selected}`, true);});
+  get('page-switch').addEventListener('click', () => navigate(wikiOpen ? '#algorithm' : `#wiki/${selected}`, false, false));
+  get('wiki-article-close').addEventListener('click', closePopup);
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !get('wiki-article').hidden) { event.preventDefault(); closePopup(); }
+  });
+  window.addEventListener('resize', schedulePopup);
+  window.addEventListener('scroll', schedulePopup, {passive:true});
   get('wiki-search').addEventListener('input', renderSearch);
   get('wiki-search').addEventListener('keydown', event => {
     if (event.key !== 'Enter') return;
     const first = renderSearch()[0];
     if (!first) return;
     event.preventDefault();
-    navigate(`#wiki/${first.id}`);
-    graph.querySelectorAll('g.node').forEach(node => {
-      if (node.getAttribute('data-topic') !== first.id) return;
-      node.scrollIntoView({block:'nearest', inline:'nearest'});
-      node.focus({preventScroll:true});
-    });
+    navigate(`#wiki/${first.id}`, true);
   });
-  function setZoom(value) {
-    zoom = Math.max(1, Math.min(4, value));
-    get('wiki-dependency-graph').style.width = `${zoom * 100}%`;
-    get('wiki-zoom-label').textContent = `${Math.round(zoom * 100)}%`;
-    get('wiki-zoom-out').disabled = zoom === 1;
-    get('wiki-zoom-in').disabled = zoom === 4;
-  }
-  get('wiki-zoom-in').addEventListener('click', () => setZoom(zoom + 0.5));
-  get('wiki-zoom-out').addEventListener('click', () => setZoom(zoom - 0.5));
-  get('wiki-zoom-reset').addEventListener('click', () => {
-    setZoom(1);
-    get('wiki-graph-viewport').scrollTo(0, 0);
-  });
-  window.addEventListener('hashchange', () => route());
+  window.addEventListener('hashchange', () => { if (window.location.hash !== routedHash) route(false, true); });
   window.SemiZeroWiki = Object.freeze({render, renderGraph});
-  setZoom(1);
   route();
 })();

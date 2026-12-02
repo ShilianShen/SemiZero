@@ -15,6 +15,10 @@ class Element {
   addEventListener(key, handler) { this.handlers[key] = handler; }
   replaceChildren(...children) { this.children = children; this.textContent = ''; }
   focus() { this.focused = true; }
+  getBoundingClientRect() {
+    const rect=this.rect||{left:parseFloat(this.style.left)||0,top:parseFloat(this.style.top)||0,width:parseFloat(this.style.width)||400,height:Math.min(350,parseFloat(this.style.maxHeight)||350)};
+    return {...rect,right:rect.left+rect.width,bottom:rect.top+rect.height};
+  }
   scrollIntoView() { this.scrolled = true; }
   scrollTo(x, y) { this.scroll = [x, y]; }
   fire(type, fields = {}) {
@@ -27,15 +31,16 @@ class GraphParser {
   parseFromString(markup) {
     const svg = new Element(); svg.localName='svg'; svg.markup=markup;
     svg.svgNodes=[...markup.matchAll(/<g id="node\d+" class="node">([\s\S]*?)<\/g>/g)].map(([,group])=>{
-      const node=new Element();node.title=new Element();node.title.textContent=group.match(/<title>([^<]+)<\/title>/)[1];return node;
+      const node=new Element();node.rect={left:450,top:180,width:150,height:45};node.title=new Element();node.title.textContent=group.match(/<title>([^<]+)<\/title>/)[1];return node;
     });
     return {documentElement:svg};
   }
 }
-const ids = ['algorithm-page','wiki-page','page-switch','wiki-search','wiki-search-status','wiki-article-title','wiki-article-description','wiki-article-math','wiki-article-relations','wiki-graph-selected','wiki-graph-title','wiki-graph-section','wiki-prerequisites','wiki-dependents','definitions','wiki-dependency-graph','wiki-zoom-label','wiki-zoom-in','wiki-zoom-out','wiki-zoom-reset','wiki-graph-viewport'];
+const ids = ['algorithm-page','wiki-page','page-switch','wiki-search','wiki-search-status','wiki-article','wiki-article-close','wiki-article-title','wiki-article-description','wiki-article-math','wiki-article-relations','wiki-graph-section','wiki-prerequisites','wiki-dependents','wiki-dependency-graph'];
 const sourceHtml = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
 assert.doesNotMatch(sourceHtml, /id="(?:algorithm-tab|wiki-tab|wiki-run)"|class="page-navigation"/, 'Section switching is confined to the header button');
 const nodes = new Map(ids.map(id => [id, new Element()]));
+nodes.get('wiki-dependency-graph').rect={left:0,top:100,width:1000,height:900};
 const embeddedGraph = locale => 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(root, `web/wiki/cad-dependencies${locale==='en-US'?'':'.'+locale}.svg`)).toString('base64');
 nodes.get('wiki-dependency-graph').setAttribute('data-graph-en-us', embeddedGraph('en-US'));
 for (const locale of ['zh-CN','de-DE','ru-RU','ja-JP']) nodes.get('wiki-dependency-graph').setAttribute(`data-graph-${locale.toLowerCase()}`, embeddedGraph(locale));
@@ -44,6 +49,7 @@ const listeners = {}, rendered = [];
 let resizeCount = 0;
 const context = {
   document: {getElementById: get, createElement: () => new Element(), importNode:element=>element, documentElement:{lang:'en-US',dataset:{theme:'light'}}},
+  innerWidth:1024,innerHeight:768,requestAnimationFrame:callback=>callback(),
   atob, TextDecoder, DOMParser:GraphParser, fetch() { throw Error('Standalone graphs must not use fetch'); },
   location: {hash: ''}, Event: class {constructor(type) {this.type = type;}},
   addEventListener(type, fn) { listeners[type] = fn; },
@@ -99,6 +105,26 @@ assert.equal(graphNode('sturm').getAttribute('tabindex'),'0');
 graphNode('sturm').fire('click');
 assert.equal(context.location.hash,'#wiki/sturm');assert.match(get('wiki-article-title').textContent,/^Sturm/);
 assert.deepEqual(selectedGraphNode().map(node=>node.getAttribute('data-topic')),['sturm']);
+assert.equal(get('wiki-article').hidden,false);
+assert.equal(graphNode('sturm').getAttribute('aria-haspopup'),'dialog');
+assert.equal(graphNode('sturm').getAttribute('aria-expanded'),'true');
+const overlap=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+assert.equal(overlap(get('wiki-article').getBoundingClientRect(),graphNode('sturm').getBoundingClientRect()),false,'The card avoids its selected node');
+get('wiki-article-close').fire('click');assert.equal(get('wiki-article').hidden,true);assert.equal(graphNode('sturm').focused,true);
+listeners.hashchange();assert.equal(get('wiki-article').hidden,true,'A duplicate hash event does not reopen a closed card');
+graphNode('sturm').fire('click');assert.equal(get('wiki-article').hidden,false,'The same selected node can reopen its card');
+listeners.keydown({key:'Escape',preventDefault(){}});assert.equal(get('wiki-article').hidden,true);assert.equal(graphNode('sturm').getAttribute('aria-expanded'),'false');
+graphNode('sturm').fire('click');
+context.innerWidth=390;context.innerHeight=844;
+get('wiki-dependency-graph').rect={left:14,top:100,width:362,height:600};
+graphNode('sturm').rect={left:170,top:380,width:50,height:30};listeners.resize();
+const mobileCard=get('wiki-article').getBoundingClientRect();
+assert.ok(mobileCard.left>=12&&mobileCard.right<=378&&mobileCard.top>=12&&mobileCard.bottom<=832,'The mobile card fits the viewport');
+assert.equal(overlap(mobileCard,graphNode('sturm').getBoundingClientRect()),false);
+graphNode('sturm').rect={left:170,top:-100,width:50,height:30};listeners.scroll();assert.equal(get('wiki-article').hidden,true,'Offscreen nodes do not leave orphaned floating cards');
+graphNode('sturm').rect={left:450,top:180,width:150,height:45};context.innerWidth=1024;context.innerHeight=768;
+get('wiki-dependency-graph').rect={left:0,top:100,width:1000,height:900};listeners.resize();assert.equal(get('wiki-article').hidden,false);
+
 graphNode('division').fire('keydown',{key:'Enter'});
 assert.equal(context.location.hash,'#wiki/division');assert.equal(graphNode('division').getAttribute('data-selected'),'true');
 assert.ok(graphNode('cells').fire('keydown',{key:' '}).prevented);
@@ -109,7 +135,7 @@ assert.doesNotMatch(sourceHtml, /wiki-topic-list|wiki-index/, 'The graph is the 
 get('wiki-search').value = 'STURM'; get('wiki-search').fire('input');
 assert.equal(matchingGraphNodes().length, 1);
 get('wiki-search').fire('keydown',{key:'Enter'});
-assert.equal(graphNode('sturm').focused,true);assert.equal(graphNode('sturm').scrolled,true);
+assert.equal(get('wiki-article-title').focused,true);assert.equal(graphNode('sturm').scrolled,true);
 assert.equal(context.location.hash, '#wiki/sturm');
 assert.equal(get('wiki-prerequisites').children.length, 3);
 get('wiki-prerequisites').children[0].fire('click');
@@ -127,22 +153,14 @@ get('page-switch').fire('click');
 assert.equal(context.location.hash, '#wiki/sturm', 'The selected article survives switching views');
 assert.equal(get('wiki-search').value, 'no such concept', 'Search survives switching views');
 context.location.hash = '#definitions'; listeners.hashchange();
-assert.equal(get('definitions').open, true);
+assert.equal(get('wiki-page').hidden, false, 'Legacy definitions links still open the Wiki');
 context.location.hash = '#scope'; listeners.hashchange();
 assert.equal(get('algorithm-page').hidden, false);
 context.location.hash = '#wiki/unknown'; listeners.hashchange();
 assert.match(get('wiki-article-title').textContent, /^CAD:/);
-assert.equal(get('wiki-zoom-out').disabled, true);
-for (let i=0; i<10; i++) get('wiki-zoom-in').fire('click');
-assert.equal(get('wiki-dependency-graph').style.width, '400%');
-assert.equal(get('wiki-zoom-in').disabled, true);
-get('wiki-zoom-reset').fire('click');
-assert.equal(get('wiki-zoom-label').textContent, '100%');
-assert.deepEqual(get('wiki-graph-viewport').scroll, [0,0]);
 // Refresh the same article when locale changes, including while Wiki is hidden.
 get('wiki-search').value = '';
 context.location.hash = '#wiki/cells'; listeners.hashchange();
-get('wiki-zoom-in').fire('click');
 for (const locale of context.SemiZeroI18n.locales) {
   const t = key => context.SemiZeroI18n.t(key, locale);
   context.document.documentElement.lang = locale;
@@ -152,7 +170,6 @@ for (const locale of context.SemiZeroI18n.locales) {
   assert.equal(get('wiki-article-description').textContent, t(topic.description));
   assert.equal(get('page-switch').textContent, t('Open Algorithm'));
   assert.equal(get('wiki-dependency-graph').querySelectorAll('g.node').length, 25);
-  assert.equal(get('wiki-zoom-label').textContent, '150%');
   assert.equal(context.location.hash, '#wiki/cells');
   const suffix = locale === 'en-US' ? '' : `.${locale}`;
   for (const theme of ['dark','light']) {
@@ -163,7 +180,6 @@ for (const locale of context.SemiZeroI18n.locales) {
     assert.equal(svg.markup, fs.readFileSync(path.join(root, `web/wiki/cad-dependencies${suffix}.svg`), 'utf8'));
     const active = svg.svgNodes.filter(node=>node.getAttribute('aria-pressed')==='true');
     assert.equal(active.length,1);assert.equal(active[0].getAttribute('data-topic'),'cells');
-    assert.equal(get('wiki-zoom-label').textContent, '150%');
     assert.equal(context.location.hash, '#wiki/cells');
   }
   for (const topic of topics) {

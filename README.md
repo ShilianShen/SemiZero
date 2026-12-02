@@ -21,7 +21,7 @@ The approximately 7.8 MB file includes the solver, mathematical rendering, fonts
 
 English, Simplified Chinese, German, Russian, and Japanese are available. Changing language preserves your input and selected step.
 
-Switch between **Algorithm** and **Wiki** using the **Open Wiki** / **Open Algorithm** button in the page header. Switching sections preserves the formula, computed result, and computation step. The offline Wiki includes concept articles, searchable prerequisites, and a zoomable vector CAD dependency graph in all five interface languages. Search accepts both localized and English terms. The dependency graph is the topic navigator: select a node with a click, Enter, or Space to open the article beside it and highlight the node. Search highlights matching nodes; Enter opens the first match. Topic links support browser Back and Forward navigation.
+Switch between **Algorithm** and **Wiki** using the **Open Wiki** / **Open Algorithm** button in the page header. Switching sections preserves the formula, computed result, and computation step. The offline Wiki includes concept articles, searchable prerequisites, and a full-width vector CAD dependency graph in all five interface languages. Search accepts both localized and English terms. The dependency graph is the topic navigator: select a node with a click, Enter, or Space to open a floating topic card near the selected node and highlight the node. Close the card with its close button or Escape. Search highlights matching nodes; Enter opens the first match. Topic links support browser Back and Forward navigation.
 
 ## Examples
 

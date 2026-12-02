@@ -418,9 +418,6 @@ $('#stop-button').addEventListener('click', () => {
   $('#solve-button').focus();
 });
 $('#language').addEventListener('change', event => applyLocale(event.target.value));
-document.querySelectorAll('a[href="#definitions"]').forEach(link => link.addEventListener('click', () => {
-  $('#definitions').open = true;
-}));
 document.querySelectorAll('[data-definition-math]').forEach(element => math(element, element.dataset.definitionMath));
 window.SemiZeroVisuals?.mount({t});
 window.SemiZeroTheme?.mount($('#theme-toggle'), t);
