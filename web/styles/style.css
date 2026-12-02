@@ -103,7 +103,9 @@ html:lang(ja) body{font-family:Arial,"Hiragino Sans","Yu Gothic",Meiryo,sans-ser
 .wiki-graph-stage{position:relative;min-width:0}
 .wiki-article{position:fixed;z-index:5;width:400px;max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain;border:2px solid var(--red);box-shadow:6px 6px 0 var(--line);padding:18px}
 .wiki-article-close{position:sticky;top:0;float:right;z-index:1;margin:0 0 8px 12px;border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:22px;line-height:1;padding:4px 8px}.wiki-article-close:hover{border-color:var(--red)}
-.wiki-article h2{font-size:19px}.wiki-article h2:focus-visible{outline:2px solid var(--red);outline-offset:3px}.wiki-search-panel .wiki-search{margin:0;padding:0;border:0}
+.wiki-article h2{font-size:19px}.wiki-article h2:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.wiki-search-panel{padding:14px 18px}.wiki-search-panel .wiki-search{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;margin:0;padding:0;border:0}.wiki-search-panel label,.wiki-search-panel .field-hint{margin:0}
 .wiki-search{margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--line)}.wiki-search .field-hint{font-size:12px}.wiki-search input{font:13px/1.6 Arial,sans-serif}
 .wiki-article h3{font-size:13px;margin:24px 0 10px}.wiki-related{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}.wiki-related a{border:1px solid var(--line);padding:7px 10px;font-size:12px}.wiki-related a:hover{border-color:var(--red);color:var(--white)}.wiki-article p>a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:760px){.masthead{height:auto;min-height:58px;flex-wrap:wrap;padding:12px 16px;gap:12px}.header-actions{flex-wrap:wrap;gap:10px}.wiki-heading{align-items:flex-start}.wiki-setting,.wiki-article,.wiki-search-panel{padding:16px}.wiki-heading p{font-size:13px}}
+@media(max-width:760px){.wiki-search-panel .wiki-search{grid-template-columns:minmax(0,1fr) auto;gap:8px}.wiki-search-panel input{grid-column:1/-1;grid-row:2}.wiki-search-panel .field-hint{max-width:180px;text-align:right}}
