@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, '..');
 const clientFiles = ['vendor/katex.min.js', 'ui/i18n.js', 'workers/worker-client.js', 'ui/math.js', 'ui/cell-table.js', 'ui/visuals.js', 'ui/app.js', 'ui/wiki.js'];
 assert.deepEqual(scripts, clientFiles.map(name => fs.readFileSync(path.join(root, 'web', name), 'utf8')), 'Client scripts preserve source bytes and dependency order');
 assert.deepEqual(decode('wasm-source'), fs.readFileSync(path.join(root, 'web/vendor/reduce.wasm')));
-const graph = html.match(/id="wiki-dependency-graph" src="data:image\/svg\+xml;base64,([^"]+)"/);
+const graph = html.match(/id="wiki-dependency-graph" data-graph-en-us="data:image\/svg\+xml;base64,([^"]+)"/);
 assert.ok(graph, 'The wiki dependency graph is available offline');
 assert.deepEqual(Buffer.from(graph[1], 'base64'), fs.readFileSync(path.join(root, 'web/wiki/cad-dependencies.svg')));
 for (const locale of ['zh-CN','de-DE','ru-RU','ja-JP']) {

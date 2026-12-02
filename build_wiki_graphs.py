@@ -15,8 +15,16 @@ INK = "#191817"
 RED = "#cf2e1d"
 STAGES = {"projection", "lifting", "invariance"}
 SVG_PALETTE = """<style>
-:root{--graph-paper:#f2ecdf;--graph-ink:#191817;--graph-red:#cf2e1d}
-:root[data-theme="dark"]{--graph-paper:#111212;--graph-ink:#f2ecdf;--graph-red:#f04c36}
+svg[data-cad-graph]{--graph-paper:#f2ecdf;--graph-ink:#191817;--graph-red:#cf2e1d}
+svg[data-cad-graph][data-theme="dark"]{--graph-paper:#111212;--graph-ink:#f2ecdf;--graph-red:#f04c36}
+svg[data-cad-graph] .node{cursor:pointer;outline:none}
+svg[data-cad-graph][data-search-active="true"] .edge{opacity:.3}
+svg[data-cad-graph][data-search-active="true"] .node[data-search-match="false"]:not([data-selected="true"]){opacity:.25}
+svg[data-cad-graph][data-search-active="true"] .node[data-search-match="true"]:not([data-selected="true"])>polygon{stroke:var(--graph-red);stroke-width:3}
+svg[data-cad-graph] .node:hover>polygon{stroke:var(--graph-red);stroke-width:3}
+svg[data-cad-graph] .node[data-selected="true"]>polygon{fill:var(--graph-red);stroke:var(--graph-ink);stroke-width:4}
+svg[data-cad-graph] .node[data-selected="true"] text{fill:var(--graph-paper);font-weight:bold}
+svg[data-cad-graph] .node:focus-visible>polygon{stroke:var(--graph-ink);stroke-width:4;stroke-dasharray:6 3}
 </style>"""
 
 
@@ -85,7 +93,7 @@ def build():
         # differs between browser engines and is not used for the palette.
         for color, variable in [(PAPER, "paper"), (INK, "ink"), (RED, "red")]:
             svg = svg.replace(f'="{color}"', f'="var(--graph-{variable})"')
-        svg = re.sub(r"(<svg\b[^>]*>)", lambda m: m[1] + "\n" + SVG_PALETTE, svg, count=1)
+        svg = re.sub(r"(<svg\b)([^>]*>)", lambda m: m[1] + ' data-cad-graph=""' + m[2] + "\n" + SVG_PALETTE, svg, count=1)
         if name:
             # Keep localized resources escaped, as in the JavaScript dictionaries.
             svg = re.sub(r"(<text\b[^>]*>)(.*?)(</text>)", lambda m: m[1] + "".join(f"&#{ord(c)};" for c in html.unescape(m[2])) + m[3], svg)

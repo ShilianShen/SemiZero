@@ -250,28 +250,66 @@ window.SemiZeroWikiTopics = [
 (() => {
   const get = id => document.getElementById(id);
   const topics = window.SemiZeroWikiTopics;
+  const graphTitle = 'Dependencies leading to CAD';
   const byId = new Map(topics.map(topic => [topic.id, topic]));
   let selected = 'cad', articleId = null, articleLocale = null, wikiOpen = false, zoom = 1;
   const locale = () => window.SemiZeroI18n.normalize(document.documentElement.lang) || 'en-US';
   const t = (key, params) => window.SemiZeroI18n.t(key, locale(), params);
   const graph = get('wiki-dependency-graph');
   const graphSources = Object.fromEntries(window.SemiZeroI18n.locales.map(language => [language,
-    language === 'en-US' ? graph.getAttribute('src') : graph.getAttribute(`data-graph-${language.toLowerCase()}`),
+    graph.getAttribute(`data-graph-${language.toLowerCase()}`),
   ]));
-  const graphMarkup = new Map(), graphImages = new Map(), graphRequests = new Map();
-  let graphRevision = 0;
+  const graphMarkup = new Map(), graphRequests = new Map();
+  let graphRevision = 0, graphLanguage = null;
+
+  function highlightGraph() {
+    graph.querySelectorAll('g.node').forEach(node => {
+      const active = node.getAttribute('data-topic') === selected;
+      node.setAttribute('data-selected', String(active));
+      node.setAttribute('aria-pressed', String(active));
+    });
+    get('wiki-graph-selected').textContent = t('Selected topic: {topic}', {topic:t(byId.get(selected).title)});
+    get('wiki-graph-selected').setAttribute('href', `#wiki/${selected}`);
+  }
+
+  function mountGraph(markup, language) {
+    const parsed = new DOMParser().parseFromString(markup, 'image/svg+xml');
+    if (parsed.documentElement.localName !== 'svg') throw new Error('The dependency graph could not be loaded.');
+    const svg = document.importNode(parsed.documentElement, true);
+    svg.removeAttribute('width');
+    svg.removeAttribute('height');
+    svg.setAttribute('role', 'group');
+    svg.setAttribute('aria-label', t(graphTitle));
+    svg.querySelectorAll('g.node').forEach(node => {
+      const title = node.querySelector('title');
+      const id = title?.textContent;
+      if (!byId.has(id)) return;
+      title.textContent = t(byId.get(id).title);
+      node.setAttribute('data-topic', id);
+      node.setAttribute('role', 'button');
+      node.setAttribute('tabindex', '0');
+      node.setAttribute('aria-label', t(byId.get(id).title));
+      node.setAttribute('aria-controls', 'wiki-article-text');
+      const select = () => navigate(`#wiki/${id}`);
+      node.addEventListener('click', select);
+      node.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault(); select();
+      });
+    });
+    graph.replaceChildren(svg);
+    graphLanguage = language;
+  }
 
   function renderGraph() {
     const language = locale(), theme = document.documentElement.dataset?.theme === 'dark' ? 'dark' : 'light';
-    const revision = ++graphRevision, key = `${language}:${theme}`;
+    const revision = ++graphRevision;
     const show = svg => {
       if (revision !== graphRevision) return;
-      if (!graphImages.has(key)) {
-        const themed = svg.replace(/<svg\b/, `<svg data-theme="${theme}"`);
-        graphImages.set(key, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(themed)}`);
-      }
-      const source = graphImages.get(key);
-      if (graph.getAttribute('src') !== source) graph.setAttribute('src', source);
+      if (graphLanguage !== language) mountGraph(svg, language);
+      graph.firstElementChild.setAttribute('data-theme', theme);
+      highlightGraph();
+      renderSearch();
       graph.style.visibility = '';
     };
     if (graphMarkup.has(language)) { show(graphMarkup.get(language)); return; }
@@ -309,11 +347,14 @@ window.SemiZeroWikiTopics = [
     });
     return link;
   }
-  function renderIndex() {
+  function renderSearch() {
     const query = get('wiki-search').value.trim().toLowerCase();
     const matches = topics.filter(topic => `${t(topic.title)} ${t(topic.description)} ${topic.title} ${topic.description}`.toLowerCase().includes(query));
-    get('wiki-topic-list').replaceChildren(...matches.map(topic => topicLink(topic)));
+    const ids = new Set(matches.map(topic => topic.id));
+    graph.firstElementChild?.setAttribute('data-search-active', String(!!query));
+    graph.querySelectorAll('g.node').forEach(node => node.setAttribute('data-search-match', String(ids.has(node.getAttribute('data-topic')))));
     get('wiki-search-status').textContent = matches.length ? t('{count} of {total} topics', {count:matches.length, total:topics.length}) : t('No matching topics. Try another search.');
+    return matches;
   }
   function related(id, items, empty) {
     const container = get(id);
@@ -337,7 +378,7 @@ window.SemiZeroWikiTopics = [
   function render() {
     get('page-switch').textContent = t(wikiOpen ? 'Open Algorithm' : 'Open Wiki');
     renderGraph();
-    if (wikiOpen) { renderIndex(); renderArticle(); }
+    if (wikiOpen) renderArticle();
   }
   function route(focus = false) {
     const hash = window.location.hash;
@@ -363,7 +404,20 @@ window.SemiZeroWikiTopics = [
     route(focus);
   }
   get('page-switch').addEventListener('click', () => navigate(wikiOpen ? '#algorithm' : `#wiki/${selected}`));
-  get('wiki-search').addEventListener('input', renderIndex);
+  get('wiki-graph-selected').addEventListener('click', event => {event.preventDefault();navigate(`#wiki/${selected}`, true);});
+  get('wiki-search').addEventListener('input', renderSearch);
+  get('wiki-search').addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    const first = renderSearch()[0];
+    if (!first) return;
+    event.preventDefault();
+    navigate(`#wiki/${first.id}`);
+    graph.querySelectorAll('g.node').forEach(node => {
+      if (node.getAttribute('data-topic') !== first.id) return;
+      node.scrollIntoView({block:'nearest', inline:'nearest'});
+      node.focus({preventScroll:true});
+    });
+  });
   function setZoom(value) {
     zoom = Math.max(1, Math.min(4, value));
     get('wiki-dependency-graph').style.width = `${zoom * 100}%`;
