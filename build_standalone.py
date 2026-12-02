@@ -16,6 +16,7 @@ def script_safe(source):
 
 def build():
     html = (WEB / "index.html").read_text()
+    html = html.replace('<script src="ui/theme.js"></script>', '<script>' + script_safe((WEB / "ui/theme.js").read_text()) + '</script>')
     icon = base64.b64encode((WEB / "icon.svg").read_bytes()).decode()
     html = html.replace('href="icon.svg"', 'href="data:image/svg+xml;base64,' + icon + '"')
     css = (WEB / "vendor/katex.min.css").read_text()

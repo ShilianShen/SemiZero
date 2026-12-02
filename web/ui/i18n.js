@@ -2,6 +2,10 @@
 globalThis.SemiZeroI18n = (() => {
   'use strict';
   const chinese = {
+  "Theme: System": "\u4e3b\u9898\uff1a\u8ddf\u968f\u7cfb\u7edf",
+  "Theme: Light": "\u4e3b\u9898\uff1a\u6d45\u8272",
+  "Theme: Dark": "\u4e3b\u9898\uff1a\u6df1\u8272",
+  "Switch theme: System, Light, Dark": "\u5207\u6362\u4e3b\u9898\uff1a\u8ddf\u968f\u7cfb\u7edf\u3001\u6d45\u8272\u3001\u6df1\u8272",
   "Choose a coordinate": "\u9009\u62e9\u5750\u6807",
   "Select two different coordinates for the horizontal and vertical axes.": "\u8bf7\u9009\u62e9\u4e24\u4e2a\u4e0d\u540c\u7684\u5750\u6807\u4f5c\u4e3a\u6a2a\u8f74\u548c\u7eb5\u8f74\u3002",
   "Variable name {name} is invalid. Write numeric subscripts with an underscore, such as y_2.": "\u53d8\u91cf\u540d {name} \u65e0\u6548\u3002\u6570\u5b57\u4e0b\u6807\u524d\u5fc5\u987b\u6709\u4e0b\u5212\u7ebf\uff0c\u4f8b\u5982 y_2\u3002",
@@ -285,6 +289,10 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u4f7f\u7528 and\u3001or\u3001not\u3001-> \u6216 =>\u3001<->\uff1b\u91cf\u8bcd\u5199\u4f5c exists y: (...) \u6216 forall y: (...)\u3002"
 };
   const german = {
+  "Theme: System": "Design: System",
+  "Theme: Light": "Design: Hell",
+  "Theme: Dark": "Design: Dunkel",
+  "Switch theme: System, Light, Dark": "Design wechseln: System, Hell, Dunkel",
   "Choose a coordinate": "Koordinate ausw\u00e4hlen",
   "Select two different coordinates for the horizontal and vertical axes.": "W\u00e4hlen Sie zwei verschiedene Koordinaten f\u00fcr die horizontale und vertikale Achse.",
   "Variable name {name} is invalid. Write numeric subscripts with an underscore, such as y_2.": "Der Variablenname {name} ist ung\u00fcltig. Schreiben Sie numerische Indizes mit einem Unterstrich, etwa y_2.",
@@ -568,6 +576,10 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u0056\u0065\u0072\u0077\u0065\u006e\u0064\u0065\u006e\u0020\u0053\u0069\u0065\u0020\u0061\u006e\u0064\u002c\u0020\u006f\u0072\u002c\u0020\u006e\u006f\u0074\u002c\u0020\u002d\u003e\u0020\u006f\u0064\u0065\u0072\u0020\u003d\u003e\u002c\u0020\u003c\u002d\u003e\u003b\u0020\u0073\u0063\u0068\u0072\u0065\u0069\u0062\u0065\u006e\u0020\u0053\u0069\u0065\u0020\u0051\u0075\u0061\u006e\u0074\u006f\u0072\u0065\u006e\u0020\u0061\u006c\u0073\u0020\u0065\u0078\u0069\u0073\u0074\u0073\u0020\u0079\u003a\u0020\u0028\u002e\u002e\u002e\u0029\u0020\u006f\u0064\u0065\u0072\u0020\u0066\u006f\u0072\u0061\u006c\u006c\u0020\u0079\u003a\u0020\u0028\u002e\u002e\u002e\u0029\u002e"
 };
   const russian = {
+  "Theme: System": "\u0422\u0435\u043c\u0430: \u0421\u0438\u0441\u0442\u0435\u043c\u043d\u0430\u044f",
+  "Theme: Light": "\u0422\u0435\u043c\u0430: \u0421\u0432\u0435\u0442\u043b\u0430\u044f",
+  "Theme: Dark": "\u0422\u0435\u043c\u0430: \u0422\u0451\u043c\u043d\u0430\u044f",
+  "Switch theme: System, Light, Dark": "\u041f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0442\u0435\u043c\u0443: \u0421\u0438\u0441\u0442\u0435\u043c\u043d\u0430\u044f, \u0421\u0432\u0435\u0442\u043b\u0430\u044f, \u0422\u0451\u043c\u043d\u0430\u044f",
   "Choose a coordinate": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u043a\u043e\u043e\u0440\u0434\u0438\u043d\u0430\u0442\u0443",
   "Select two different coordinates for the horizontal and vertical axes.": "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0434\u0432\u0435 \u0440\u0430\u0437\u043d\u044b\u0435 \u043a\u043e\u043e\u0440\u0434\u0438\u043d\u0430\u0442\u044b \u0434\u043b\u044f \u0433\u043e\u0440\u0438\u0437\u043e\u043d\u0442\u0430\u043b\u044c\u043d\u043e\u0439 \u0438 \u0432\u0435\u0440\u0442\u0438\u043a\u0430\u043b\u044c\u043d\u043e\u0439 \u043e\u0441\u0435\u0439.",
   "Variable name {name} is invalid. Write numeric subscripts with an underscore, such as y_2.": "\u041d\u0435\u0434\u043e\u043f\u0443\u0441\u0442\u0438\u043c\u043e\u0435 \u0438\u043c\u044f \u043f\u0435\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 {name}. \u0427\u0438\u0441\u043b\u043e\u0432\u043e\u0439 \u0438\u043d\u0434\u0435\u043a\u0441 \u043f\u0438\u0448\u0435\u0442\u0441\u044f \u043f\u043e\u0441\u043b\u0435 \u043f\u043e\u0434\u0447\u0451\u0440\u043a\u0438\u0432\u0430\u043d\u0438\u044f, \u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440 y_2.",
@@ -851,6 +863,10 @@ globalThis.SemiZeroI18n = (() => {
   "Use and, or, not, -> or =>, <->; write quantifiers as exists y: (...) or forall y: (...).": "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439\u0442\u0435 and, or, not, -> \u0438\u043b\u0438 =>, <->; \u0437\u0430\u043f\u0438\u0441\u044b\u0432\u0430\u0439\u0442\u0435 \u043a\u0432\u0430\u043d\u0442\u043e\u0440\u044b \u043a\u0430\u043a exists y: (...) \u0438\u043b\u0438 forall y: (...)."
 };
   const japanese = {
+  "Theme: System": "\u30c6\u30fc\u30de: \u30b7\u30b9\u30c6\u30e0",
+  "Theme: Light": "\u30c6\u30fc\u30de: \u30e9\u30a4\u30c8",
+  "Theme: Dark": "\u30c6\u30fc\u30de: \u30c0\u30fc\u30af",
+  "Switch theme: System, Light, Dark": "\u30c6\u30fc\u30de\u5207\u308a\u66ff\u3048: \u30b7\u30b9\u30c6\u30e0\u3001\u30e9\u30a4\u30c8\u3001\u30c0\u30fc\u30af",
   "Choose a coordinate": "\u5ea7\u6a19\u3092\u9078\u629e",
   "Select two different coordinates for the horizontal and vertical axes.": "\u6a2a\u8ef8\u3068\u7e26\u8ef8\u306b\u7570\u306a\u308b2\u3064\u306e\u5ea7\u6a19\u3092\u9078\u629e\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
   "Variable name {name} is invalid. Write numeric subscripts with an underscore, such as y_2.": "\u5909\u6570\u540d {name} \u306f\u7121\u52b9\u3067\u3059\u3002\u6570\u5024\u306e\u6dfb\u5b57\u306b\u306f y_2 \u306e\u3088\u3046\u306b\u30a2\u30f3\u30c0\u30fc\u30b9\u30b3\u30a2\u3092\u4f7f\u7528\u3057\u3066\u304f\u3060\u3055\u3044\u3002",

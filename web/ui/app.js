@@ -252,6 +252,7 @@ function renderSteps() {
   }
 }
 function applyLocale(next, persist = true) {
+  // Theme labels use the same live locale as the rest of the page.
   locale = i18n.normalize(next) || 'en-US';
   if (persist) {
     try { localStorage.setItem(storageKey, locale); } catch { /* The current session still works without persistence. */ }
@@ -265,6 +266,7 @@ function applyLocale(next, persist = true) {
   }
   window.SemiZeroVisuals?.render();
   $('#language').value = locale;
+  window.SemiZeroTheme?.render();
   status(statusKey, statusState);
   previewStatus(previewKey);
   $('#solve-button span').textContent = t($('#solve-button').disabled ? 'Computing...' : 'Compute');
@@ -427,6 +429,7 @@ document.querySelectorAll('a[href="#definitions"]').forEach(link => link.addEven
 }));
 document.querySelectorAll('[data-definition-math]').forEach(element => math(element, element.dataset.definitionMath));
 window.SemiZeroVisuals?.mount({t});
+window.SemiZeroTheme?.mount($('#theme-toggle'), t);
 applyLocale(locale, false);
 resizeInputs(true);
 preview();
